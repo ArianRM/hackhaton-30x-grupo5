@@ -105,7 +105,7 @@ function ParticleMark({ leaving, dark }: { leaving: boolean; dark: boolean }) {
   return <div className="ob-particle-stage" aria-hidden="true"><canvas ref={canvas} data-testid="particle-mark" /><Image className="ob-particle-fallback" src={dark ? "/brand/mycelium-mark-dark.svg" : "/brand/mycelium-mark.svg"} width={360} height={360} alt="" unoptimized /></div>;
 }
 
-export default function ParticleWelcome({ onStart }: { onStart(): void }) {
+export default function ParticleWelcome({ onStart, onExpand }: { onStart(): void; onExpand?(): void }) {
   const { dark } = useTheme();
   const [leaving, setLeaving] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -114,6 +114,7 @@ export default function ParticleWelcome({ onStart }: { onStart(): void }) {
     if (leaving) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onStart(); return; }
     setLeaving(true);
+    onExpand?.();
     timer.current = setTimeout(onStart, 900);
   }
   return <section className="ob-particle-welcome" data-leaving={leaving}>

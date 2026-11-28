@@ -8,6 +8,7 @@ import "./performance-layout.css";
 import "./truffle-chat.css";
 import "./sales-navigation.css";
 import "./particle-welcome.css";
+import "./onboarding-space.css";
 
 export const metadata: Metadata = {
   title: "Mycelium · Ventas",

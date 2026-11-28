@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import ParticleWelcome from "@/components/ParticleWelcome";
+import OnboardingSpace from "@/components/OnboardingSpace";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useTheme } from "@/components/ThemeProvider";
 import {
@@ -30,6 +31,7 @@ export default function Onboarding() {
   const router = useRouter();
   const { profile, ready, update } = useProfile();
   const { draft, hasSaved, save } = useDraft();
+  const [spaceLaunched, setSpaceLaunched] = useState(false);
 
   if (!ready || !draft) return <Frame />;
 
@@ -63,14 +65,14 @@ export default function Onboarding() {
   const editing = !!profile?.completedAt;
 
   return (
-    <Frame phase={draft.fase} onExit={editing ? () => { clearDraft(); router.push("/espacio"); } : undefined}>
+    <Frame phase={draft.fase} route={draft.ruta} step={draft.paso} total={stepsFor(draft.ruta,draft.respuestas).length} launched={spaceLaunched} onExit={editing ? () => { clearDraft(); router.push("/espacio"); } : undefined}>
       {draft.fase === "bienvenida" && (
-        <ParticleWelcome onStart={() => set({ fase: hasSaved && draft.ruta && (draft.paso > 0 || Object.keys(draft.respuestas).length > 0) ? "preguntas" : "ruta" })} />
+        <ParticleWelcome onExpand={() => setSpaceLaunched(true)} onStart={() => set({ fase: hasSaved && draft.ruta && (draft.paso > 0 || Object.keys(draft.respuestas).length > 0) ? "preguntas" : "ruta" })} />
       )}
       {draft.fase === "ruta" && (
         <RouteChoice
           value={draft.ruta}
-          onBack={() => set({ fase: "bienvenida" })}
+          onBack={() => { setSpaceLaunched(false); set({ fase: "bienvenida" }); }}
           onPick={(ruta) => set({ ruta, fase: "preguntas", paso: draft.ruta === ruta ? draft.paso : 0 })}
         />
       )}
@@ -83,7 +85,7 @@ export default function Onboarding() {
 
 /* ---------- Layout ---------- */
 
-function Frame({ children, onExit, phase }: { children?: React.ReactNode; onExit?: () => void; phase?: string }) {
+function Frame({ children, onExit, phase, route, step = 0, total = 0, launched = false }: { children?: React.ReactNode; onExit?: () => void; phase?: string; route?: string; step?: number; total?: number; launched?: boolean }) {
   const { dark, toggle } = useTheme();
   const content = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -91,14 +93,22 @@ function Frame({ children, onExit, phase }: { children?: React.ReactNode; onExit
     const heading = content.current?.querySelector<HTMLElement>("h1, h2");
     heading?.setAttribute("tabindex", "-1");
     heading?.focus({ preventScroll: true });
-  }, [phase]);
+  }, [phase, step]);
+  const space = !!phase && (phase !== "bienvenida" || launched);
+  const nodeKey = `${phase}-${route ?? "root"}-${phase === "preguntas" ? step : 0}`;
   return (
-    <div className="ob-frame fixed inset-0 z-50 overflow-y-auto bg-base" data-welcome={phase === "bienvenida"}>
+    <div className="ob-frame fixed inset-0 z-50 overflow-y-auto bg-base" data-welcome={phase === "bienvenida"} data-space={space} data-branch={route ?? "root"}>
+      {phase && <OnboardingSpace phase={phase} route={route} step={step} total={total} active={space} />}
       <header className="ob-frame-header">
         <Image className="ob-frame-logo" src={dark ? "/brand/mycelium-logo-dark.svg" : "/brand/mycelium-logo.svg"} width={156} height={40} alt="Mycelium AI" unoptimized loading="eager" />
         <div className="ob-frame-actions">{onExit && <button onClick={onExit} className="btn-ghost text-[13px]">Salir sin guardar</button>}<ThemeToggle dark={dark} onChange={toggle} /></div>
       </header>
-      <main ref={content} className="ob-frame-main mx-auto max-w-6xl px-6 pb-16 pt-6 sm:pt-12">{children}</main>
+      <main ref={content} className="ob-frame-main mx-auto max-w-6xl px-6 pb-16 pt-6 sm:pt-12">
+        {phase && phase !== "bienvenida" ? <div className="ob-space-content" key={nodeKey} data-node-key={nodeKey}>
+          <div className="ob-node-position" role="status"><span />{phase === "ruta" ? "Punto de partida · elige tu camino" : phase === "preguntas" ? `Nodo ${String(step+1).padStart(2,"0")} · ${route === "nuevo" ? "Tu nuevo comienzo" : "Tu experiencia"}` : phase === "modulos" ? "Tus conexiones · módulos" : "Todo conectado · tu espacio"}</div>
+          {children}
+        </div> : children}
+      </main>
     </div>
   );
 }
@@ -112,13 +122,15 @@ const ROUTES: { id: Ruta; title: string; desc: string; detail: string }[] = [
 
 function RouteChoice({ value, onPick, onBack }: { value?: Ruta; onPick: (r: Ruta) => void; onBack: () => void }) {
   return (
-    <section className="mx-auto max-w-3xl">
+    <section className="ob-route-choice mx-auto max-w-3xl">
       <BackLink onClick={onBack} />
       <h1 className="serif ob-in mt-6 text-[40px] leading-tight">¿Qué describe mejor tu situación?</h1>
       <p className="ob-in-2 mt-2 text-ink-2">Así ajusto las preguntas: no te pido lo que ya sabes ni lo que no necesitas contarme.</p>
-      <div className="ob-in-3 mt-8 grid gap-4 sm:grid-cols-2">
+      <div className="ob-route-branches">
+        <svg className="ob-branch-lines" viewBox="0 0 800 155" fill="none" preserveAspectRatio="none" aria-hidden="true"><path d="M400 0C400 90 178 35 178 145M400 0C400 90 622 35 622 145" stroke="currentColor" strokeWidth="1" /><circle cx="400" cy="0" r="5" fill="currentColor"/><circle cx="178" cy="145" r="3" fill="currentColor"/><circle cx="622" cy="145" r="3" fill="currentColor"/></svg>
         {ROUTES.map((r) => (
-          <button key={r.id} onClick={() => onPick(r.id)} aria-pressed={value === r.id} className="ob-option card group flex flex-col p-6 text-left hover:border-white/20">
+          <button key={r.id} onClick={() => onPick(r.id)} aria-pressed={value === r.id} className="ob-route-node ob-option group" data-branch={r.id}>
+            <span className="ob-route-orb" aria-hidden="true"><i /></span>
             <span className="serif text-[24px] leading-snug">{r.title}</span>
             <span className="mt-2 flex-1 text-[14px] leading-relaxed text-ink-2">{r.desc}</span>
             <span className="mt-6 flex items-center justify-between text-[12px] text-ink-2">
@@ -150,7 +162,7 @@ function Questions({ draft, save }: { draft: Draft; save: (d: Draft) => void }) 
   const canNext = !step.required || joinAns(value).length > 0;
 
   return (
-    <section className="grid gap-10 lg:grid-cols-[1fr_280px]">
+    <section className="ob-question-node grid gap-10 lg:grid-cols-[1fr_280px]">
       <div className="min-w-0">
         <div className="flex items-center justify-between gap-4">
           <BackLink onClick={() => go(paso - 1)} />

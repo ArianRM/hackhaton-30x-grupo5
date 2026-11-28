@@ -6,6 +6,14 @@ Rama actual de trabajo: `codex/leo-diseno-onboarding`, creada desde `codex/leo-u
 
 Se integraron los avances del equipo hasta `e9f3d64`, incluyendo Recursos en Supabase, Cerebro, Mi espacio, selección de módulos, recomendaciones, el tour guiado y los flujos Rescatar, Retomar y Preparar. Primero se incorporó el onboarding original y después el usuario pidió rediseñar su bienvenida. Las preguntas, rutas, módulos, permisos y recomendaciones siguen siendo las del equipo; `lib/onboarding.ts`, `lib/recommendations.ts` y `lib/workspace.ts` no se modificaron respecto de ese commit.
 
+### Recorrido del wizard en el espacio
+
+El usuario pidió extender las conexiones del logo a todos los pasos. `OnboardingSpace.tsx` mantiene una escena persistente con coordenadas 3D y proyección en perspectiva. Las dos rutas se bifurcan a izquierda/derecha y cada pregunta, módulos y resumen es un nodo a distinta profundidad; la cámara interpola su posición al avanzar y retroceder. Hay paralaje con el puntero, puntos a distintas distancias y conexiones entre ellos. Los contenidos entran con perspectiva en la dirección de la rama elegida.
+
+La escena se activa durante la dispersión del logo y permanece montada durante el recorrido. Las opciones de entrada se presentan como dos nodos conectados. Se mantienen las preguntas, respuestas, validaciones, borradores, permisos, módulos y recomendaciones originales. El recorrido respondido permite volver a preguntas anteriores y enfoca el encabezado de cada paso. La animación respeta movimiento reducido y limita el dibujo a 30 cuadros por segundo; la escena no dibuja mientras está oculta.
+
+Verificación: cámara avanza en profundidad, cambia de rama, conserva la escena y las respuestas al retroceder; pruebas de ambas rutas completas y pantallas de 320 y 390 px, con temas claro/oscuro.
+
 ### Bienvenida de partículas
 
 La entrada muestra únicamente el logo oficial, el selector de tema y Comenzar. `ParticleWelcome.tsx` muestrea el SVG real en canvas y convierte su silueta en puntos con conexiones cercanas. Los puntos se reúnen al entrar, reaccionan al puntero y regresan a su posición; Comenzar los dispersa durante 900 ms antes de continuar al flujo existente y enfocar el encabezado de la siguiente pantalla. Los borradores existentes se conservan.

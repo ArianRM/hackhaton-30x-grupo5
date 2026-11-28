@@ -34,9 +34,21 @@ El chat ahora ocupa el alto disponible y solo desplaza la conversación: el camp
 
 La compilación de producción ya pasó con `.next-verify`. Sobre esa compilación pasaron las pruebas de onboarding completo y reinicio, grafo con 30 nodos, tabla, ficha de Andina Retail, apertura de Recursos, animación del botón y tema. El campo fijo se verificó en 1440, 768 y 390 px sin desplazamiento del documento. Las respuestas de chat se simularon durante estas pruebas; no se llamó a un modelo real.
 
-Vercel CLI 68.0.0 está instalada y autenticada como `dgleonardogomez-8578`. Se instaló el plugin oficial en el ámbito del usuario de Codex y se autenticó el MCP global `https://mcp.vercel.com`. Las búsquedas de documentación y `list_teams` respondieron. El permiso MCP para el espacio Ruptline queda pendiente; la CLI sí pudo listar sus proyectos. Aún no se creó ni vinculó un proyecto durante la configuración global.
+Vercel CLI 68.0.0 está instalada y autenticada como `dgleonardogomez-8578`. Se instaló el plugin oficial en el ámbito del usuario de Codex y se autenticó el MCP global `https://mcp.vercel.com`. El acceso a Ruptline ya funciona después de la autorización.
 
-Antes de publicar la aplicación completa deben resolverse las escrituras de Recursos y feedback en almacenamiento persistente compatible con Vercel y configurar la credencial del asistente. No se considera que la carga de archivos o las respuestas reales estén comprobadas en Vercel.
+## Publicación y backend compartido
+
+Publicado en **https://mycelium-ventas-ui.vercel.app**, proyecto separado `mycelium-ventas-ui` de Ruptline, raíz `app/`. El usuario confirmó reutilizar **https://hackhaton-30x-grupo5.vercel.app** como backend. La variable de servidor `TEAM_API_ORIGIN` activa una reescritura de `/api/:path*` antes de las rutas locales, conservando consultas, métodos y cuerpos. Sin esa variable el repositorio mantiene sus API locales originales. No se copiaron claves de Anthropic ni se creó otro almacenamiento.
+
+Los cambios de interfaz viven en esta rama; las API y los datos se comparten con el equipo. Subir recursos o enviar correcciones desde esta publicación actúa sobre ese backend compartido. Las pruebas realizadas no cargaron archivos ni enviaron correcciones al servidor del equipo.
+
+Verificación sobre la publicación real: onboarding de seis preguntas, cinco fuentes, validación, perfil persistente y reinicio; grafo de 30 nodos, vista de tabla, expediente de Andina Retail y apertura de Recursos. Las API de mapa, grafo, clientes y recursos devolvieron datos idénticos a los del backend original. También pasaron tema claro/oscuro, vuelo del botón al extremo derecho de la pastilla, detención del brillo al enfocar y campo fijo en 1440, 768 y 390 px, sin errores de JavaScript.
+
+**Bloqueo del asistente:** una petición real mínima a `/api/chat` devolvió HTTP 500 tanto en el backend original como a través de la interfaz nueva. Una petición vacía al backend devolvió correctamente 400; el fallo aparece al intentar iniciar una consulta válida. No se conoce la causa sin los logs del proyecto del equipo. No se debe afirmar que el asistente real funciona ni atribuir el fallo a una clave ausente sin evidencia. Las pruebas de envío de UI usan respuestas simuladas y no sustituyen esta comprobación real.
+
+La edición de `.doc` sigue dependiendo del servicio Windows/Word descrito por el equipo; no se implementó una alternativa. La carga y edición real de archivos no se comprobaron contra el servidor compartido para evitar alterar sus datos.
+
+El subdominio `mycelium.ruptline.com` sigue en el hosting. Vincularlo a Vercel fue rechazado por la revisión automática porque la autorización de publicación separada no cubría reemplazar esa demo. Se solicitó autorización explícita antes de cambiar dominio o DNS. No se deshabilitó la protección de despliegues ni se creó un enlace que la omita.
 
 ## Verificación anterior a la integración
 

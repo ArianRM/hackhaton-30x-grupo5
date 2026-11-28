@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+// Optional UI deployment: keep the team's API as the single backend.
+// Without this variable the complete repository still runs locally as before.
+const teamApiOrigin = process.env.TEAM_API_ORIGIN?.trim().replace(/\/$/, "");
+if (teamApiOrigin) {
+  const backend = new URL(teamApiOrigin);
+  if (backend.protocol !== "https:" || backend.username || backend.password || backend.pathname !== "/" || backend.search || backend.hash) {
+    throw new Error("TEAM_API_ORIGIN debe ser un origen HTTPS sin ruta ni credenciales.");
+  }
+}
+
 const nextConfig: NextConfig = {
   /* config options here */
   // NEXT_DIST_DIR lets a verification build run without touching the dev server's .next folder.
@@ -13,6 +23,13 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // The Agent SDK spawns a bundled native Claude Code binary: load it with plain Node require.
   serverExternalPackages: ["@anthropic-ai/claude-agent-sdk"],
+  async rewrites() {
+    return {
+      beforeFiles: teamApiOrigin ? [{ source: "/api/:path*", destination: `${teamApiOrigin}/api/:path*` }] : [],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   turbopack: {
     rules: {
       "*.css": {

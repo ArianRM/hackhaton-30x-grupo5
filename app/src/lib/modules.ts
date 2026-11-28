@@ -1,5 +1,7 @@
 // The three cases from the flow boards, plus the handoff mode.
-// Rule to keep them apart: if the screen shows opportunities it's Rescatar; agreements, Retomar; a meeting, Preparar.
+// Visible names: 1 Briefing de cliente (id preparar), 2 Seguimiento de compromisos (id retomar), 3 Reactivación de cuentas (id rescatar).
+// The ids stay as they are so existing links (?caso=preparar) keep working.
+// Rule to keep them apart: a meeting → Briefing; agreements → Seguimiento; opportunities → Reactivación.
 
 export type Caso = "rescatar" | "retomar" | "preparar" | "traspaso";
 
@@ -20,8 +22,8 @@ export const MODULES: ModuleDef[] = [
   {
     id: "preparar",
     n: "01",
-    name: "Preparar",
-    mira: "Mira una reunión",
+    name: "Briefing de cliente",
+    mira: "Antes de la reunión",
     desc: "La noche antes de negociar: lo que pidió el cliente, el precio, el estado de la cuenta y las preguntas, sin huecos.",
     question: "Mañana negocio con Casa Verde. ¿Qué necesito saber?",
     short: "Antes de tu reunión",
@@ -31,8 +33,8 @@ export const MODULES: ModuleDef[] = [
   {
     id: "retomar",
     n: "02",
-    name: "Retomar",
-    mira: "Mira lo acordado",
+    name: "Seguimiento de compromisos",
+    mira: "Acuerdos y pendientes",
     desc: "Qué prometió Laura a un cliente, qué se cumplió y qué falta, con la respuesta lista para aprobar.",
     question: "¿Qué le prometió Laura a Café Altura y qué falta?",
     short: "Acuerdos y pendientes",
@@ -41,19 +43,19 @@ export const MODULES: ModuleDef[] = [
   {
     id: "rescatar",
     n: "03",
-    name: "Rescatar",
-    mira: "Mira el pasado olvidado",
+    name: "Reactivación de cuentas",
+    mira: "Oportunidades sin cierre",
     desc: "Cotizaciones que nunca cerraron, por qué se pararon y por qué escribir hoy.",
     question: "¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?",
-    short: "Oportunidades olvidadas",
+    short: "Oportunidades sin cierre",
     color: "var(--goal-1)",
   },
 ];
 
 export const CASE_INFO: Record<Caso, { eyebrow: string; title: string }> = {
-  preparar: { eyebrow: "Caso 3 · Preparar", title: "¿Qué necesito saber antes de negociar?" },
-  retomar: { eyebrow: "Caso 2 · Retomar", title: "¿Qué se acordó y qué falta?" },
-  rescatar: { eyebrow: "Caso 1 · Rescatar", title: "¿Qué oportunidades se nos quedaron atrás?" },
+  preparar: { eyebrow: "Caso 1 · Briefing de cliente ★", title: "¿Qué necesito saber antes de negociar?" },
+  retomar: { eyebrow: "Caso 2 · Seguimiento de compromisos", title: "¿Qué se acordó y qué falta?" },
+  rescatar: { eyebrow: "Caso 3 · Reactivación de cuentas", title: "¿Qué oportunidades se nos quedaron atrás?" },
   traspaso: { eyebrow: "Traspaso", title: "Ponte al día con una cuenta" },
 };
 

@@ -94,7 +94,7 @@ export default function Tour() {
       <div className="ob-in fixed bottom-5 right-5 z-[70] w-[min(360px,calc(100vw-2.5rem))] rounded-[16px] border border-line bg-surface-1 p-5 shadow-2xl" role="dialog" aria-label="Tour de Mycelium">
         <div className="text-[12px] uppercase tracking-wider text-eyebrow">Tour guiado</div>
         <div className="serif mt-1 text-[22px] leading-snug">¿Te muestro cómo aprovechar los 3 casos de uso?</div>
-        <p className="mt-1 text-[13px] text-ink-2">Rescatar, Retomar y Preparar, paso a paso en las pantallas reales. Puedes repetirlo desde Mi espacio.</p>
+        <p className="mt-1 text-[13px] text-ink-2">Briefing de cliente, Seguimiento de compromisos y Reactivación de cuentas, paso a paso en las pantallas reales. Puedes repetirlo desde Mi espacio.</p>
         <div className="mt-4 flex gap-2">
           <button onClick={() => set({ status: "running", step: 0 })} className="btn-cta text-[13px]">Empezar el tour</button>
           <button onClick={skip} className="btn-ghost text-[13px]">Ahora no</button>

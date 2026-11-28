@@ -80,7 +80,7 @@ export default function ClientView() {
         <div className="flex flex-wrap gap-2">
           {c.proximoEvento && (
             <Link href={ask(`Tengo reunión con ${c.empresa} el ${c.proximoEvento.fecha} a las ${c.proximoEvento.hora}. ¿Qué necesito saber?`, "preparar")} className="btn-cta inline-flex items-center gap-2 text-[13px]">
-              <IconSpark className="h-4 w-4" /> Preparar reunión
+              <IconSpark className="h-4 w-4" /> Briefing de cliente
             </Link>
           )}
           {abiertos.length > 0 && (
@@ -90,7 +90,7 @@ export default function ClientView() {
           )}
           {c.etapaKey === "cotizado" && !c.reactivada && (
             <Link href={ask(`¿Por qué no cerramos con ${c.empresa} y cómo lo rescato?`, "rescatar")} className="btn-ghost text-[13px]">
-              Rescatar
+              Reactivar cuenta
             </Link>
           )}
           <Link href={ask(`Me pasaron ${c.empresa}. Hazme el resumen de traspaso.`, "traspaso")} className="btn-ghost text-[13px]">

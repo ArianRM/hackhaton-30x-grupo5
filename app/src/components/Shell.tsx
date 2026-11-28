@@ -49,6 +49,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   };
   const team = MODULES.map((m) => ({ name: m.star ? `${m.name} ★` : m.name, area: m.mira, color: m.color, badge: badges[m.id], href: `/preguntar?caso=${m.id}` }));
   const nombre = profile?.nombre?.trim() || "Sofía";
+  // The top-left card is seen in every demo: a placeholder name (e.g. "cccccc") falls back to the sample seller.
+  const nombreVisible = /[aeiouáéíóú]/i.test(nombre) && !/^(.)\1+$/i.test(nombre) ? nombre : "Sofía Ramírez";
   // Cerebro, Recursos and the map come with Mycelium: always in the menu.
   const nav = NAV;
   const truffle = WORKSPACE_MODULES.find((m) => m.principal);
@@ -65,7 +67,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <div className="grid h-8 w-8 place-items-center rounded-full bg-cta text-cta-ink serif text-lg">M</div>
           <div className="min-w-0">
             <div className="truncate text-[13px] font-medium">Mycelium Ventas</div>
-            <div className="truncate text-xs text-ink-2">Andina · {nombre}{profile?.area ? ` · ${profile.area}` : profile?.finanzas ? " · Finanzas" : ""}</div>
+            <div className="truncate text-xs text-ink-2">Andina · {nombreVisible}{profile?.area ? ` · ${profile.area}` : profile?.finanzas ? " · Finanzas" : ""}</div>
           </div>
         </div>
 

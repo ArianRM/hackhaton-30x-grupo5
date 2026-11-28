@@ -1,7 +1,8 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { IconUsers, IconFlag, IconFile, IconCoins, IconMail, IconMap, IconCube, IconBrain, IconCheck, IconHeadset, IconSpark } from "./icons";
+import { IconCheck } from "./icons";
+import OnboardingGlyph from "./OnboardingGlyph";
 
 export const AREA_CHARACTERS: Record<string, { image: string; name: string }> = {
   ventas: { image: "truffle", name: "Truffle" }, finanzas: { image: "reishi", name: "Reishi" }, marketing: { image: "spore", name: "Spore" },
@@ -10,26 +11,21 @@ export const AREA_CHARACTERS: Record<string, { image: string; name: string }> = 
 };
 export function AreaPortrait({ area }: { area?: string }) {
   const character = AREA_CHARACTERS[area ?? ""] ?? { image: "myko", name: "Myko" };
-  return <span className="ob-area-portrait"><Image src={`/brand/${character.image}.jpg`} width={64} height={64} alt={character.name} unoptimized /></span>;
+  return <span className="ob-area-portrait"><Image src={`/brand/avatars/${character.image}.webp`} width={64} height={64} alt={character.name} unoptimized loading="eager" /></span>;
 }
 export function DoubleCheck() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m2 12 4 4L16 6m-5 10 3 3L23 9" /></svg>; }
 export function StepIcon({ id, option = "" }: { id: string; option?: string }) {
   const text = option.toLowerCase();
-  if (id === "herramientas" && /gmail|outlook|correo/.test(text)) return <IconMail />;
-  if (id === "herramientas" && /drive|notion|excel/.test(text)) return <IconFile />;
-  if (id === "herramientas" && /reishi|sap|erp/.test(text)) return <IconCoins />;
-  if (/nombre|equipo|interacciones|reemplazo/.test(id)) return <IconUsers />;
-  if (/objetivos|expectativa|optimizar/.test(id)) return <IconFlag />;
-  if (id === "area") return <IconMap />;
-  if (id === "cartera") return <IconHeadset />;
-  if (id === "puesto") return <IconCube />;
-  if (id === "herramientas") return <IconBrain />;
-  if (/responsabilidades|funciones|frecuentes/.test(id)) return <DoubleCheck />;
-  return <IconSpark />;
+  const tools: [RegExp,string][] = [[/whatsapp/,'whatsapp'],[/gmail|outlook|correo/,'mail'],[/drive/,'drive'],[/calendar/,'calendar'],[/llamada/,'calls'],[/slack/,'slack'],[/excel|sheet/,'sheet'],[/reishi|sap|erp/,'coins'],[/notion/,'file']];
+  const kind = id==='herramientas' ? tools.find(([pattern])=>pattern.test(text))?.[1]??id : id;
+  return <OnboardingGlyph kind={kind}/>;
 }
 export function LivingBackground() {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const preload = window.setTimeout(() => {
+      Object.values(AREA_CHARACTERS).forEach(({image}) => { const avatar=new window.Image(); avatar.src=`/brand/avatars/${image}.webp`; });
+    }, 1000);
     let frame = 0;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const move = (event: PointerEvent) => {
@@ -41,7 +37,7 @@ export function LivingBackground() {
       });
     };
     window.addEventListener("pointermove", move, { passive: true });
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("pointermove", move); };
+    return () => { clearTimeout(preload); cancelAnimationFrame(frame); window.removeEventListener("pointermove", move); };
   }, []);
   return <div className="ob-living-background" ref={root} aria-hidden="true"><div /></div>;
 }

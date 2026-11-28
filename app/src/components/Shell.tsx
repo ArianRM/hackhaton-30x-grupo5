@@ -94,7 +94,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
             <span className="ui-tooltip"><strong>{item.name}</strong><small>{item.area}</small></span>
           </Link>)}
           <Link href="/preguntar" data-tour="nav-truffle" className="ui-rail-link ui-truffle-link" aria-label="Truffle · Ventas">
-            <span className="ui-sales-disc"><Image src="/brand/truffle.jpg" width={40} height={40} className="ui-agent" alt="Truffle" unoptimized /></span>
+            <span className="ui-sales-disc"><Image src="/brand/avatars/truffle.webp" width={40} height={40} className="ui-agent" alt="Truffle" unoptimized /></span>
             <span className="ui-sales-label">Truffle</span>
             <span className="ui-tooltip"><strong>Truffle</strong><small>Tu compañero de ventas</small></span>
           </Link>

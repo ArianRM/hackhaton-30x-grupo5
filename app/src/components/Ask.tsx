@@ -197,7 +197,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
 
           {messages.length === 0 ? (
             <div className="ui-truffle-welcome">
-              {!cerebro && <div className="ui-truffle-portrait"><Image src="/brand/truffle.jpg" width={96} height={96} alt="Truffle, tu compañero de ventas" unoptimized loading="eager" /></div>}
+              {!cerebro && <div className="ui-truffle-portrait"><Image src="/brand/avatars/truffle.webp" width={96} height={96} alt="Truffle, tu compañero de ventas" unoptimized loading="eager" /></div>}
               <div className="eyebrow">{cerebro ? "Cerebro de Mycelium" : caso ? CASE_INFO[caso].eyebrow : "Soy Truffle"}</div>
               <h1 className="serif mt-2 text-[36px] leading-tight">{cerebro ? "Pregúntale a toda la organización" : caso ? CASE_INFO[caso].title : `¿Qué hacemos avanzar hoy, ${nombre}?`}</h1>
               <p className="mt-2 text-ink-2">
@@ -242,7 +242,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
                   </div>
                 ) : (
                   <div key={i} className="ui-truffle-message">
-                    <Image src={cerebro ? "/brand/mycelium-mark.svg" : "/brand/truffle.jpg"} width={40} height={40} alt={cerebro ? "Mycelium" : "Truffle"} className="ui-truffle-avatar" unoptimized />
+                    <Image src={cerebro ? "/brand/mycelium-mark.svg" : "/brand/avatars/truffle.webp"} width={40} height={40} alt={cerebro ? "Mycelium" : "Truffle"} className="ui-truffle-avatar" unoptimized />
                     <div className="ui-truffle-answer"><div className="ui-message-author">{cerebro ? "Mycelium" : "Truffle"}</div>
                       <Answer m={m} onOpen={onOpen} onFeedback={(ok, note) => sendFeedback(i, ok, note)} onBad={() => updateAt(i, (x) => ({ ...x, feedback: "bad" }))} />
                     </div>

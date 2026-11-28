@@ -116,4 +116,13 @@ npm.cmd run dev -- --port 3001
 
 Abrir http://localhost:3001. El puerto 3000 de la copia original queda disponible para comparar. No copiar `.env` ni claves al repositorio. Si se desea probar el asistente real, configurar las variables locales siguiendo el README del equipo.
 
-Para compartir, publicar una rama de trabajo y abrir un pull request contra `main`. Revisar primero `git status`, verificar el build y no subir `.env`, `node_modules`, `.next` ni secretos. Si la cuenta no tiene permisos de escritura, compartir esta rama mediante un fork o un bundle local. No se ha hecho push, merge ni cambio remoto desde esta propuesta.
+Para compartir, publicar una rama de trabajo y abrir un pull request contra `main`. Revisar primero `git status`, verificar el build y no subir `.env`, `node_modules`, `.next` ni secretos. Si la cuenta no tiene permisos de escritura, compartir esta rama mediante un fork o un bundle local. La propuesta se publica en la rama `codex/leo-diseno-onboarding` y en el proyecto separado `mycelium-ventas-ui` de Vercel. No se modifica `main`.
+
+
+## Tablero de contexto y avatares
+
+El resumen del onboarding usa una consola de superficies suaves, sombras neumórficas y vidrio verde. Un indicador circular muestra la proporción real de respuestas compartidas; los contadores muestran fuentes autorizadas y módulos elegidos. El panel de conexiones conserva las recomendaciones y restricciones del equipo. En móvil, los controles «Tu contexto» y «Para empezar» distribuyen la información sin alargar la página.
+
+Cada módulo y etapa tiene un SVG semántico propio. El comienzo del onboarding presenta «Tu perfil» sin imagen ni firma de un asesor. Los personajes aparecen al elegir área; Truffle sigue siendo el nombre del módulo comercial.
+
+Los ocho avatares locales se sirven en WebP de 160 × 160: 30,506 bytes en conjunto, frente a 1,336,994 bytes de los JPEG originales (reducción aproximada del 97.7%). Se precargan tras el primer segundo del onboarding; se mantienen los originales para otros usos. El chat y la navegación también usan la miniatura ligera de Truffle.

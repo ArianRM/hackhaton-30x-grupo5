@@ -9,9 +9,11 @@ import {
 } from "@/lib/onboarding";
 import { SOURCES, type SourceId } from "@/lib/sources";
 import { useProfile } from "@/lib/useBrain";
-import { recommendationReason, withPrincipal, WORKSPACE_MODULES } from "@/lib/workspace";
+import { offerTour, startTour } from "@/lib/tour";
+import { BASE_FEATURES, recommendationReason, withPrincipal, WORKSPACE_MODULES } from "@/lib/workspace";
 import ModuleIcon from "@/components/ModuleIcon";
 import ModuleCard from "@/components/ModuleCard";
+import BaseFeatures from "@/components/BaseFeatures";
 import { prioridadDe, recommendations, situacionDe, SITUACION_LABEL } from "@/lib/recommendations";
 import { IconArrowLeft, IconArrowRight, IconCheck, IconLock } from "@/components/icons";
 
@@ -47,6 +49,11 @@ export default function Onboarding() {
   }
 
   function enter(to = "/") {
+    // First time: the main button starts the guided tour; a recommendation keeps the user on it and offers the tour.
+    if (!profile?.completedAt) {
+      if (to === "/") startTour();
+      else offerTour();
+    }
     update(buildProfile(draft!, profile));
     clearDraft();
     router.push(to);
@@ -364,7 +371,12 @@ function Modules({ draft, set }: { draft: Draft; set: (p: Partial<Draft>) => voi
         <span className="flex items-center gap-2 text-[13px] text-cta"><IconCheck className="h-4 w-4" /> Siempre activo</span>
       </div>
 
-      <div className="ob-in-3 mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="ob-in-3 mt-4">
+        <BaseFeatures />
+      </div>
+
+      <h2 className="serif ob-in-3 mt-10 text-[24px]">Elige tus módulos</h2>
+      <div className="ob-in-3 mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sorted.map((m) => <ModuleCard key={m.id} m={m} on={selected.includes(m.id)} reason={reasons[m.id]} onToggle={() => toggle(m.id)} />)}
       </div>
 
@@ -455,6 +467,7 @@ function Ready({ draft, set, onEnter, editing }: { draft: Draft; set: (p: Partia
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[12px] uppercase tracking-wider text-eyebrow">Tu espacio</span>
             <span className="text-ink-2">{modulos.map((m) => m.name).join(" · ")}</span>
+            <span className="text-ink-2">· incluye {BASE_FEATURES.map((f) => f.name).join(", ")}</span>
             <span className="text-ink-2">· {fuentes.length} {fuentes.length === 1 ? "fuente autorizada" : "fuentes autorizadas"}</span>
           </span>
           <span className="text-ink-2">Ver y ajustar</span>

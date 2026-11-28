@@ -1,6 +1,18 @@
 # Rediseño UI de Leo · Forest Floor
 
-Rama local: `codex/leo-ui-forest-floor`. Base: `31adfe2` de `main`.
+Rama actual de trabajo: `codex/leo-diseno-onboarding`, creada desde `codex/leo-ui-forest-floor`. Incluye el `main` del equipo en `e9f3d64`. La rama anterior conserva la versión de diseño previa.
+
+## Actualización del repositorio y onboarding
+
+Se integraron los avances del equipo hasta `e9f3d64`, incluyendo Recursos en Supabase, Cerebro, Mi espacio, selección de módulos, recomendaciones, el tour guiado y los flujos Rescatar, Retomar y Preparar. El usuario pidió primero usar el onboarding exactamente como está en el equipo; no se modificaron `app/src/app/onboarding/page.tsx`, `lib/onboarding.ts`, `lib/recommendations.ts` ni `lib/workspace.ts` respecto de ese commit.
+
+Se conservaron la identidad, la pastilla y menú móvil, los SVG del usuario, Truffle en el chat, el campo fijo y la conexión al backend compartido. Se adaptaron las rutas, los contadores, el contexto de visualizaciones y las referencias del tour a las nuevas funciones. La lectura de datos usa ahora el hook y los permisos actuales del equipo, incluidos los cambios tras aprobar una acción.
+
+Validación: compilación de producción correcta; recorrido de las dos rutas del onboarding (escritorio y móvil), reanudación del borrador, siete fuentes, persistencia de nombre y módulos, arranque/cierre del tour, Mi espacio, Cerebro y Rescatar. La conversación de comprobación usó una respuesta simulada, sin aprobar acciones ni cargar archivos en el backend compartido.
+
+GitHub identifica a `LeonardoRuptline` con permiso de lectura, sin `push`, en `ArianRM/hackhaton-30x-grupo5`. La comprobación de publicación fue rechazada con HTTP 403. La rama queda local hasta que Arian conceda permiso de colaborador. No se hizo push a main ni se abrió un PR.
+
+Con el permiso concedido, publicar esta rama con `git push -u origin codex/leo-diseno-onboarding`. Los cambios futuros se hacen en ella; para incorporar avances, usar `git fetch origin` y `git merge origin/main`, resolver conflictos y comprobar el build antes de publicar. Integrar en main se hace después mediante un pull request revisado por el equipo.
 
 ## Alcance de esta propuesta
 

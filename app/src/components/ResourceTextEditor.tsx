@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { resourceExtension, type Resource, type WordParagraph } from "@/lib/resource-formats";
+import { CLOUD_EDIT_LIMIT_MESSAGE, MAX_CLOUD_EDIT_BYTES, RESOURCE_VERSION_HEADER, resourceExtension, type Resource, type WordParagraph } from "@/lib/resource-formats";
 
 type Props = {
   resource: Resource;
+  cloud: boolean;
   onCancel: () => void;
   onSaved: (resource: Resource) => void;
 };
 
 type Snapshot = { version: string } & ({ text: string } | { paragraphs: WordParagraph[] });
 
-export default function ResourceTextEditor({ resource, onCancel, onSaved }: Props) {
+export default function ResourceTextEditor({ resource, cloud, onCancel, onSaved }: Props) {
   const url = `/api/recursos/${resource.id}/texto`;
   const fieldId = `resource-text-${resource.id}`;
   const isWord = resourceExtension(resource.name) === "doc";
@@ -33,7 +34,7 @@ export default function ResourceTextEditor({ resource, onCancel, onSaved }: Prop
           setError(result?.error ?? "No se pudo abrir el archivo.");
           return;
         }
-        const version = response.headers.get("ETag");
+        const version = response.headers.get(RESOURCE_VERSION_HEADER);
         if (!version) throw new Error("Falta la versión del archivo.");
         if (isWord) {
           setSnapshot({ paragraphs: await response.json() as WordParagraph[], version });
@@ -65,12 +66,16 @@ export default function ResourceTextEditor({ resource, onCancel, onSaved }: Prop
       });
       body = JSON.stringify(changes);
     }
+    if (cloud && new Blob([body]).size > MAX_CLOUD_EDIT_BYTES) {
+      setError(CLOUD_EDIT_LIMIT_MESSAGE);
+      return;
+    }
     setSaving(true);
     setError("");
     try {
       const response = await fetch(url, {
         method: "PUT",
-        headers: { "If-Match": snapshot.version, "Content-Type": isWord ? "application/json" : "text/plain; charset=utf-8" },
+        headers: { [RESOURCE_VERSION_HEADER]: snapshot.version, "Content-Type": isWord ? "application/json" : "text/plain; charset=utf-8" },
         body,
       });
       if (!response.ok) {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { IconDownload, IconEdit, IconFile, IconUpload } from "@/components/icons";
 import ResourceTextEditor from "@/components/ResourceTextEditor";
 import ResourceUploadForm from "@/components/ResourceUploadForm";
+import { uploadResourceFile } from "@/lib/resource-upload";
 import {
   MAX_RESOURCE_BYTES,
   MAX_RESOURCE_MB,
@@ -25,35 +26,48 @@ function formatSize(size: number) {
 
 export default function Recursos() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const uploadIds = useRef(new WeakMap<File, string>());
   const [resources, setResources] = useState<Resource[]>([]);
   const [listStatus, setListStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [listError, setListError] = useState("");
+  const [cloud, setCloud] = useState(false);
   const [listAttempt, setListAttempt] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [batch, setBatch] = useState<{ files: File[]; index: number } | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState("");
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editMessage, setEditMessage] = useState("");
-  const canSelect = !batch && listStatus !== "loading";
+  const canSelect = !batch && listStatus === "ready";
 
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/recursos", { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("No se pudieron cargar los archivos.");
-        return response.json() as Promise<Resource[]>;
-      })
-      .then((items) => {
+      .then(async (response) => {
+        if (!response.ok) {
+          const data = await response.json().catch(() => null);
+          throw new Error(data?.error ?? "No se pudo cargar la lista de archivos.");
+        }
+        const items: Resource[] = await response.json();
         setResources(items);
+        setCloud(response.headers.get("X-Resource-Storage") === "supabase");
         setListStatus("ready");
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setListStatus("error");
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setListError(error instanceof Error ? error.message : "No se pudo cargar la lista de archivos.");
+        setListStatus("error");
       });
     return () => controller.abort();
   }, [listAttempt]);
+
+  function reloadList() {
+    setListStatus("loading");
+    setListAttempt((attempt) => attempt + 1);
+  }
 
   function selectFiles(files: FileList | null) {
     if (!files?.length || !canSelect) return;
@@ -84,28 +98,22 @@ export default function Recursos() {
     if (!batch || uploading) return;
     const file = batch.files[batch.index];
     setUploading(true);
+    setUploadProgress(null);
     setMessage("");
     setUploadError("");
     try {
-      const response = await fetch("/api/recursos", {
-        method: "POST",
-        headers: {
-          "X-Resource-Name": encodeURIComponent(file.name),
-          "X-Resource-Details": encodeURIComponent(JSON.stringify(details)),
-        },
-        body: file,
-      });
-      if (!response.ok) {
-        const result = await response.json().catch(() => null);
-        setUploadError(result?.error ?? "No se pudo guardar el archivo. Inténtalo de nuevo.");
-        return;
+      let connection = null;
+      if (cloud) {
+        const id = uploadIds.current.get(file) ?? crypto.randomUUID();
+        uploadIds.current.set(file, id);
+        connection = { id, progress: setUploadProgress };
       }
-      const resource: Resource = await response.json();
-      setResources((current) => [resource, ...current]);
+      const resource = await uploadResourceFile(file, details, connection);
+      setResources((current) => [resource, ...current.filter((item) => item.id !== resource.id)]);
       setMessage(`Se subió «${details.title}».`);
       advance();
-    } catch {
-      setUploadError("No se pudo guardar el archivo. Inténtalo de nuevo.");
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : "No se pudo guardar el archivo. Inténtalo de nuevo.");
     } finally {
       setUploading(false);
     }
@@ -126,7 +134,6 @@ export default function Recursos() {
     <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
       <h1 className="serif text-[40px] leading-tight sm:text-5xl">Recursos</h1>
       <p className="mt-2 text-ink-2">El asistente puede consultar los archivos relevantes para una pregunta y citarlos en el chat.</p>
-
       <section className="card mt-7 p-4 sm:p-6" aria-label="Subir archivos">
         {batch ? (
           <ResourceUploadForm
@@ -135,6 +142,7 @@ export default function Recursos() {
             position={batch.index + 1}
             total={batch.files.length}
             uploading={uploading}
+            progress={uploadProgress}
             error={uploadError}
             onSubmit={(details) => void upload(details)}
             onSkip={advance}
@@ -203,11 +211,8 @@ export default function Recursos() {
         {listStatus === "loading" && <p className="px-5 py-6 text-sm text-ink-2 sm:px-6">Cargando archivos…</p>}
         {listStatus === "error" && (
           <div className="flex flex-wrap items-center gap-3 px-5 py-4 text-sm sm:px-6">
-            <p role="alert">No se pudo cargar la lista de archivos.</p>
-            <button type="button" className="btn-ghost" disabled={!!batch || !!editingId} onClick={() => {
-              setListStatus("loading");
-              setListAttempt((attempt) => attempt + 1);
-            }}>Reintentar</button>
+            <p role="alert">{listError}</p>
+            <button type="button" className="btn-ghost" disabled={!!batch || !!editingId} onClick={reloadList}>Reintentar</button>
           </div>
         )}
         {listStatus === "ready" && resources.length === 0 && <p className="px-5 py-6 text-sm text-ink-2 sm:px-6">Aún no hay archivos.</p>}
@@ -262,7 +267,7 @@ export default function Recursos() {
                   </div>
                 </div>
                 {editingId === resource.id && (
-                  <ResourceTextEditor resource={resource} onCancel={() => closeEditor(resource.id)} onSaved={saveEditedResource} />
+                  <ResourceTextEditor resource={resource} cloud={cloud} onCancel={() => closeEditor(resource.id)} onSaved={saveEditedResource} />
                 )}
               </li>
             ))}

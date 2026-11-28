@@ -16,7 +16,7 @@ const KIND: Record<NodeKind, { label: string; color: string; r: number }> = {
 };
 const KIND_ORDER: NodeKind[] = ["cliente", "responsable", "fuente", "documento", "contacto"];
 const LINK_LEN: Record<GraphLink["kind"], number> = { pertenece: 120, sobre: 55, contacto: 50, responsable: 85, anterior: 95 };
-const ESTADO: Record<string, string> = { prospecto: "Prospecto", negociacion: "En negociación", cliente: "Cliente", perdido: "Perdido" };
+const ESTADO: Record<string, string> = { prospecto: "Prospecto", cotizado: "Cotizado, sin cierre", negociacion: "En negociación", cliente: "Cliente", perdido: "Perdido" };
 
 type SimNode = GraphNode & { x: number; y: number; vx: number; vy: number; fx?: number; fy?: number };
 type View = { k: number; x: number; y: number };

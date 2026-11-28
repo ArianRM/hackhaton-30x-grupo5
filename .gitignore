@@ -1,1 +1,3 @@
 .vercel/
+# Demo state written by "Aprobar y enviar"; delete it to reset the demo.
+brain/memoria/estado.json

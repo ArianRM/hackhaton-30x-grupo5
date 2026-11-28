@@ -1,19 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Graph } from "@/lib/graph";
 import KnowledgeGraph from "@/components/KnowledgeGraph";
-import { useBrainMap, useProfile } from "@/lib/useBrain";
+import { useAccessFetch, useBrainMap, useProfile } from "@/lib/useBrain";
+import { accessQs, type Profile } from "@/lib/profile";
 import MapTable from "@/components/MapTable";
 import SourceDrawer from "@/components/SourceDrawer";
 
 export default function Mapa() {
   const { profile, ready } = useProfile();
-  const map = useBrainMap(profile?.connected);
+  const map = useBrainMap(profile);
   const [open, setOpen] = useState<string | null>(null);
   const [mode, setMode] = useState<"grafo" | "tabla">("grafo");
-  const graph = useGraph(profile?.connected);
+  const graph = useGraph(profile);
 
   if (!ready) return null;
   if (!profile?.completedAt) {
@@ -27,7 +28,7 @@ export default function Mapa() {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
-      <div className="eyebrow">03 · Mapa de información</div>
+      <div className="eyebrow">Mapa de información</div>
       <h1 className="serif mt-2 text-[40px] leading-tight">Dónde vive cada dato</h1>
       <p className="mt-2 text-ink-2">Cada respuesta sale de estos documentos. Haz clic en una entidad para ver el original.</p>
 
@@ -35,7 +36,7 @@ export default function Mapa() {
         <p className="mt-8 animate-pulse text-ink-2">Escaneando…</p>
       ) : (
         <>
-          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {map.sources.map((s) => (
               <div key={s.id} className="card p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -49,7 +50,7 @@ export default function Mapa() {
             ))}
           </div>
           <p className="mt-3 text-xs text-ink-2">
-            Para cambiar qué fuentes se leen, <Link href="/onboarding" className="underline underline-offset-4">vuelve al onboarding</Link>.
+            Para cambiar qué fuentes se leen, <Link href="/espacio" className="underline underline-offset-4">ve a Mi espacio</Link>.
           </p>
 
           <div className="mt-8 flex items-center justify-between gap-3">
@@ -71,11 +72,11 @@ export default function Mapa() {
           <div className="mt-6 grid gap-6 lg:grid-cols-[2fr_1fr]">
             {mode === "tabla" ? <MapTable rows={map.rows} onOpen={setOpen} /> : <GraphHelp />}
             <section className="card h-fit p-5">
-              <h2 className="serif text-[22px]">Brechas</h2>
+              <h2 className="serif text-[22px]">Brechas y candados</h2>
               <ul className="mt-3 space-y-2">
                 {map.gaps.map((g, i) => (
                   <li key={i} className="flex gap-2 text-[13px]">
-                    <span className="chip chip-warn shrink-0">Brecha</span>
+                    <span className={`chip shrink-0 ${g.kind === "candado" ? "chip-neutral" : g.kind === "brecha" ? "chip-laura" : "chip-alt"}`}>{g.kind === "candado" ? "Candado" : g.kind === "brecha" ? "Brecha" : "Falta"}</span>
                     <span>{g.text}</span>
                   </li>
                 ))}
@@ -86,26 +87,13 @@ export default function Mapa() {
         </>
       )}
 
-      <SourceDrawer file={open} connected={profile.connected} onClose={() => setOpen(null)} />
+      <SourceDrawer file={open} access={accessQs(profile)} onClose={() => setOpen(null)} />
     </div>
   );
 }
 
-function useGraph(connected: string[] | undefined) {
-  const [g, setG] = useState<{ key: string; value: Graph } | null>(null);
-  const key = connected?.join(",");
-  useEffect(() => {
-    if (key === undefined) return;
-    let alive = true;
-    fetch(`/api/grafo?fuentes=${encodeURIComponent(key)}`)
-      .then((r) => r.json())
-      .then((value: Graph) => alive && setG({ key, value }))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [key]);
-  return g && g.key === key ? g.value : null;
+function useGraph(profile: Profile | null | undefined) {
+  return useAccessFetch<Graph>("/api/grafo", profile) ?? null;
 }
 
 function GraphHelp() {

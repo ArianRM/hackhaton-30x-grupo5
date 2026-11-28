@@ -5,18 +5,21 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
-import { IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
+import { IconBrain, IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
+import OnboardingGate from "./OnboardingGate";
+import Tour from "./Tour";
+import { MODULES } from "@/lib/modules";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import ThemeToggle from "./ThemeToggle";
 import { flyAskToComposer } from "./askMotion";
 
 const NAV = [
-  { href: "/", label: "Inicio", icon: IconHome },
+  { href: "/", label: "Mi cartera", icon: IconHome },
   { href: "/clientes", label: "Clientes", icon: IconUsers },
-  { href: "/preguntar", label: "Pregúntale", icon: IconSpark },
+  { href: "/cerebro", label: "Cerebro", icon: IconBrain },
   { href: "/mapa", label: "Mapa de información", icon: IconMap },
   { href: "/recursos", label: "Recursos", icon: IconFile },
-  { href: "/onboarding", label: "Onboarding", icon: IconFlag },
+  { href: "/espacio", label: "Mi espacio", icon: IconFlag },
 ];
 
 export default function Shell({ children }: { children: React.ReactNode }) {
@@ -27,7 +30,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { profile } = useProfile();
-  const map = useBrainMap(profile?.connected);
+  const map = useBrainMap(profile);
   const [q, setQ] = useState("");
   const [dark, setDark] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -60,14 +63,14 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   }, []);
 
   const overdue = map?.pending.filter(p => p.overdue).length ?? 0;
-  const team = [
-    { name: "Prospección", area: "Encuentra oportunidades", icon: "opportunity-radar.svg", badge: map?.counts.oportunidadesAbiertas, href: "/preguntar?caso=prospectar" },
-    { name: "Seguimiento", area: "Qué quedó pendiente", icon: "customer-360.svg", badge: map?.counts.pendientesAbiertos, href: "/preguntar?caso=estado" },
-    { name: "Preparación", area: "Tu próxima reunión", icon: "meeting-intelligence.svg", badge: map?.events.filter(e => e.date >= map.today).length, href: "/preguntar?caso=preparar" },
-  ];
+  const badges: Record<string, number | undefined> = { rescatar: map?.rows.filter(row => row.entity.startsWith("Cotización") && row.key.includes("sin-respuesta")).length, retomar: map?.counts.pendientesAbiertos, preparar: map?.events.filter(e => e.date >= map.today).length };
+  const caseIcons: Record<string, string> = { rescatar: "opportunity-radar.svg", retomar: "customer-360.svg", preparar: "meeting-intelligence.svg" };
+  const team = MODULES.map(item => ({name:item.name,area:item.mira,icon:caseIcons[item.id],badge:badges[item.id],href:`/preguntar?caso=${item.id}`}));
 
   return (
-    <div className={`ui-shell ${pathname === "/preguntar" ? "is-chat" : ""}`}>
+    <div className={`ui-shell ${pathname === "/preguntar" || pathname === "/cerebro" ? "is-chat" : ""}`}>
+      <OnboardingGate />
+      <Tour />
       <aside className="ui-rail" aria-label="Menú principal">
         <Link href="/" className="ui-brand-link ui-rail-link" aria-label="Mycelium · Grupo 5">
           <Image src={dark ? "/brand/mycelium-mark-dark.svg" : "/brand/mycelium-mark.svg"} width={36} height={36} alt="" unoptimized />
@@ -76,7 +79,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
         <nav className="ui-primary-nav" aria-label="Principal">
           {NAV.map(({ href, label, icon: Icon }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-            return <Link key={href} href={href} className={`ui-rail-link ${active ? "active" : ""}`} aria-label={label} aria-current={active ? "page" : undefined}>
+            return <Link key={href} href={href} data-tour={`nav-${href}`} className={`ui-rail-link ${active ? "active" : ""}`} aria-label={label} aria-current={active ? "page" : undefined}>
               <Icon /><span className="ui-tooltip">{label}</span>
             </Link>;
           })}
@@ -89,7 +92,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
             {item.badge ? <span className="ui-rail-count">{item.badge}</span> : null}
             <span className="ui-tooltip"><strong>{item.name}</strong><small>{item.area}</small></span>
           </Link>)}
-          <Link href="/preguntar" className="ui-rail-link ui-truffle-link" aria-label="Truffle · Ventas">
+          <Link href="/preguntar" data-tour="nav-truffle" className="ui-rail-link ui-truffle-link" aria-label="Truffle · Ventas">
             <span className="ui-sales-disc"><Image src="/brand/truffle.jpg" width={40} height={40} className="ui-agent" alt="Truffle" unoptimized /></span>
             <span className="ui-sales-label">Truffle</span>
             <span className="ui-tooltip"><strong>Truffle</strong><small>Tu compañero de ventas</small></span>
@@ -115,7 +118,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
               })}
             </nav>}
           </div>
-          <form className="ui-header-search" onSubmit={event => {
+          <form className="ui-header-search" data-tour="buscar" onSubmit={event => {
             event.preventDefault();
             if (q.trim()) router.push(`/preguntar?q=${encodeURIComponent(q.trim())}`);
             setQ("");
@@ -132,7 +135,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
                 event.preventDefault();
                 void flyAskToComposer(event.currentTarget, () => router.push("/preguntar"));
               }}><IconSpark /><span>Pregúntale</span></Link>
-            <Link href="/" className="ui-icon-button ui-soft-button" aria-label={overdue ? `${overdue} pendientes vencidos` : "Notificaciones"}>
+            <Link href="/" data-tour="avisos" className="ui-icon-button ui-soft-button" aria-label={overdue ? `${overdue} pendientes vencidos` : "Notificaciones"}>
               <IconBell />{overdue > 0 && <span className="ui-notification-dot" />}
             </Link>
             <ThemeToggle dark={dark} onChange={() => setDark(value => !value)} />

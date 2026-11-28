@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { BrainMap } from "./brain";
-import { loadProfileRaw, PROFILE_EVENT, saveProfile, type Profile } from "./profile";
+import type { Estado } from "./estado";
+import { accessQs, loadProfileRaw, PROFILE_EVENT, saveProfile, type Profile } from "./profile";
 
 function subscribe(cb: () => void) {
   window.addEventListener(PROFILE_EVENT, cb);
@@ -28,36 +29,44 @@ export function useProfile() {
   return { profile, ready: raw !== null, update };
 }
 
-// Shell and page often request the same map together. Share only in-flight reads;
-// subsequent navigations still fetch current data and permission sets stay separate.
-const mapReads = new Map<string, Promise<BrainMap>>();
-function readMap(key: string) {
-  const pending = mapReads.get(key);
-  if (pending) return pending;
-  const request = fetch(`/api/mapa?fuentes=${encodeURIComponent(key)}`)
-    .then(async response => {
-      if (!response.ok) throw new Error("No se pudo leer el mapa");
-      return await response.json() as BrainMap;
-    })
-    .finally(() => { if (mapReads.get(key) === request) mapReads.delete(key); });
-  mapReads.set(key, request);
-  return request;
+/** Re-fetch signal for data that depends on the shared state (after approving a draft, etc.). */
+export const DATA_EVENT = "mycelium:data";
+export const notifyDataChanged = () => window.dispatchEvent(new Event(DATA_EVENT));
+
+/** Bumps whenever shared state changes, so data hooks re-fetch. */
+export function useDataVersion() {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const on = () => setV((x) => x + 1);
+    window.addEventListener(DATA_EVENT, on);
+    return () => window.removeEventListener(DATA_EVENT, on);
+  }, []);
+  return v;
 }
 
-export function useBrainMap(connected: string[] | undefined) {
-  const [map, setMap] = useState<{ key: string; value: BrainMap } | null>(null);
-  const key = connected?.join(",");
+/** GETs `${path}?${access}` and keeps the result keyed by the request, so stale data never shows. */
+export function useAccessFetch<T>(path: string, profile: Profile | null | undefined, extra = ""): T | null | undefined {
+  const qs = accessQs(profile);
+  const version = useDataVersion();
+  const url = qs === undefined ? undefined : `${path}?${qs}${extra}`;
+  const [state, setState] = useState<{ url: string; value: T | null } | null>(null);
   useEffect(() => {
-    if (key === undefined) return;
+    if (!url) return;
     let alive = true;
-    readMap(key)
-      .then((value) => alive && setMap({ key, value }))
-      .catch(() => alive && setMap(null));
+    fetch(url)
+      .then((r) => (r.ok ? (r.json() as Promise<T>) : null))
+      .then((value) => alive && setState({ url, value }))
+      .catch(() => alive && setState({ url, value: null }));
     return () => {
       alive = false;
     };
-  }, [key]);
-  return map && map.key === key ? map.value : null;
+  }, [url, version]);
+  // Keep showing the previous value for the same URL while a version re-fetch runs.
+  return state && state.url === url ? state.value : undefined;
+}
+
+export function useBrainMap(profile: Profile | null | undefined) {
+  return useAccessFetch<BrainMap>("/api/mapa", profile) ?? null;
 }
 
 export function formatDate(iso: string) {
@@ -70,4 +79,21 @@ export function relativeDay(iso: string, today: string) {
   if (d === 1) return "mañana";
   if (d > 1 && d < 7) return `en ${d} días`;
   return `el ${formatDate(iso)}`;
+}
+
+/** Shared team state (approved messages, reactivations, reassignments). Re-fetches on DATA_EVENT. */
+export function useEstado(): Estado | null {
+  const version = useDataVersion();
+  const [estado, setEstado] = useState<Estado | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/estado")
+      .then((r) => (r.ok ? (r.json() as Promise<Estado>) : null))
+      .then((v) => alive && v && setEstado(v))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [version]);
+  return estado;
 }

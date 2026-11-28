@@ -1,13 +1,17 @@
 "use client";
 
 import type { MapRow } from "@/lib/brain";
+import { IconLock } from "./icons";
 
 const SOURCE_COLOR: Record<string, string> = {
-  crm: "var(--goal-1)",
-  reuniones: "var(--goal-2)",
-  correos: "var(--goal-3)",
-  propuestas: "var(--status-warn)",
+  whatsapp: "var(--laura)",
+  gmail: "var(--goal-3)",
+  drive: "var(--status-warn)",
   calendario: "var(--accent-eyebrow)",
+  llamadas: "var(--goal-2)",
+  slack: "var(--goal-1)",
+  reishi: "var(--decide)",
+  memoria: "var(--text-secondary)",
 };
 
 export default function MapTable({ rows, onOpen }: { rows: MapRow[]; onOpen?: (file: string) => void }) {
@@ -31,7 +35,9 @@ export default function MapTable({ rows, onOpen }: { rows: MapRow[]; onOpen?: (f
                 </span>
               </td>
               <td className="px-4 py-2.5">
-                {onOpen ? (
+                {r.blocked ? (
+                  <span className="inline-flex items-center gap-1.5 text-ink-2"><IconLock className="h-3.5 w-3.5" /> {r.entity}</span>
+                ) : onOpen ? (
                   <button onClick={() => onOpen(r.file)} className="text-left underline decoration-line underline-offset-4 hover:decoration-ink">
                     {r.entity}
                   </button>

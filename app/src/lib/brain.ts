@@ -1,10 +1,13 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { SOURCES, sourceForPath, type SourceId } from "./sources";
+import { BRAIN_DIR, todayIso } from "./paths";
+import { chipLabel, restriction, SOURCES, sourceForPath, DENY_CHAT, type SourceDef, type SourceId } from "./sources";
+import { reassignmentFor, readEstado, type Estado } from "./estado";
 
-export const BRAIN_DIR = path.resolve(
-  /*turbopackIgnore: true*/ process.env.BRAIN_DIR ?? path.join(process.cwd(), "..", "brain"),
-);
+export { BRAIN_DIR, todayIso };
+
+/** Who is looking: which sources are connected and whether they work in Finanzas. */
+export type Access = { connected: SourceId[]; finanzas: boolean };
 
 /** True when `p` (absolute or relative to brain/) stays inside brain/. */
 export function insideBrain(p: string): boolean {
@@ -38,9 +41,8 @@ export function parseFrontmatter(text: string): { data: Frontmatter; body: strin
 }
 
 export const str = (v: string | string[] | undefined) => (Array.isArray(v) ? v.join(", ") : v ?? "");
-export const empresaOf = (fm: Frontmatter) => str(fm.empresa).replace(/^\[\[(?:.*\/)?(.+?)\]\]$/, "$1");
-export const daysBetween = (a: string, b: string) =>
-  Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+const isoDate = (s: string) => s.match(/(\d{4}-\d{2}-\d{2})/)?.[1];
 
 export async function walk(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -58,15 +60,102 @@ export async function walk(dir: string): Promise<string[]> {
   return out;
 }
 
-export type MapRow = { file: string; source: string; sourceId: SourceId; entity: string; key: string };
+/** One document of brain/, already checked against the viewer's access. */
+export type Doc = {
+  file: string; // relative to brain/
+  src?: SourceDef; // undefined for memoria/ and other always-on files
+  fm: Frontmatter;
+  body: string;
+  tipo: string;
+  cliente: string;
+  fecha?: string;
+  chip: string; // "WhatsApp de Laura · 24 nov"
+};
+
+/** A document the viewer may not read. Only its existence (and client) is shown, never its content. */
+export type Blocked = { file: string; cliente: string; reason: string; source: string };
+
+/** Why this file may not be read by this viewer, or null. Checks folder rules and `autorizado: false`. */
+export function denial(rel: string, fm: Frontmatter | undefined, access: Access): string | null {
+  const src = sourceForPath(rel);
+  if (src && !access.connected.includes(src.id)) return `La fuente "${src.name}" no está conectada.`;
+  const r = restriction(rel, access.finanzas);
+  if (r) return r;
+  if (fm && str(fm.autorizado) === "false") return DENY_CHAT;
+  return null;
+}
+
+export async function loadDocs(access: Access): Promise<{ docs: Doc[]; blocked: Blocked[]; perSource: Map<SourceId, number> }> {
+  const files = (await walk(BRAIN_DIR)).filter((f) => !relToBrain(f).startsWith(".claude/"));
+  const docs: Doc[] = [];
+  const blocked: Blocked[] = [];
+  const perSource = new Map<SourceId, number>();
+  for (const abs of files) {
+    const file = relToBrain(abs);
+    const src = sourceForPath(file);
+    if (src) perSource.set(src.id, (perSource.get(src.id) ?? 0) + 1);
+    if (src && !access.connected.includes(src.id)) continue;
+    const { data: fm, body } = parseFrontmatter(await fs.readFile(abs, "utf8"));
+    const cliente = str(fm.cliente) || (str(fm.tipo) === "cliente" ? path.basename(file, ".md") : "");
+    const reason = denial(file, fm, access);
+    if (reason) {
+      blocked.push({ file, cliente, reason, source: src?.name ?? "" });
+      continue;
+    }
+    docs.push({ file, src, fm, body, tipo: str(fm.tipo), cliente, fecha: isoDate(str(fm.fecha)) ?? isoDate(path.basename(file)), chip: chipLabel(file) });
+  }
+  return { docs, blocked, perSource };
+}
+
+export type Commitment = {
+  texto: string; // without the owner prefix
+  linea: string; // original line, used to match reassignments
+  quien: string;
+  due?: string;
+  estado: "hecho" | "vencido" | "abierto";
+  file: string;
+  cliente: string;
+  acordo: string; // who made the agreement (persona of the source)
+  fecha?: string; // when it was agreed
+  chip: string;
+  reasignado?: { de: string; fecha: string; por: string };
+};
+
+/** Every `- [ ] Quien: texto` / `- [x]` line in an "Acuerdos" section, with reassignments applied. */
+export function commitments(docs: Doc[], estado: Estado, today: string): Commitment[] {
+  const out: Commitment[] = [];
+  for (const d of docs) {
+    const section = d.body.match(/(?:^|\n)## Acuerdos[^\n]*\n([\s\S]*?)(?=\n## |$)/)?.[1] ?? "";
+    for (const m of section.matchAll(/^- \[( |x)\] (.+)$/gm)) {
+      const linea = m[2].trim();
+      const done = m[1] === "x";
+      const [owner, ...rest] = linea.split(":");
+      let quien = rest.length ? owner.trim() : str(d.fm.persona);
+      const texto = (rest.length ? rest.join(":") : linea).trim();
+      let due = done ? undefined : texto.match(/antes del (\d{4}-\d{2}-\d{2})/)?.[1];
+      let reasignado: Commitment["reasignado"];
+      const r = done ? undefined : reassignmentFor(estado, d.cliente, linea);
+      if (r) {
+        reasignado = { de: quien, fecha: r.fecha, por: r.por };
+        quien = r.quien;
+        due = r.due;
+      }
+      const estadoC = done ? "hecho" : due && due < today ? "vencido" : "abierto";
+      out.push({ texto, linea, quien, due, estado: estadoC, file: d.file, cliente: d.cliente, acordo: str(d.fm.persona) || quien, fecha: d.fecha, chip: d.chip, reasignado });
+    }
+  }
+  return out;
+}
+
+export type MapRow = { file: string; source: string; sourceId: SourceId | "memoria"; entity: string; key: string; blocked?: string };
 export type Pending = { text: string; who: string; due?: string; overdue: boolean; file: string; empresa: string };
-export type Gap = { text: string; file?: string };
+export type Gap = { text: string; file?: string; kind: "brecha" | "falta" | "candado" };
 export type CalendarEvent = { date: string; time: string; empresa: string; title: string; attendees: string };
 
 export type BrainMap = {
   today: string;
   sources: { id: SourceId; name: string; realWorld: string; description: string; documents: number; connected: boolean }[];
-  counts: { clientes: number; oportunidadesAbiertas: number; contactos: number; reuniones: number; propuestas: number; correos: number; documentos: number; pendientesAbiertos: number };
+  counts: { clientes: number; oportunidadesAbiertas: number; contactos: number; documentos: number; pendientesAbiertos: number; bloqueados: number };
   rows: MapRow[];
   pending: Pending[];
   gaps: Gap[];
@@ -74,125 +163,108 @@ export type BrainMap = {
   events: CalendarEvent[];
 };
 
-export async function buildMap(connected: SourceId[], today = new Date().toISOString().slice(0, 10)): Promise<BrainMap> {
-  const isOn = (id: SourceId) => connected.includes(id);
-  const files = (await walk(BRAIN_DIR)).filter((f) => !relToBrain(f).startsWith(".claude/"));
+const TIPO_LABEL: Record<string, string> = {
+  chat: "Chat", audio: "Audio", correo: "Correo", cotizacion: "Cotización", "lista-precios": "Lista de precios",
+  mensaje: "Mensaje", llamada: "Llamada", "estado-cuenta": "Estado de cuenta", pagos: "Pagos", cliente: "Cliente",
+  calendario: "Calendar", catalogo: "Catálogo",
+};
 
-  const rows: MapRow[] = [];
-  const pending: Pending[] = [];
-  const gaps: Gap[] = [];
+export function parseEvents(docs: Doc[]): CalendarEvent[] {
   const events: CalendarEvent[] = [];
-  const docsPerSource = new Map<SourceId, number>();
-  const empresas: { name: string; fm: Frontmatter; file: string }[] = [];
-  const touches = new Map<string, Set<string>>(); // empresa -> kinds seen (reunion, propuesta, correo)
+  for (const d of docs.filter((d) => d.tipo === "calendario")) {
+    for (const m of d.body.matchAll(/^- (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) \| (.+?) \| (.+?) \| (.+)$/gm)) {
+      events.push({ date: m[1], time: m[2], empresa: m[3].trim(), title: m[4].trim(), attendees: m[5].trim() });
+    }
+  }
+  return events.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+}
+
+export async function buildMap(access: Access, today = todayIso()): Promise<BrainMap> {
+  const isOn = (id: SourceId) => access.connected.includes(id);
+  const [{ docs, blocked, perSource }, estado] = await Promise.all([loadDocs(access), readEstado()]);
+  const events = parseEvents(docs);
+  const cartera = docs.filter((d) => d.tipo === "cliente");
   const contactos = new Set<string>();
-  let reuniones = 0, propuestas = 0, correos = 0;
+  const rows: MapRow[] = [];
 
-  for (const abs of files) {
-    const rel = relToBrain(abs);
-    const src = sourceForPath(rel);
-    if (!src) continue;
-    docsPerSource.set(src.id, (docsPerSource.get(src.id) ?? 0) + 1);
-    if (!isOn(src.id)) continue;
-
-    const { data: fm, body } = parseFrontmatter(await fs.readFile(abs, "utf8"));
-    const tipo = str(fm.tipo);
-    const empresa = empresaOf(fm);
-    if (empresa) {
-      if (!touches.has(empresa)) touches.set(empresa, new Set());
-      touches.get(empresa)!.add(tipo);
-    }
-
-    if (tipo === "empresa") {
-      const name = path.basename(rel, ".md");
-      empresas.push({ name, fm, file: rel });
-      const contacto = str(fm.contacto_principal);
-      if (contacto) contactos.add(contacto);
-      for (const m of body.matchAll(/^- \*\*(.+?)\*\* — /gm)) contactos.add(m[1]);
-      rows.push({ file: rel, source: src.name, sourceId: src.id, entity: `Cliente · ${name}`, key: `${str(fm.estado)} · próximo paso: ${str(fm.proximo_paso) || "no consta"}` });
-    } else if (tipo === "reunion") {
-      reuniones++;
-      const open = [...body.matchAll(/^- \[ \] (.+)$/gm)].map((m) => m[1]);
-      rows.push({ file: rel, source: src.name, sourceId: src.id, entity: `Reunión · ${empresa}`, key: `${str(fm.fecha)} · ${open.length} pendientes abiertos` });
-      for (const t of open) {
-        const who = t.split(":")[0].trim();
-        const due = t.match(/(\d{4}-\d{2}-\d{2})/)?.[1];
-        pending.push({ text: t, who, due, overdue: !!due && due < today, file: rel, empresa });
-      }
-    } else if (tipo === "propuesta") {
-      propuestas++;
-      rows.push({ file: rel, source: src.name, sourceId: src.id, entity: `Propuesta · ${empresa}`, key: `v${str(fm.version)} · ${Number(str(fm.monto)).toLocaleString("es")} USD · ${str(fm.estado)}` });
-    } else if (tipo === "correo") {
-      correos++;
-      rows.push({ file: rel, source: src.name, sourceId: src.id, entity: `Correo · ${empresa}`, key: `${str(fm.fecha)} · ${str(fm.asunto)}` });
-    } else if (tipo === "calendario") {
-      for (const m of body.matchAll(/^- (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) \| (.+?) \| (.+?) \| (.+)$/gm)) {
-        events.push({ date: m[1], time: m[2], empresa: m[3].trim(), title: m[4].trim(), attendees: m[5].trim() });
-      }
-      rows.push({ file: rel, source: src.name, sourceId: src.id, entity: "Calendario", key: `${events.length} reuniones agendadas` });
-    }
+  for (const d of docs) {
+    if (d.tipo === "catalogo") continue;
+    const label = TIPO_LABEL[d.tipo] ?? d.tipo;
+    let key = d.fecha ?? "";
+    if (d.tipo === "cliente") {
+      const c = str(d.fm.contacto_principal);
+      if (c && c !== "no consta") contactos.add(c.replace(/\s*\(.*\)$/, ""));
+      for (const m of d.body.matchAll(/^- \*\*(.+?)\*\* — /gm)) contactos.add(m[1]);
+      key = `${str(d.fm.etapa)} · próximo paso: ${str(d.fm.proximo_paso) || "no consta"}`;
+    } else if (d.tipo === "calendario") key = `${events.length} reuniones agendadas`;
+    else if (d.tipo === "correo") key = `${d.fecha} · ${str(d.fm.asunto)}`;
+    else if (d.tipo === "cotizacion") key = `${d.fecha} · ${str(d.fm.estado)}`;
+    else if (d.tipo === "audio") key = `${d.fecha} · transcripción`;
+    else if (d.tipo === "organizacion") key = `actualizado ${str(d.fm.actualizado)}`;
+    rows.push({
+      file: d.file,
+      source: d.src?.name ?? (d.tipo === "organizacion" ? "Organización" : "Mi cartera"),
+      sourceId: d.src?.id ?? "memoria",
+      entity: d.tipo === "organizacion" ? str(d.fm.titulo) || label : d.cliente ? `${label} · ${d.cliente}` : label,
+      key,
+    });
+  }
+  for (const b of blocked) {
+    rows.push({ file: b.file, source: b.source, sourceId: sourceForPath(b.file)?.id ?? "memoria", entity: `Bloqueado${b.cliente ? ` · ${b.cliente}` : ""}`, key: b.reason, blocked: b.reason });
   }
 
-  // Gaps: what a seller would expect to find but isn't there.
-  for (const e of empresas) {
-    const seen = touches.get(e.name) ?? new Set();
-    const estado = str(e.fm.estado);
-    if (isOn("propuestas") && estado !== "perdido" && !seen.has("propuesta")) {
-      gaps.push({ text: `No encuentro propuestas de ${e.name} (${estado}).`, file: e.file });
-    }
-    if (isOn("reuniones") && !seen.has("reunion")) {
-      gaps.push({ text: `${e.name} no tiene notas de reunión registradas.`, file: e.file });
-    }
-    const ultimo = str(e.fm.ultimo_contacto);
-    if (ultimo && estado !== "perdido") {
-      const d = daysBetween(ultimo, today);
-      if (d > 60) gaps.push({ text: `${e.name} lleva ${d} días sin contacto.`, file: e.file });
-    }
-  }
-  for (const p of pending.filter((p) => p.overdue)) {
-    gaps.push({ text: `Pendiente vencido con ${p.empresa}: ${p.text}`, file: p.file });
-  }
-  for (const s of SOURCES) if (!isOn(s.id)) gaps.push({ text: `La fuente "${s.name}" no está conectada: sus datos no se usan.` });
+  const all = commitments(docs, estado, today);
+  const open = all.filter((c) => c.estado !== "hecho");
+  const pending: Pending[] = open.map((c) => ({ text: c.reasignado ? `${c.quien}: ${c.texto} (traspasado de ${c.reasignado.de}, nueva fecha ${c.due ?? "no consta"})` : `${c.quien}: ${c.texto}`, who: c.quien, due: c.due, overdue: c.estado === "vencido", file: c.file, empresa: c.cliente }));
 
-  events.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  const nextEvent = events.find((e) => e.date >= today);
+  // Gaps: data that lives only in an audio or chat, missing data, and what this viewer can't see.
+  const gaps: Gap[] = [];
+  for (const d of docs.filter((d) => d.tipo === "audio")) {
+    gaps.push({ kind: "brecha", text: `${d.cliente}: hay un dato que solo está en un audio de ${str(d.fm.persona) || "alguien"} (${d.chip}), sin respaldo escrito.`, file: d.file });
+  }
+  for (const c of cartera) {
+    if (str(c.fm.contacto_principal) === "no consta" && !/^- \*\*/m.test(c.body)) gaps.push({ kind: "falta", text: `${c.cliente}: no hay nombre de contacto.`, file: c.file });
+  }
+  for (const c of open.filter((c) => c.estado === "vencido")) gaps.push({ kind: "brecha", text: `Pendiente vencido con ${c.cliente}: ${c.quien}: ${c.texto}`, file: c.file });
+  for (const b of blocked) gaps.push({ kind: "candado", text: `${b.cliente ? b.cliente + ": " : ""}${b.reason}` });
+  for (const s of SOURCES) if (!isOn(s.id)) gaps.push({ kind: "falta", text: `La fuente "${s.name}" no está conectada: sus datos no se usan.` });
 
   return {
     today,
-    sources: SOURCES.map((s) => ({ id: s.id, name: s.name, realWorld: s.realWorld, description: s.description, documents: docsPerSource.get(s.id) ?? 0, connected: isOn(s.id) })),
+    sources: SOURCES.map((s) => ({ id: s.id, name: s.name, realWorld: s.realWorld, description: s.description, documents: perSource.get(s.id) ?? 0, connected: isOn(s.id) })),
     counts: {
-      clientes: empresas.length,
-      oportunidadesAbiertas: empresas.filter((e) => ["prospecto", "negociacion"].includes(str(e.fm.estado))).length,
+      clientes: cartera.length,
+      oportunidadesAbiertas: cartera.filter((c) => ["negociacion", "cotizado"].includes(str(c.fm.etapa)) && !estado.reactivados[c.cliente]).length + Object.keys(estado.reactivados).length,
       contactos: contactos.size,
-      reuniones,
-      propuestas,
-      correos,
-      documentos: rows.length,
+      documentos: rows.filter((r) => !r.blocked).length,
       pendientesAbiertos: pending.length,
+      bloqueados: blocked.length,
     },
     rows,
     pending,
     gaps,
-    nextEvent,
+    nextEvent: events.find((e) => e.date >= today),
     events,
   };
 }
 
-/** Reads one file from brain/ for the source viewer. Returns null when outside or disconnected. */
-export async function readSource(rel: string, connected: SourceId[]): Promise<{ path: string; content: string } | null> {
-  if (!rel || !insideBrain(rel) || rel.includes("\0")) return null;
+/** Reads one file from brain/ for the source viewer. Returns an error reason when the viewer may not read it. */
+export async function readSource(rel: string, access: Access): Promise<{ path: string; content: string; chip: string } | { error: string }> {
+  if (!rel || !insideBrain(rel) || rel.includes("\0")) return { error: "Fuente no disponible." };
   const clean = relToBrain(rel);
-  if (clean.startsWith(".claude/")) return null;
-  const src = sourceForPath(clean);
-  if (src && !connected.includes(src.id)) return null;
+  if (clean.startsWith(".claude/")) return { error: "Fuente no disponible." };
+  const folderReason = denial(clean, undefined, access);
+  if (folderReason) return { error: folderReason };
   try {
-    return { path: clean, content: await fs.readFile(path.join(BRAIN_DIR, clean), "utf8") };
+    const content = await fs.readFile(path.join(BRAIN_DIR, clean), "utf8");
+    const reason = denial(clean, parseFrontmatter(content).data, access);
+    return reason ? { error: reason } : { path: clean, content, chip: chipLabel(clean) };
   } catch {
-    return null;
+    return { error: "Fuente no disponible." };
   }
 }
 
 export async function appendCorrection(text: string, context: string) {
-  const line = `\n- ${new Date().toISOString().slice(0, 10)} — ${text.replace(/\s+/g, " ").trim()}${context ? ` _(sobre: ${context.replace(/\s+/g, " ").slice(0, 160)})_` : ""}\n`;
+  const line = `\n- ${todayIso()} — ${text.replace(/\s+/g, " ").trim()}${context ? ` _(sobre: ${context.replace(/\s+/g, " ").slice(0, 160)})_` : ""}\n`;
   await fs.appendFile(path.join(BRAIN_DIR, "memoria", "correcciones.md"), line, "utf8");
 }

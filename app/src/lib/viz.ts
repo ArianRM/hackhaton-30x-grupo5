@@ -7,15 +7,38 @@ export type Estado = "ok" | "warn" | "danger" | "neutral";
 export type EstadoPaso = "hecho" | "abierto" | "vencido" | "cambiado" | "futuro";
 
 export type VizBlock =
-  | { type: "resumen"; titulo: string; subtitulo?: string; kpis: { label: string; valor: string; estado?: Estado; fuente?: string }[] }
-  | { type: "flujo"; titulo?: string; pasos: { texto: string; estado: EstadoPaso; quien?: string; fecha?: string; fuente?: string }[] }
-  | { type: "linea-tiempo"; titulo?: string; items: { fecha: string; tipo?: string; texto: string; fuente?: string }[] }
-  | { type: "pendientes"; titulo?: string; items: { quien: string; que: string; fecha?: string; estado: EstadoPaso; fuente?: string }[] }
-  | { type: "personas"; titulo?: string; items: { nombre: string; rol: string; postura?: "a-favor" | "neutral" | "en-contra" | "no-consta"; leImporta?: string; fuente?: string }[] }
-  | { type: "barras"; titulo: string; unidad?: string; items: { label: string; valor: number; fuente?: string }[] }
-  | { type: "oportunidades"; titulo?: string; items: { empresa: string; tipo: string; prioridad?: "alta" | "media" | "baja"; motivo: string; solucion?: string; contacto?: string; porQueHoy?: string; fuente?: string }[] }
-  | { type: "alertas"; titulo?: string; items: { texto: string; nivel?: "warn" | "danger"; fuente?: string }[] }
-  | { type: "correo"; titulo?: string; asunto: string; cuerpo: string };
+  | { type: "resumen"; titulo: string; subtitulo?: string; kpis: { label: string; valor: string; estado?: Estado; fuente?: string; cita?: string }[] }
+  | { type: "flujo"; titulo?: string; pasos: { texto: string; estado: EstadoPaso; quien?: string; fecha?: string; fuente?: string; cita?: string }[] }
+  | { type: "linea-tiempo"; titulo?: string; items: { fecha: string; tipo?: string; texto: string; fuente?: string; cita?: string }[] }
+  | { type: "pendientes"; titulo?: string; items: { quien: string; que: string; fecha?: string; estado: EstadoPaso; fuente?: string; cita?: string }[] }
+  | { type: "personas"; titulo?: string; items: { nombre: string; rol: string; postura?: "a-favor" | "neutral" | "en-contra" | "no-consta"; leImporta?: string; fuente?: string; cita?: string }[] }
+  | { type: "barras"; titulo: string; unidad?: string; items: { label: string; valor: number; fuente?: string; cita?: string }[] }
+  | { type: "oportunidades"; titulo?: string; items: { empresa: string; tipo: string; prioridad?: "alta" | "media" | "baja"; motivo: string; solucion?: string; contacto?: string; porQueHoy?: string; fuente?: string; cita?: string }[] }
+  | { type: "alertas"; titulo?: string; items: { texto: string; nivel?: "warn" | "danger"; fuente?: string; cita?: string }[] }
+  | { type: "correo"; titulo?: string; asunto: string; cuerpo: string }
+  // Blocks from the case boards (Rescatar / Retomar / Preparar).
+  | { type: "seccion"; n?: number; titulo: string }
+  | { type: "tarjetas"; titulo?: string; items: Tarjeta[] }
+  | { type: "acuerdos"; titulo?: string; cliente: string; items: Acuerdo[] }
+  | { type: "brecha"; titulo?: string; encontre: Fuente[]; falta: string; recomiendo: string }
+  | { type: "candado"; titulo?: string; valor: string; detalle?: string; fuente?: string }
+  | { type: "areas"; titulo?: string; items: { area: string; texto: string; quien?: string; fuente?: string; cita?: string; candado?: string }[] }
+  | { type: "borrador"; cliente: string; para: string; canal: string; texto: string; efecto?: "reactivar" | "reasignar" | "ninguno"; pendiente?: string; due?: string; contexto?: string }
+  | { type: "confirmar"; cliente: string; pregunta?: string };
+
+export type Fuente = { texto: string; fuente?: string; cita?: string };
+export type Tarjeta = {
+  cliente: string;
+  prioridad?: number;
+  quePidio: string;
+  porQueSeParo: string;
+  ultimoContacto: string;
+  porQueHoy?: string;
+  aQuien?: string; // empty: "No encontré a quién escribir"
+  fuente?: string;
+  cita?: string;
+};
+export type Acuerdo = { que: string; acordo: string; fecha?: string; estado: "vigente" | "cumplido" | "vencido"; due?: string; fuente?: string; cita?: string };
 
 export const VIZ_LANG = "mycelium";
 const BLOCK_RE = /```mycelium\s*\n([\s\S]*?)```/g;
@@ -69,6 +92,25 @@ function blockToMarkdown(b: VizBlock): string {
       return h(b.titulo ?? "Alertas") + b.items.map((a) => `- ${a.texto}${src(a.fuente)}`).join("\n");
     case "correo":
       return h(b.titulo ?? "Borrador de correo") + `**Asunto:** ${b.asunto}\n\n${b.cuerpo}`;
+    case "seccion":
+      return `### ${b.n ? b.n + ". " : ""}${b.titulo}`;
+    case "tarjetas":
+      return h(b.titulo) + b.items.map((t, n) =>
+        `${n + 1}. **${t.cliente}**\n   - Qué pidió: ${t.quePidio}${src(t.fuente)}\n   - Por qué se paró: ${t.porQueSeParo}\n   - Último contacto: ${t.ultimoContacto}` +
+        (t.porQueHoy ? `\n   - Por qué hoy: ${t.porQueHoy}` : "") + `\n   - A quién escribir: ${t.aQuien || "No encontré a quién escribir"}`).join("\n");
+    case "acuerdos":
+      return h(b.titulo ?? `Acuerdos con ${b.cliente}`) + b.items.map((a) =>
+        `- [${a.estado === "cumplido" ? "x" : " "}] ${a.que} · Acordó ${a.acordo}${a.fecha ? ` · ${a.fecha}` : ""} · ${a.estado === "vigente" && !a.due ? "Vigente, sin fecha acordada" : a.estado}${src(a.fuente)}`).join("\n");
+    case "brecha":
+      return h(b.titulo ?? "Brecha") + `**Encontré:**\n${b.encontre.map((e) => `- ${e.texto}${src(e.fuente)}`).join("\n")}\n\n**Falta:** ${b.falta}\n\n**Recomiendo:** ${b.recomiendo}`;
+    case "candado":
+      return h(b.titulo) + `${b.valor}${b.detalle ? ` — ${b.detalle}` : ""}${src(b.fuente)}`;
+    case "areas":
+      return h(b.titulo) + b.items.map((a) => `- **${a.area}:** ${a.texto}${a.quien ? ` (${a.quien})` : ""}${a.candado ? ` — ${a.candado}` : ""}${src(a.fuente)}`).join("\n");
+    case "borrador":
+      return `### Borrador para ${b.para} (${b.canal})\n${b.texto}`;
+    case "confirmar":
+      return "";
   }
 }
 

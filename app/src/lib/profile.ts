@@ -2,7 +2,26 @@
 import type { SourceId } from "./sources";
 
 export type Profile = {
+  nombre?: string;
+  /** Works in Finanzas: may see payment detail (reishi/detalle). */
+  finanzas?: boolean;
   rol?: string;
+  /** "nuevo" = just joined the company; "actual" = already works there, new to Mycelium. */
+  ruta?: "nuevo" | "actual";
+  area?: string;
+  /** Whether they take over someone else's role (answer text). */
+  situacion?: string;
+  equipo?: string;
+  responsabilidades?: string;
+  funciones?: string;
+  objetivos?: string;
+  interacciones?: string;
+  optimizar?: string;
+  expectativa?: string;
+  /** Workspace modules the user activated (ids from lib/workspace.ts). Truffle is always on. */
+  modulos?: string[];
+  /** Raw onboarding answers, so the flow can be reopened and edited. */
+  respuestas?: Record<string, string[]>;
   cartera?: string;
   rutina?: string;
   herramientas?: string;
@@ -39,4 +58,10 @@ export function saveProfile(p: Profile) {
 export function clearProfile() {
   window.localStorage.removeItem(KEY);
   window.dispatchEvent(new Event(PROFILE_EVENT));
+}
+
+/** Query string with the viewer's access (sources + area) for the data APIs. */
+export function accessQs(p: Pick<Profile, "connected" | "finanzas"> | null | undefined): string | undefined {
+  if (!p) return undefined;
+  return `fuentes=${encodeURIComponent(p.connected.join(","))}${p.finanzas ? "&finanzas=1" : ""}`;
 }

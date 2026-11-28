@@ -1,23 +1,40 @@
 import { connection } from "next/server";
-import { MAX_RESOURCE_BYTES, MAX_RESOURCE_MB, parseResourceDetails, resourceExtension } from "@/lib/resource-formats";
+import { isResourceName, MAX_RESOURCE_BYTES, MAX_RESOURCE_MB, parseResourceDetails, resourceExtension } from "@/lib/resource-formats";
 import { listResources, ResourceTooLarge, saveResource } from "@/lib/resources";
+import { resourceStorageError, resourceStorageMode } from "@/lib/resource-access";
+import { resourceCloudError } from "@/lib/resource-cloud";
 
 const TOO_LARGE = { error: `El archivo supera el límite de ${MAX_RESOURCE_MB} MB.` };
 const INVALID_DETAILS = { error: "Completa el título, el tipo, la descripción y la categoría del documento." };
 
 export async function GET() {
   await connection();
-  return Response.json(await listResources(), { headers: { "Cache-Control": "no-store" } });
+  const storageError = resourceStorageError();
+  if (storageError) return storageError;
+  try {
+    return Response.json(await listResources(), {
+      headers: { "Cache-Control": "no-store", "X-Resource-Storage": resourceStorageMode() },
+    });
+  } catch (error) {
+    const response = resourceCloudError(error);
+    if (response) return response;
+    throw error;
+  }
 }
 
 export async function POST(request: Request) {
+  const storageError = resourceStorageError();
+  if (storageError) return storageError;
+  if (resourceStorageMode() === "supabase") {
+    return Response.json({ error: "Usa la carga directa a Supabase." }, { status: 400 });
+  }
   let name: string;
   try {
     name = decodeURIComponent(request.headers.get("X-Resource-Name") ?? "");
   } catch {
     return Response.json({ error: "El nombre del archivo no es válido." }, { status: 400 });
   }
-  if (!request.body || !name || name.length > 255 || /[<>:"/\\|?*\p{Cc}]/u.test(name)) {
+  if (!request.body || !isResourceName(name)) {
     return Response.json({ error: "Selecciona un archivo con un nombre válido." }, { status: 400 });
   }
   if (!resourceExtension(name)) {

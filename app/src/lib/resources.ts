@@ -5,11 +5,12 @@ import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
-import { isEditableResource, MAX_RESOURCE_BYTES, resourceExtension, type Resource, type ResourceDetails } from "./resource-formats";
+import { isEditableResource, isResourceId, MAX_RESOURCE_BYTES, resourceExtension, type Resource, type ResourceDetails } from "./resource-formats";
 import { readWordParagraphs, updateWordParagraphs } from "./resource-word";
+import { resourceStorageMode } from "./resource-access";
+import { listCloudResources, openCloudResource, replaceCloudResource } from "./resource-cloud";
 
 const RESOURCE_DIR = path.join(/* turbopackIgnore: true */ process.cwd(), ".recursos");
-const RESOURCE_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const METADATA = "metadata.json";
 const CONTENT = "contenido";
 const UTF8_BOM = Buffer.from([0xef, 0xbb, 0xbf]);
@@ -30,12 +31,13 @@ async function readMetadata(directory: string): Promise<Omit<Resource, "size">> 
 }
 
 export async function listResources(): Promise<Resource[]> {
+  if (resourceStorageMode() === "supabase") return listCloudResources();
   const entries = await readdir(RESOURCE_DIR, { withFileTypes: true }).catch((error: unknown) => {
     if (isMissing(error)) return [];
     throw error;
   });
   const resources = await Promise.all(
-    entries.filter((entry) => entry.isDirectory() && RESOURCE_ID.test(entry.name))
+    entries.filter((entry) => entry.isDirectory() && isResourceId(entry.name))
       .map(async (entry) => {
         const directory = path.join(RESOURCE_DIR, entry.name);
         const [metadata, { size }] = await Promise.all([readMetadata(directory), stat(path.join(directory, CONTENT))]);
@@ -80,7 +82,7 @@ export async function saveResource(name: string, details: ResourceDetails, body:
 }
 
 async function openResourceFile(id: string) {
-  if (!RESOURCE_ID.test(id)) return null;
+  if (!isResourceId(id)) return null;
   const directory = path.join(RESOURCE_DIR, id);
   try {
     const metadata = await readMetadata(directory);
@@ -93,6 +95,7 @@ async function openResourceFile(id: string) {
 }
 
 export async function openResource(id: string) {
+  if (resourceStorageMode() === "supabase") return openCloudResource(id);
   const opened = await openResourceFile(id);
   if (!opened) return null;
   const { metadata, file } = opened;
@@ -137,17 +140,30 @@ function updatePlainText(bytes: Buffer, submitted: string) {
   return bom ? Buffer.concat([bom, contents]) : contents;
 }
 
+function editableSnapshot(metadata: Omit<Resource, "size">, bytes: Buffer, objectPath?: string) {
+  if (!isEditableResource(metadata.name)) {
+    throw new ResourceNotText("Solo se pueden editar archivos TXT, Markdown y DOC.");
+  }
+  const version = '"' + createHash("sha256").update(bytes).digest("hex") + '"';
+  return { metadata, bytes, version, word: resourceExtension(metadata.name) === "doc", objectPath };
+}
+
 async function readEditableResource(id: string) {
+  if (resourceStorageMode() === "supabase") {
+    const opened = await openCloudResource(id);
+    if (!opened) return null;
+    if (!isEditableResource(opened.resource.name)) {
+      await opened.body.cancel();
+      throw new ResourceNotText("Solo se pueden editar archivos TXT, Markdown y DOC.");
+    }
+    const bytes = Buffer.from(await new Response(opened.body).arrayBuffer());
+    return editableSnapshot(opened.resource, bytes, opened.objectPath);
+  }
   const opened = await openResourceFile(id);
   if (!opened) return null;
   const { metadata, file } = opened;
   try {
-    if (!isEditableResource(metadata.name)) {
-      throw new ResourceNotText("Solo se pueden editar archivos TXT, Markdown y DOC.");
-    }
-    const bytes = await file.readFile();
-    const version = `"${createHash("sha256").update(bytes).digest("hex")}"`;
-    return { metadata, bytes, version, word: resourceExtension(metadata.name) === "doc" };
+    return editableSnapshot(metadata, await file.readFile());
   } finally {
     await file.close();
   }
@@ -185,6 +201,9 @@ export async function updateResourceText(id: string, version: string, body: Read
       : updatePlainText(current.bytes, submitted);
     if (bytes.length > MAX_RESOURCE_BYTES) throw new ResourceTooLarge();
     if (bytes === current.bytes) return { ...current.metadata, size: bytes.length };
+    if (current.objectPath) {
+      return await replaceCloudResource({ ...current.metadata, size: bytes.length }, current.objectPath, bytes);
+    }
 
     const directory = path.join(RESOURCE_DIR, id);
     const pending = path.join(directory, `.edicion-${randomUUID()}`);

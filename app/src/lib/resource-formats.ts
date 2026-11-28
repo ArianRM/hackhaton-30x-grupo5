@@ -3,15 +3,26 @@ const EXTENSIONS = ["pdf", "md", "markdown", "txt", "ppt", "pptx", "doc", "docx"
 export const RESOURCE_ACCEPT = EXTENSIONS.map((extension) => `.${extension}`).join(",");
 export const MAX_RESOURCE_MB = 25;
 export const MAX_RESOURCE_BYTES = MAX_RESOURCE_MB * 1_000_000;
+export const MAX_CLOUD_EDIT_BYTES = 4_000_000;
+export const CLOUD_EDIT_LIMIT_MESSAGE = "En Vercel, el editor puede guardar hasta 4 MB de texto. Puedes subir los archivos más grandes desde Recursos.";
 export const RESOURCE_TITLE_LIMIT = 120;
 export const RESOURCE_DESCRIPTION_LIMIT = 500;
 export const RESOURCE_DOCUMENT_TYPES = ["Propuesta", "Catálogo", "Minuta", "Informe", "Guía", "Otro"] as const;
 export const RESOURCE_CATEGORIES = ["Prospección", "Seguimiento", "Preparación"] as const;
 export const RESOURCE_CATEGORY_BY_CASE = { prospectar: "Prospección", estado: "Seguimiento", preparar: "Preparación" } as const;
-const RESOURCE_DOWNLOAD = /^\/api\/recursos\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const RESOURCE_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const DOWNLOAD_PREFIX = "/api/recursos/";
+
+export function isResourceId(id: string) {
+  return RESOURCE_ID.test(id);
+}
 
 export function isResourceDownload(path: string) {
-  return RESOURCE_DOWNLOAD.test(path);
+  return path.startsWith(DOWNLOAD_PREFIX) && isResourceId(path.slice(DOWNLOAD_PREFIX.length));
+}
+
+export function isResourceName(name: unknown): name is string {
+  return typeof name === "string" && name.length > 0 && name.length <= 255 && !/[<>:"/\\|?*\p{Cc}]/u.test(name);
 }
 
 export function resourceExtension(name: string) {

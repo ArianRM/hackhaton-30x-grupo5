@@ -45,7 +45,7 @@ export default function ClientView() {
     return (
       <div className="mx-auto max-w-3xl px-6 py-16">
         <p className="text-ink-2">No encontré ese cliente en las fuentes conectadas.</p>
-        <Link href="/clientes" className="btn-ghost mt-4 inline-block">Volver a clientes</Link>
+        <Link href="/" className="btn-ghost mt-4 inline-block">Volver a Mis clientes</Link>
       </div>
     );
   }
@@ -64,12 +64,12 @@ export default function ClientView() {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
-      <Link href="/clientes" className="text-xs text-ink-2 hover:text-ink">← Clientes</Link>
+      <Link href="/" className="text-xs text-ink-2 hover:text-ink">← Mis clientes</Link>
 
       {/* Header */}
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="eyebrow">Customer 360 · {c.segmento || "segmento no consta"}</div>
+          <div className="eyebrow">Cliente · {c.segmento || "segmento no consta"}</div>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="serif text-[40px] leading-tight">{c.empresa}</h1>
             <span className={`chip ${est.cls}`}>{est.label}</span>

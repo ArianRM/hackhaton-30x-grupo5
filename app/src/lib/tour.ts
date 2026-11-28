@@ -98,9 +98,9 @@ export const TOUR_STEPS: TourStep[] = [
     id: "cartera",
     route: "/",
     target: "home-cartera",
-    title: "Los casos también empiezan en Mi cartera",
-    body: "Cada mañana, aquí ves en qué está cada cliente. La pregunta del día te lleva directo al caso que toca.",
-    how: ["En durazno, lo que todavía depende de otra persona: un buen candidato para Seguimiento de compromisos"],
+    title: "Los casos también empiezan en Mis clientes",
+    body: "Cada mañana ves tu próxima reunión y tus clientes, con los que requieren atención primero. Toca uno para ver su detalle.",
+    how: ["«Depende de Laura» o un acuerdo vencido: un buen candidato para Seguimiento de compromisos"],
   },
   {
     id: "incluido",

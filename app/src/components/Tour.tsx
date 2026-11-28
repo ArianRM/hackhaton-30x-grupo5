@@ -93,8 +93,8 @@ export default function Tour() {
     return (
       <div className="ob-in fixed bottom-5 right-5 z-[70] w-[min(360px,calc(100vw-2.5rem))] rounded-[16px] border border-line bg-surface-1 p-5 shadow-2xl" role="dialog" aria-label="Tour de Mycelium">
         <div className="text-[12px] uppercase tracking-wider text-eyebrow">Tour guiado</div>
-        <div className="serif mt-1 text-[22px] leading-snug">¿Te muestro cómo usar cada funcionalidad?</div>
-        <p className="mt-1 text-[13px] text-ink-2">Unos {steps.length} pasos, en las pantallas reales. Puedes repetirlo desde Mi espacio.</p>
+        <div className="serif mt-1 text-[22px] leading-snug">¿Te muestro cómo aprovechar los 3 casos de uso?</div>
+        <p className="mt-1 text-[13px] text-ink-2">Rescatar, Retomar y Preparar, paso a paso en las pantallas reales. Puedes repetirlo desde Mi espacio.</p>
         <div className="mt-4 flex gap-2">
           <button onClick={() => set({ status: "running", step: 0 })} className="btn-cta text-[13px]">Empezar el tour</button>
           <button onClick={skip} className="btn-ghost text-[13px]">Ahora no</button>
@@ -160,9 +160,18 @@ export default function Tour() {
             ) : (
               <button onClick={skip} className="text-[13px] text-ink-2 hover:text-ink">Saltar tour</button>
             )}
-            <button onClick={() => go(index + 1)} className="btn-cta flex items-center gap-1.5 text-[13px]" autoFocus>
-              {last ? "Terminar" : index === 0 ? "Empezar" : "Siguiente"} {!last && <IconArrowRight className="h-3.5 w-3.5" />}
-            </button>
+            {step.action ? (
+              <span className="flex items-center gap-2">
+                <button onClick={() => go(index + 1)} className="btn-ghost text-[13px]">Terminar</button>
+                <button onClick={() => { set({ status: "done", step: 0 }); router.push(step.action!.href); }} className="btn-cta flex items-center gap-1.5 text-[13px]" autoFocus>
+                  {step.action.label} <IconArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            ) : (
+              <button onClick={() => go(index + 1)} className="btn-cta flex items-center gap-1.5 text-[13px]" autoFocus>
+                {last ? "Terminar" : index === 0 ? "Empezar" : "Siguiente"} {!last && <IconArrowRight className="h-3.5 w-3.5" />}
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -12,6 +12,7 @@ import { useProfile } from "@/lib/useBrain";
 import { recommendationReason, withPrincipal, WORKSPACE_MODULES } from "@/lib/workspace";
 import ModuleIcon from "@/components/ModuleIcon";
 import ModuleCard from "@/components/ModuleCard";
+import { prioridadDe, recommendations, situacionDe, SITUACION_LABEL } from "@/lib/recommendations";
 import { IconArrowLeft, IconArrowRight, IconCheck, IconLock } from "@/components/icons";
 
 /**
@@ -45,10 +46,10 @@ export default function Onboarding() {
     );
   }
 
-  function enter() {
+  function enter(to = "/") {
     update(buildProfile(draft!, profile));
     clearDraft();
-    router.push("/");
+    router.push(to);
   }
 
   const editing = !!profile?.completedAt;
@@ -151,8 +152,8 @@ function Welcome({ resumable, onStart, onResume, onRestart }: { resumable: boole
 /* ---------- 2. Ruta ---------- */
 
 const ROUTES: { id: Ruta; title: string; desc: string; detail: string }[] = [
-  { id: "nuevo", title: "Soy nuevo en la empresa", desc: "Me estoy incorporando y quiero que Mycelium sepa quién soy, qué haré y con quién trabajaré.", detail: "Unas 10 preguntas · 3 minutos" },
-  { id: "actual", title: "Ya trabajo en esta empresa", desc: "Conozco los procesos y herramientas; quiero que Mycelium entienda cómo trabajo y qué espero de él.", detail: "8 preguntas · 2 minutos" },
+  { id: "nuevo", title: "Soy nuevo en la empresa", desc: "Me estoy incorporando y quiero que Mycelium sepa quién soy, qué haré y con quién trabajaré.", detail: "Unas 11 preguntas · 3 minutos" },
+  { id: "actual", title: "Ya trabajo en esta empresa", desc: "Conozco los procesos y herramientas; quiero que Mycelium entienda cómo trabajo y qué espero de él.", detail: "9 preguntas · 2 minutos" },
 ];
 
 function RouteChoice({ value, onPick, onBack }: { value?: Ruta; onPick: (r: Ruta) => void; onBack: () => void }) {
@@ -214,7 +215,7 @@ function Questions({ draft, save }: { draft: Draft; save: (d: Draft) => void }) 
           onChange={(v, advance) => {
             const a = { ...draft.respuestas, [step.id]: v };
             // Changing area resets the suggestions that depended on it.
-            if (step.id === "area" && v[0] !== areaId) for (const k of ["puesto", "equipo", "responsabilidades", "funciones", "frecuentes", "objetivos", "herramientas", "interacciones", "optimizar", "expectativa", "cartera"]) delete a[k];
+            if (step.id === "area" && v[0] !== areaId) for (const k of ["puesto", "reemplazo", "equipo", "responsabilidades", "funciones", "frecuentes", "objetivos", "herramientas", "interacciones", "optimizar", "expectativa", "cartera"]) delete a[k];
             const total = stepsFor(draft.ruta, a).length;
             if (!advance) setAnswers(a);
             else if (paso + 1 >= total) setAnswers(a, { fase: "modulos" });
@@ -253,7 +254,7 @@ function Questions({ draft, save }: { draft: Draft; save: (d: Draft) => void }) 
 }
 
 const LABELS: Record<string, string> = {
-  nombre: "Nombre", area: "Área", puesto: "Rol", equipo: "Equipo", responsabilidades: "Responsabilidades", cartera: "Cartera",
+  nombre: "Nombre", area: "Área", puesto: "Rol", reemplazo: "Reemplaza a alguien", equipo: "Equipo", responsabilidades: "Responsabilidades", cartera: "Cartera",
   funciones: "Funciones", frecuentes: "Tareas frecuentes", objetivos: "Objetivos", herramientas: "Herramientas",
   interacciones: "Trabaja con", optimizar: "Quiere optimizar", expectativa: "Espera de Mycelium",
 };
@@ -379,66 +380,104 @@ function Modules({ draft, set }: { draft: Draft; set: (p: Partial<Draft>) => voi
 
 /* ---------- 5. Listo ---------- */
 
-function Ready({ draft, set, onEnter, editing }: { draft: Draft; set: (p: Partial<Draft>) => void; onEnter: () => void; editing: boolean }) {
+function Ready({ draft, set, onEnter, editing }: { draft: Draft; set: (p: Partial<Draft>) => void; onEnter: (to?: string) => void; editing: boolean }) {
   const a = draft.respuestas;
   const nombre = a.nombre?.[0] ?? "";
-  const area = areaById(a.area?.[0])?.label ?? joinAns(a.area);
   const fuentes = draft.fuentes ?? [];
   const modulos = withPrincipal(draft.modulos).map((id) => WORKSPACE_MODULES.find((m) => m.id === id)!).filter(Boolean);
   const isFinanzas = a.area?.[0] === "finanzas";
-  const resp = joinAns(a.responsabilidades) || joinAns(a.funciones);
-  const dia = draft.ruta === "nuevo" ? joinAns(a.funciones) : joinAns(a.frecuentes);
+  const sit = situacionDe(draft.ruta, a);
+  const recos = recommendations(draft.ruta, a, fuentes);
   const rows = ([
-    ["Área", area], ["Rol", joinAns(a.puesto)], ["Equipo", joinAns(a.equipo)],
-    ["Responsabilidades", resp], ["Día a día", dia === resp ? "" : dia],
-    ["Objetivos", joinAns(a.objetivos) || joinAns(a.expectativa)],
-    ["Herramientas", joinAns(a.herramientas)], ["Trabaja con", joinAns(a.interacciones)],
-    ["Quiere mejorar", joinAns(a.optimizar)],
+    ["Nombre", nombre],
+    ["Área", areaById(a.area?.[0])?.label ?? joinAns(a.area)],
+    ["Puesto", joinAns(a.puesto)],
+    ["Equipo", joinAns(a.equipo)],
+    ["Situación", SITUACION_LABEL[sit]],
+    ["Prioridad", prioridadDe(a)],
   ] as [string, string][]).filter(([, v]) => v);
   const toggleSource = (id: SourceId) => set({ fuentes: fuentes.includes(id) ? fuentes.filter((x) => x !== id) : [...fuentes, id] });
+  const lead = sit === "reemplazo" ? "Como reemplazas a alguien, empecemos por recuperar lo que dejó." : sit === "nuevo" ? "Como eres nuevo, empecemos por conocer cómo funciona todo." : "Como ya conoces la empresa, vamos directo a tu trabajo.";
 
   return (
-    <section>
-      <div className="ob-in mx-auto grid h-14 w-14 place-items-center rounded-full bg-cta text-cta-ink"><IconCheck className="h-7 w-7" /></div>
-      <h1 className="serif ob-in-2 mt-6 text-center text-[44px] leading-tight">{nombre ? `Bienvenido/a, ${nombre}.` : "Bienvenido/a."} Tu espacio está listo.</h1>
-      <p className="ob-in-2 mx-auto mt-2 max-w-xl text-center text-ink-2">Esto es lo que entendí. Truffle lo usará como contexto en cada respuesta y recomendación.</p>
+    <section className="mx-auto max-w-5xl">
+      <div className="text-center">
+        <div className="ob-in mx-auto grid h-12 w-12 place-items-center rounded-full bg-cta text-cta-ink"><IconCheck className="h-6 w-6" /></div>
+        <h1 className="serif ob-in-2 mt-5 text-[48px] leading-tight">¡Hola{nombre ? `, ${nombre}` : ""}!</h1>
+        <p className="ob-in-2 mt-1 text-[20px]">Tu espacio de trabajo está listo.</p>
+        <p className="ob-in-3 mx-auto mt-3 max-w-xl text-ink-2">Ya sabemos tu rol, tus responsabilidades y cómo podemos ayudarte a encontrar el conocimiento de tu organización.</p>
+      </div>
 
-      <div className="ob-in-3 mt-10 grid gap-5 lg:grid-cols-[1.2fr_1fr]">
-        <div className="card p-6">
-          <div className="flex items-center justify-between">
-            <div className="text-[12px] uppercase tracking-wider text-eyebrow">Tu perfil</div>
-            <button onClick={() => set({ fase: "preguntas", paso: 0 })} className="text-[13px] text-ink-2 underline-offset-4 hover:text-ink hover:underline">Editar respuestas</button>
-          </div>
-          <dl className="mt-4 grid gap-x-6 gap-y-3 text-[13px] sm:grid-cols-[140px_1fr]">
-            {rows.map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt className="text-ink-2">{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
+      <div className="ob-in-3 card mt-10 p-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-[12px] uppercase tracking-wider text-eyebrow">Tu perfil</div>
+          <button onClick={() => set({ fase: "preguntas", paso: 0 })} className="text-[13px] text-ink-2 underline-offset-4 hover:text-ink hover:underline">Editar</button>
         </div>
-
-        <div className="space-y-5">
-          <div className="card p-6">
-            <div className="flex items-center justify-between">
-              <div className="text-[12px] uppercase tracking-wider text-eyebrow">Tus módulos</div>
-              <button onClick={() => set({ fase: "modulos" })} className="text-[13px] text-ink-2 underline-offset-4 hover:text-ink hover:underline">Cambiar módulos</button>
+        <dl className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-3">
+          {rows.map(([k, v]) => (
+            <div key={k} className="min-w-0">
+              <dt className="text-[12px] text-ink-2">{k}</dt>
+              <dd className="truncate text-[14px]" title={v}>{v}</dd>
             </div>
-            <ul className="mt-4 space-y-3">
+          ))}
+        </dl>
+      </div>
+
+      <div className="ob-in-3 mt-10">
+        <h2 className="serif text-[30px]">¿Por dónde podemos empezar?</h2>
+        <p className="mt-1 text-[14px] text-ink-2">{lead}</p>
+        <div className={`mt-5 grid gap-4 ${recos.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+          {recos.map((r, i) =>
+            r.blocked ? (
+              <div key={r.id} className="panel-alt flex flex-col p-5">
+                <span className="serif text-[22px] leading-none text-ink-2">{i + 1}</span>
+                <span className="mt-3 text-[16px] font-medium">{r.title}</span>
+                <span className="mt-1 flex-1 text-[13px] text-ink-2">{r.desc}</span>
+                <span className="mt-4 flex items-start gap-2 text-[12px] text-ink-2"><IconLock className="mt-0.5 h-3.5 w-3.5 shrink-0" />{r.blocked}</span>
+              </div>
+            ) : (
+              <button key={r.id} onClick={() => onEnter(r.href)} className="ob-option card group flex flex-col p-5 text-left hover:border-cta/50">
+                <span className="serif text-[22px] leading-none text-cta">{i + 1}</span>
+                <span className="mt-3 text-[16px] font-medium">{r.title}</span>
+                <span className="mt-1 flex-1 text-[13px] text-ink-2">{r.desc}</span>
+                <span className="mt-4 flex items-center gap-1.5 text-[13px] text-cta">Empezar aquí <IconArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" /></span>
+              </button>
+            ),
+          )}
+        </div>
+        {fuentes.length === 0 && (
+          <p className="mt-4 text-[13px] text-ink-2">No autorizaste fuentes: por ahora solo puedo responder con la información general de la organización (equipo, políticas, procesos y objetivos).</p>
+        )}
+      </div>
+
+      <details className="ob-in-3 card mt-8 p-5">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[13px]">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-[12px] uppercase tracking-wider text-eyebrow">Tu espacio</span>
+            <span className="text-ink-2">{modulos.map((m) => m.name).join(" · ")}</span>
+            <span className="text-ink-2">· {fuentes.length} {fuentes.length === 1 ? "fuente autorizada" : "fuentes autorizadas"}</span>
+          </span>
+          <span className="text-ink-2">Ver y ajustar</span>
+        </summary>
+        <div className="mt-5 grid gap-6 md:grid-cols-2">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-medium">Módulos</span>
+              <button onClick={() => set({ fase: "modulos" })} className="text-[12px] text-ink-2 underline underline-offset-4 hover:text-ink">Cambiar módulos</button>
+            </div>
+            <ul className="mt-3 space-y-2">
               {modulos.map((m) => (
-                <li key={m.id} className="flex items-center gap-3">
+                <li key={m.id} className="flex items-center gap-3 text-[13px]">
                   <ModuleIcon icon={m.icon} color={m.color} size="sm" />
-                  <span className="flex-1 text-[14px]">{m.name}{m.principal && <span className="ml-2 text-[12px] text-cta">principal</span>}</span>
+                  <span className="flex-1">{m.name}{m.principal && <span className="ml-2 text-[12px] text-cta">principal</span>}</span>
                   {m.status === "vista-previa" && <span className="chip chip-neutral">Vista previa</span>}
                 </li>
               ))}
             </ul>
           </div>
-
-          <div className="card p-6">
-            <div className="text-[12px] uppercase tracking-wider text-eyebrow">Fuentes que Truffle puede leer</div>
-            <p className="mt-1 text-[12px] text-ink-2">Propuestas desde tus herramientas. Lo que no autorices queda fuera de todas las respuestas. <span className="chip chip-neutral ml-1">Demo: archivos de ejemplo</span></p>
+          <div>
+            <span className="text-[13px] font-medium">Fuentes que Truffle y el Cerebro pueden leer</span>
+            <p className="mt-1 text-[12px] text-ink-2">Lo que no autorices queda fuera de todas las respuestas y recomendaciones. <span className="chip chip-neutral ml-1">Demo: archivos de ejemplo</span></p>
             <div className="mt-3 flex flex-wrap gap-2">
               {SOURCES.map((s) => (
                 <button key={s.id} onClick={() => toggleSource(s.id)} aria-pressed={fuentes.includes(s.id)} className="ob-option flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[13px] text-ink-2 hover:text-ink">
@@ -454,13 +493,13 @@ function Ready({ draft, set, onEnter, editing }: { draft: Draft; set: (p: Partia
             </p>
           </div>
         </div>
-      </div>
+      </details>
 
       <div className="mt-10 flex flex-col items-center gap-3">
-        <button onClick={onEnter} className="btn-cta flex items-center gap-2 px-8 py-3.5 text-[16px]" autoFocus>
-          {editing ? "Guardar e ingresar" : "Ingresar a Mycelium"} <IconArrowRight className="h-4 w-4" />
+        <button onClick={() => onEnter()} className="btn-cta flex items-center gap-2 px-8 py-3.5 text-[16px]" autoFocus>
+          {editing ? "Guardar e ir a mi espacio de trabajo" : "Ir a mi espacio de trabajo"} <IconArrowRight className="h-4 w-4" />
         </button>
-        <button onClick={() => set({ fase: "modulos" })} className="text-[13px] text-ink-2 hover:text-ink">Volver a los módulos</button>
+        <span className="text-[12px] text-ink-2">Puedes editar tu perfil cuando quieras desde Mi espacio.</span>
       </div>
     </section>
   );

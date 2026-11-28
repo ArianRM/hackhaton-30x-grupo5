@@ -142,10 +142,20 @@ export type Step = {
 };
 
 const sug = (k: keyof Suggestions) => (areaId: string | undefined) => areaById(areaId)?.s[k] ?? COMMON[k];
-const first = (a: Answers, k: string) => a[k]?.[0]?.trim() ?? "";
-const nombreDe = (a: Answers) => first(a, "nombre");
-const areaLabel = (a: Answers) => areaById(first(a, "area"))?.label ?? (first(a, "area") || "tu área");
-const isVentas = (a: Answers) => first(a, "area") === "ventas";
+export const firstAnswer = (a: Answers, k: string) => a[k]?.[0]?.trim() ?? "";
+const nombreDe = (a: Answers) => firstAnswer(a, "nombre");
+const areaLabel = (a: Answers) => areaById(firstAnswer(a, "area"))?.label ?? (firstAnswer(a, "area") || "tu área");
+const isVentas = (a: Answers) => firstAnswer(a, "area") === "ventas";
+
+export const REEMPLAZO_SI = "Sí, asumo funciones de otra persona";
+const REEMPLAZO: Step = {
+  id: "reemplazo", field: "situacion",
+  title: () => "¿Estás reemplazando a alguien en este puesto?",
+  why: "Si es así, te ayudo primero a recuperar los antecedentes, acuerdos y pendientes que dejó, siempre que estén autorizados.",
+  options: () => [REEMPLAZO_SI, "No, el puesto es nuevo o ya era mío"], placeholder: "Por ejemplo: cubro a Laura mientras está de vacaciones",
+};
+/** True when the user takes over someone else's work. */
+export const reemplaza = (a: Answers) => firstAnswer(a, "reemplazo") === REEMPLAZO_SI || /reempla|cubro|asumo|otra persona/i.test(firstAnswer(a, "reemplazo")) || /otra persona/i.test(firstAnswer(a, "cartera"));
 
 const NOMBRE: Step = { id: "nombre", field: "nombre", title: () => "Para empezar, ¿cómo te llamas?", why: "Así firmo tus borradores y saludo por tu nombre.", options: () => [], placeholder: "Tu nombre", required: true };
 const AREA: Step = { id: "area", field: "area", title: (a) => `Un gusto, ${nombreDe(a) || "bienvenido/a"}. ¿A qué área perteneces?`, why: "Con esto adapto las siguientes preguntas y los módulos que te recomiendo.", options: () => AREAS.map((x) => x.id), placeholder: "Otra área…", required: true };
@@ -155,6 +165,7 @@ export const STEPS_NUEVO: Step[] = [
   NOMBRE,
   AREA,
   { id: "puesto", field: "rol", title: (a) => `¿Cuál será tu puesto en ${areaLabel(a)}?`, why: "Me ayuda a hablarte en el nivel de detalle correcto.", options: sug("puesto"), placeholder: "Tu puesto…", required: true },
+  REEMPLAZO,
   { id: "equipo", field: "equipo", title: () => "¿A qué equipo te sumas?", why: "Así sé con quién compartes información.", options: sug("equipo"), placeholder: "Nombre del equipo…" },
   { id: "responsabilidades", field: "responsabilidades", multi: true, title: () => "¿Cuáles serán tus principales responsabilidades?", why: "Elige todas las que apliquen o escribe las tuyas.", options: sug("responsabilidades"), placeholder: "Otra responsabilidad…" },
   { id: "cartera", field: "cartera", when: isVentas, title: () => "¿Recibes una cartera de clientes?", why: "Si heredas clientes de otra persona, Truffle te pone al día con cada uno.", options: () => ["Recibo la cartera de otra persona", "Empiezo una cartera nueva", "Ambas"], placeholder: "Restaurantes, cafeterías, hoteles…" },
@@ -170,6 +181,7 @@ export const STEPS_ACTUAL: Step[] = [
   NOMBRE,
   AREA,
   { id: "puesto", field: "rol", title: () => "¿Cuál es tu rol actual?", why: "Me ayuda a hablarte en el nivel de detalle correcto.", options: sug("puesto"), placeholder: "Tu rol…", required: true },
+  REEMPLAZO,
   { id: "funciones", field: "funciones", multi: true, title: () => "¿Cuáles son tus principales funciones?", why: "Elige todas las que apliquen.", options: sug("responsabilidades"), placeholder: "Otra función…" },
   { id: "frecuentes", field: "rutina", multi: true, title: () => "¿Qué tareas haces con más frecuencia?", why: "Lo repetitivo es lo primero que puedo aliviar.", options: sug("funciones"), placeholder: "Otra tarea…" },
   { id: "optimizar", field: "optimizar", multi: true, title: () => "¿Qué procesos te gustaría optimizar?", why: "Es lo primero que voy a intentar resolverte.", options: sug("optimizar"), placeholder: "Otro proceso…" },
@@ -247,10 +259,10 @@ export const answersText = (a: Answers) => Object.values(a).flat().join(" ");
 /** Builds the shared profile. Both routes produce the same structure. */
 export function buildProfile(d: Draft, prev?: Profile | null): Profile {
   const a = d.respuestas;
-  const areaId = first(a, "area");
+  const areaId = firstAnswer(a, "area");
   const area = areaById(areaId)?.label ?? areaId;
   const p: Profile = {
-    nombre: first(a, "nombre") || undefined,
+    nombre: firstAnswer(a, "nombre") || undefined,
     ruta: d.ruta,
     area: area || undefined,
     finanzas: areaId === "finanzas",

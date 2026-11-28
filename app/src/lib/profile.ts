@@ -9,6 +9,8 @@ export type Profile = {
   /** "nuevo" = just joined the company; "actual" = already works there, new to Mycelium. */
   ruta?: "nuevo" | "actual";
   area?: string;
+  /** Whether they take over someone else's role (answer text). */
+  situacion?: string;
   equipo?: string;
   responsabilidades?: string;
   funciones?: string;

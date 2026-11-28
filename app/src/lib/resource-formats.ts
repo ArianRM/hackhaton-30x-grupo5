@@ -9,7 +9,7 @@ export const RESOURCE_TITLE_LIMIT = 120;
 export const RESOURCE_DESCRIPTION_LIMIT = 500;
 export const RESOURCE_DOCUMENT_TYPES = ["Propuesta", "Catálogo", "Minuta", "Informe", "Guía", "Otro"] as const;
 export const RESOURCE_CATEGORIES = ["Prospección", "Seguimiento", "Preparación"] as const;
-export const RESOURCE_CATEGORY_BY_CASE = { prospectar: "Prospección", estado: "Seguimiento", preparar: "Preparación" } as const;
+export const RESOURCE_CATEGORY_BY_CASE = { rescatar: "Prospección", retomar: "Seguimiento", preparar: "Preparación" } as const;
 const RESOURCE_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const DOWNLOAD_PREFIX = "/api/recursos/";
 

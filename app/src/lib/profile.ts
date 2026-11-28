@@ -2,6 +2,9 @@
 import type { SourceId } from "./sources";
 
 export type Profile = {
+  nombre?: string;
+  /** Works in Finanzas: may see payment detail (reishi/detalle). */
+  finanzas?: boolean;
   rol?: string;
   cartera?: string;
   rutina?: string;
@@ -39,4 +42,10 @@ export function saveProfile(p: Profile) {
 export function clearProfile() {
   window.localStorage.removeItem(KEY);
   window.dispatchEvent(new Event(PROFILE_EVENT));
+}
+
+/** Query string with the viewer's access (sources + area) for the data APIs. */
+export function accessQs(p: Pick<Profile, "connected" | "finanzas"> | null | undefined): string | undefined {
+  if (!p) return undefined;
+  return `fuentes=${encodeURIComponent(p.connected.join(","))}${p.finanzas ? "&finanzas=1" : ""}`;
 }

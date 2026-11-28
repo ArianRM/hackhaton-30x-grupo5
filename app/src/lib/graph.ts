@@ -1,6 +1,7 @@
 // Knowledge graph of the brain: sources, clients, documents and people, with the links between them.
 import { buildClients } from "./clients";
 import { SOURCES, sourceForPath, type SourceId } from "./sources";
+import type { Access } from "./brain";
 
 export type NodeKind = "fuente" | "cliente" | "documento" | "contacto" | "responsable";
 
@@ -23,10 +24,11 @@ export type GraphLink = { source: string; target: string; kind: "pertenece" | "s
 
 export type Graph = { nodes: GraphNode[]; links: GraphLink[] };
 
-const TIPO_LABEL: Record<string, string> = { reunion: "Reunión", correo: "Correo", propuesta: "Propuesta", evento: "Calendario" };
+const TIPO_LABEL: Record<string, string> = { chat: "Chat", audio: "Audio", correo: "Correo", cotizacion: "Cotización", mensaje: "Slack", llamada: "Llamada", pagos: "Pagos", evento: "Calendar" };
 
-export async function buildGraph(connected: SourceId[], today?: string): Promise<Graph> {
-  const clients = await buildClients(connected, today);
+export async function buildGraph(access: Access, today?: string): Promise<Graph> {
+  const { connected } = access;
+  const clients = await buildClients(access, today);
   const nodes = new Map<string, GraphNode>();
   const links: GraphLink[] = [];
   const seen = new Set<string>();
@@ -47,19 +49,17 @@ export async function buildGraph(connected: SourceId[], today?: string): Promise
 
   for (const c of clients) {
     const cid = add({
-      id: `cli:${c.slug}`, kind: "cliente", label: c.empresa, slug: c.slug, estado: c.estado,
-      sub: [c.sector, c.responsable ? `Responsable: ${c.responsable}` : ""].filter(Boolean).join(" · "),
+      id: `cli:${c.slug}`, kind: "cliente", label: c.empresa, slug: c.slug, estado: c.etapaKey,
+      sub: [c.segmento, c.responsable ? `Responsable: ${c.responsable}` : "", c.dependeDeLaura ? "Depende de Laura" : ""].filter(Boolean).join(" · "),
       alertas: c.brechas.length,
     });
 
-    const card = add({ id: `doc:${c.file}`, kind: "documento", label: "Ficha CRM", sub: c.empresa, file: c.file, sourceId: "crm" });
-    link(card, "src:crm", "pertenece");
-    link(card, cid, "sobre");
 
     for (const t of c.timeline) {
       if (!t.file) continue;
       const src = sourceForPath(t.file);
       const isCal = t.tipo === "evento";
+      if (!src) continue;
       const id = add({
         id: `doc:${t.file}`, kind: "documento", file: t.file, sourceId: src?.id, fecha: isCal ? undefined : t.fecha,
         label: isCal ? "Calendario" : `${TIPO_LABEL[t.tipo] ?? t.tipo} ${t.fecha.slice(5)}`,

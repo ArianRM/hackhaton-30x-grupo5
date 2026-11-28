@@ -5,22 +5,23 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SOURCES, type SourceId } from "@/lib/sources";
 import type { BrainMap } from "@/lib/brain";
-import { clearProfile, type Profile } from "@/lib/profile";
+import { accessQs, clearProfile, type Profile } from "@/lib/profile";
 import { useProfile } from "@/lib/useBrain";
 import MapTable from "@/components/MapTable";
 
 type Q = { key: keyof Profile; title: string; why: string; options: string[]; multi?: boolean; placeholder: string };
 
 const QUESTIONS: Q[] = [
-  { key: "rol", title: "¿Cuál es tu rol?", why: "Ajusto la profundidad de las respuestas y los permisos.", options: ["Ejecutivo comercial", "Líder de equipo", "Ventas técnicas"], placeholder: "Otro rol…" },
-  { key: "cartera", title: "¿Cuántos clientes y oportunidades manejas? ¿De qué sectores?", why: "Así priorizo qué mapear primero.", options: ["Menos de 20 clientes", "Entre 20 y 50", "Más de 50"], placeholder: "Sectores: retail, logística…" },
-  { key: "rutina", title: "¿Qué tarea de tu semana te quita más tiempo?", why: "Con eso elijo qué mostrarte primero.", options: ["Preparar reuniones", "Hacer seguimiento", "Buscar prospectos", "Armar reportes"], placeholder: "Cuéntame tu semana típica…" },
-  { key: "herramientas", title: "¿Dónde guardas correos, propuestas, notas y contactos?", why: "Es la base del mapa de información.", options: ["Gmail", "Outlook", "CRM", "SharePoint", "WhatsApp", "Excel"], multi: true, placeholder: "Otra herramienta…" },
-  { key: "reglas", title: "¿Qué información es confidencial o no debo consultar?", why: "Configuro los límites desde el inicio.", options: ["Nada en especial", "Montos y precios", "Datos personales de contactos"], placeholder: "Por ejemplo: el cliente X, o correos de RR. HH.…" },
-  { key: "exito", title: "¿Qué te gustaría resolver en 30 días?", why: "Será la métrica de valor.", options: ["No perder seguimientos", "Preparar reuniones más rápido", "Reactivar clientes perdidos"], placeholder: "Tu meta en tus palabras…" },
+  { key: "nombre", title: "¿Cómo te llamas?", why: "Firmo tus borradores con tu nombre y dejo registro de quién aprobó cada envío.", options: ["Sofía"], placeholder: "Tu nombre…" },
+  { key: "rol", title: "¿En qué área trabajas?", why: "Define qué puedes ver: el detalle de pagos de Reishi es solo para Finanzas.", options: ["Ventas", "Finanzas", "Operaciones", "Líder comercial"], placeholder: "Otra área…" },
+  { key: "cartera", title: "¿Qué clientes recibes o llevas?", why: "Así sé qué cuentas mapear primero.", options: ["Recibo la cartera de Laura", "Tengo mi propia cartera", "Ambas"], placeholder: "Restaurantes, cafeterías, hoteles…" },
+  { key: "rutina", title: "¿Qué te quita más tiempo hoy?", why: "Con eso elijo qué mostrarte primero.", options: ["Preparar negociaciones", "Retomar lo que acordó otra persona", "Rescatar cotizaciones olvidadas"], placeholder: "Cuéntame tu semana típica…" },
+  { key: "herramientas", title: "¿Dónde vive lo que se sabe de cada cliente?", why: "Es la base del mapa de fuentes.", options: ["WhatsApp", "Gmail", "Drive", "Calendar", "Slack", "Llamadas", "Reishi"], multi: true, placeholder: "Otra herramienta…" },
+  { key: "reglas", title: "¿Hay información que no debo consultar?", why: "Configuro los límites desde el inicio. Los chats que Laura no autorizó ya quedan fuera.", options: ["Nada más", "Datos personales de contactos"], placeholder: "Por ejemplo: un cliente o un chat en particular…" },
+  { key: "exito", title: "¿Qué te gustaría resolver en 30 días?", why: "Será la métrica de valor.", options: ["Negociar sin depender de Laura", "No perder acuerdos", "Reactivar cotizaciones olvidadas"], placeholder: "Tu meta en tus palabras…" },
 ];
 
-const SCAN_STEPS = ["Revisando metadatos de cada fuente", "Clasificando clientes, reuniones, propuestas y correos", "Enlazando cada dato con su cliente"];
+const SCAN_STEPS = ["Revisando qué chats autorizó Laura", "Clasificando chats, audios, correos, cotizaciones y llamadas", "Enlazando cada dato con su cliente, su canal y su fecha"];
 
 export default function Onboarding() {
   const router = useRouter();
@@ -37,6 +38,8 @@ export default function Onboarding() {
 
   const q = QUESTIONS[step];
   const value = (k: string) => [...(answers[k] ?? []), free[k]?.trim()].filter(Boolean).join(", ");
+  const isFinanzas = /finanzas/i.test(value("rol"));
+  const nombre = value("nombre").split(",")[0]?.trim() || "Sofía";
 
   function pick(opt: string) {
     setAnswers((a) => {
@@ -52,7 +55,7 @@ export default function Onboarding() {
       setScanStep(i);
       await new Promise((r) => setTimeout(r, 650));
     }
-    const m: BrainMap = await fetch(`/api/mapa?fuentes=${connected.join(",")}`).then((r) => r.json());
+    const m: BrainMap = await fetch(`/api/mapa?${accessQs({ connected, finanzas: isFinanzas })}`).then((r) => r.json());
     setMap(m);
     setScanStep(SCAN_STEPS.length);
   }
@@ -63,14 +66,15 @@ export default function Onboarding() {
     setValidation("sent");
   }
 
-  function finish() {
+  function finish(to = "/") {
     const p: Profile = {
+      nombre, finanzas: isFinanzas,
       rol: value("rol"), cartera: value("cartera"), rutina: value("rutina"),
       herramientas: value("herramientas"), reglas: value("reglas"), exito: value("exito"),
       connected, mapValidated: validation !== "pending", completedAt: new Date().toISOString(),
     };
     update(p);
-    router.push("/?bienvenida=1");
+    router.push(to);
   }
 
   /** Wipes the saved profile and connected sources so the onboarding starts from zero. */
@@ -89,15 +93,15 @@ export default function Onboarding() {
 
   const phases = [
     { id: "A", label: "Entrevista" },
-    { id: "B", label: "Mapa de información" },
+    { id: "B", label: "Mapa de fuentes" },
     { id: "C", label: "Primer día" },
   ];
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-10">
-      <div className="eyebrow">00 · Onboarding</div>
+      <div className="eyebrow">Onboarding</div>
       <h1 className="serif mt-2 text-[40px] leading-tight">Empecemos por entenderte</h1>
-      <p className="mt-2 text-ink-2">Tres pasos y menos de 15 minutos hasta tu primer resultado útil.</p>
+      <p className="mt-2 text-ink-2">Mapeo tus fuentes, te señalo lo que falta y te dejo lista tu primera pregunta.</p>
 
       {profile?.completedAt && (
         <div className="card-2 mt-6 flex flex-wrap items-center justify-between gap-3 p-4 text-[13px]">
@@ -238,25 +242,39 @@ export default function Onboarding() {
                   {validation === "ok" && <p className="mt-3 text-[13px] text-ok">Perfecto, lo dejo así.</p>}
                   {validation === "fix" && (
                     <div className="mt-4 flex gap-2">
-                      <input value={fixText} onChange={(e) => setFixText(e.target.value)} placeholder="¿Qué está mal? Ej.: LogiSur ya no es cliente" className="field flex-1 px-4 py-2" />
+                      <input value={fixText} onChange={(e) => setFixText(e.target.value)} placeholder="¿Qué está mal? Ej.: Hostal La Ceiba ya no está interesado" className="field flex-1 px-4 py-2" />
                       <button onClick={sendFix} className="btn-ghost text-[13px]">Guardar corrección</button>
                     </div>
                   )}
                   {validation === "sent" && <p className="mt-3 text-[13px] text-ok">Guardé tu corrección en la memoria; la tendré en cuenta en cada respuesta.</p>}
 
-                  {map.gaps.length > 0 && (
-                    <div className="mt-6">
-                      <div className="text-[13px] font-medium">Brechas: lo que no encontré</div>
-                      <ul className="mt-2 space-y-1.5">
-                        {map.gaps.map((g, i) => (
-                          <li key={i} className="flex gap-2 text-[13px] text-ink-2">
-                            <span className="chip chip-warn">Brecha</span>
+                  <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                    <div className="card-2 p-4 text-[13px]">
+                      <div className="font-medium">Permisos</div>
+                      <p className="mt-1 text-ink-2">
+                        {!connected.includes("whatsapp")
+                          ? "WhatsApp no está conectado."
+                          : map.gaps.some((g) => g.kind === "candado" && /chat/i.test(g.text))
+                            ? "Leo solo los chats de WhatsApp que Laura autorizó. Hay conversación que no puedo leer y no la uso."
+                            : "Leo solo los chats de WhatsApp que Laura autorizó."}
+                      </p>
+                      <p className="mt-1 text-ink-2">
+                        {isFinanzas ? "Eres de Finanzas: ves el detalle de pagos de Reishi." : "El detalle de pagos de Reishi es solo para Finanzas; tú ves el estado de cada cuenta (Al día, etc.)."}
+                      </p>
+                    </div>
+                    <div className="card-2 p-4 text-[13px]">
+                      <div className="font-medium">Lo que falta</div>
+                      <ul className="mt-1 space-y-1.5">
+                        {map.gaps.filter((g) => g.kind !== "candado").map((g, i) => (
+                          <li key={i} className="flex gap-2 text-ink-2">
+                            <span className={`chip shrink-0 ${g.kind === "brecha" ? "chip-laura" : "chip-alt"}`}>{g.kind === "brecha" ? "Brecha" : "Falta"}</span>
                             {g.text}
                           </li>
                         ))}
+                        {map.gaps.every((g) => g.kind === "candado") && <li className="text-ink-2">No encontré huecos.</li>}
                       </ul>
                     </div>
-                  )}
+                  </div>
 
                   <div className="mt-6">
                     <MapTable rows={map.rows.slice(0, 8)} />
@@ -279,12 +297,29 @@ export default function Onboarding() {
         <section className="card mt-8 p-8">
           <div className="eyebrow">Tu primer día</div>
           <h2 className="serif mt-2 text-[32px] leading-snug">
-            Conecté {connected.length} {connected.length === 1 ? "fuente" : "fuentes"} y encontré {map.counts.clientes} clientes,{" "}
-            {map.counts.oportunidadesAbiertas} oportunidades abiertas y {map.counts.pendientesAbiertos} pendientes sin cerrar.
+            Conecté {connected.length} {connected.length === 1 ? "fuente" : "fuentes"}: {map.counts.clientes} clientes y {map.counts.pendientesAbiertos} acuerdos sin cerrar
+            {map.counts.bloqueados > 0 ? `, y ${map.counts.bloqueados} ${map.counts.bloqueados === 1 ? "fuente restringida" : "fuentes restringidas"}` : ""}.
           </h2>
-          <p className="mt-3 text-ink-2">Ya entiendo tu mundo. Vamos a un caso real.</p>
-          <div className="mt-8 flex gap-3">
-            <button onClick={finish} className="btn-cta">Ir a mi inicio</button>
+          {map.nextEvent ? (
+            <div className="panel-decide mt-6 p-5">
+              <div className="text-[13px] text-ink-2">{nombre}, tu próxima reunión es con {map.nextEvent.empresa} ({map.nextEvent.date} a las {map.nextEvent.time}).</div>
+              <div className="serif mt-1 text-[24px]">Pregúntame por tu reunión de mañana.</div>
+              <button
+                onClick={() => finish(`/preguntar?caso=preparar&q=${encodeURIComponent(`Mañana negocio con ${map.nextEvent!.empresa}. ¿Qué necesito saber?`)}`)}
+                className="btn-cta mt-4"
+              >
+                ✦ Preparar mi reunión con {map.nextEvent.empresa}
+              </button>
+            </div>
+          ) : (
+            <div className="panel-alt mt-6 p-5">
+              <div className="text-[13px] text-ink-2">No veo reuniones en tu Calendar.</div>
+              <div className="serif mt-1 text-[24px]">¿Con qué cliente negocias?</div>
+              <button onClick={() => finish("/preguntar?caso=preparar")} className="btn-cta mt-4">Preparar una reunión</button>
+            </div>
+          )}
+          <div className="mt-6 flex gap-3">
+            <button onClick={() => finish()} className="btn-ghost">Ir a mi cartera</button>
             <Link href="/mapa" className="btn-ghost">Ver el mapa completo</Link>
           </div>
         </section>

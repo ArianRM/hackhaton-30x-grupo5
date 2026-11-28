@@ -2,6 +2,7 @@ import { runAgent } from "@/lib/agent";
 import { parseConnected } from "@/lib/connected";
 import type { Profile } from "@/lib/profile";
 import { RESOURCE_CATEGORY_BY_CASE } from "@/lib/resource-formats";
+import { parseCaso } from "@/lib/modules";
 import { canAccessResources, resumeResourceChatSession, signResourceChatSession } from "@/lib/resource-access";
 
 export const maxDuration = 300;
@@ -23,10 +24,12 @@ export async function POST(req: Request) {
   if (prompt.length > 20000) return Response.json({ error: "Mensaje demasiado largo" }, { status: 413 });
 
   const connected = parseConnected(body.connected);
-  const caso = body.caso;
-  const resourceCategory = caso === "prospectar" || caso === "estado" || caso === "preparar" ? RESOURCE_CATEGORY_BY_CASE[caso] : undefined;
   const p = body.profile ?? {};
+  const access = { connected, finanzas: p.finanzas === true };
+  const caso = parseCaso(typeof body.caso === "string" ? body.caso : null);
+  const resourceCategory = caso && caso !== "traspaso" ? RESOURCE_CATEGORY_BY_CASE[caso] : undefined;
   const profile: Profile = {
+    nombre: clip(p.nombre, 60), finanzas: access.finanzas,
     rol: clip(p.rol), cartera: clip(p.cartera), rutina: clip(p.rutina),
     herramientas: clip(p.herramientas), reglas: clip(p.reglas), exito: clip(p.exito),
     connected,
@@ -35,7 +38,7 @@ export async function POST(req: Request) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      for await (const event of runAgent(prompt, { sessionId, signal: req.signal, connected, profile, resourceCategory, resourcesAllowed })) {
+      for await (const event of runAgent(prompt, { sessionId, signal: req.signal, access, profile, resourceCategory, resourcesAllowed })) {
         const reply = event.type === "done"
           ? { ...event, sessionId: signResourceChatSession(event.sessionId, resourcesAllowed) }
           : event;

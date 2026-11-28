@@ -8,7 +8,7 @@ const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"
 
 export const metadata: Metadata = {
   title: "Mycelium · Ventas",
-  description: "Segundo cerebro para el equipo comercial: prospección, seguimiento y preparación de reuniones",
+  description: "Mycelium Ventas: la memoria compartida del equipo comercial. Rescatar, retomar y preparar, con la fuente de cada dato.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

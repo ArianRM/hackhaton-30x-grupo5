@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { isResourceDownload } from "@/lib/resource-formats";
-import { sourceForPath } from "@/lib/sources";
 import { parseViz, type Estado, type EstadoPaso, type VizBlock } from "@/lib/viz";
 import { IconCopy } from "./icons";
+import { useViz } from "./VizContext";
+import { Src } from "./Src";
+import { Acuerdos, Areas, Borrador, Brecha, Candado, Confirmar, Seccion, Tarjetas } from "./CaseBlocks";
 
-type Open = (file: string) => void;
+type Open = (file: string, cita?: string) => void;
 
 const PASO: Record<EstadoPaso, { chip: string; label: string; dot: string }> = {
   hecho: { chip: "chip-ok", label: "Hecho", dot: "bg-ok" },
@@ -18,25 +19,13 @@ const PASO: Record<EstadoPaso, { chip: string; label: string; dot: string }> = {
 const KPI: Record<Estado, string> = { ok: "chip-ok", warn: "chip-warn", danger: "chip-danger", neutral: "chip-neutral" };
 const KPI_TXT: Record<Estado, string> = { ok: "Bien", warn: "Atención", danger: "Crítico", neutral: "" };
 
-function Src({ f, onOpen }: { f?: string; onOpen: Open }) {
-  if (!f) return null;
-  if (isResourceDownload(f)) {
-    return <a href={f} download className="chip chip-neutral hover:text-ink">Descargar recurso</a>;
-  }
-  const s = sourceForPath(f);
-  return (
-    <button onClick={() => onOpen(f)} title={f} className="chip chip-neutral hover:text-ink">
-      {s?.name ?? "Fuente"} · {f.split("/").pop()?.replace(/\.md$/, "")}
-    </button>
-  );
-}
-
 function Title({ t }: { t?: string }) {
   return t ? <div className="mb-3 text-[13px] font-medium text-ink">{t}</div> : null;
 }
 
 /** Renders one ```mycelium block. While streaming the JSON is incomplete, so show a placeholder. */
-export default function Viz({ raw, pending, onOpen }: { raw: string; pending: boolean; onOpen: Open }) {
+export default function Viz({ raw, pending }: { raw: string; pending: boolean }) {
+  const { onOpen } = useViz();
   const b = parseViz(raw);
   if (!b) {
     return pending ? (
@@ -63,7 +52,7 @@ function render(b: VizBlock, onOpen: Open) {
                   {k.estado && k.estado !== "neutral" && <span className={`chip ${KPI[k.estado]}`}>{KPI_TXT[k.estado]}</span>}
                 </div>
                 <div className="serif mt-2 text-[22px] leading-tight">{k.valor}</div>
-                {k.fuente && <div className="mt-2"><Src f={k.fuente} onOpen={onOpen} /></div>}
+                {k.fuente && <div className="mt-2"><Src f={k.fuente} cita={k.cita} onOpen={onOpen} /></div>}
               </div>
             ))}
           </div>
@@ -87,7 +76,7 @@ function render(b: VizBlock, onOpen: Open) {
                     <span className={`chip ${s.chip}`}>{s.label}</span>
                     <div className="mt-1.5 text-[13px] leading-snug">{p.texto}</div>
                     {(p.quien || p.fecha) && <div className="mt-1 text-xs text-ink-2">{[p.quien, p.fecha].filter(Boolean).join(" · ")}</div>}
-                    {p.fuente && <div className="mt-1.5"><Src f={p.fuente} onOpen={onOpen} /></div>}
+                    {p.fuente && <div className="mt-1.5"><Src f={p.fuente} cita={p.cita} onOpen={onOpen} /></div>}
                   </div>
                 </li>
               );
@@ -109,7 +98,7 @@ function render(b: VizBlock, onOpen: Open) {
                   {it.tipo && <span className="ml-2 uppercase tracking-wider text-eyebrow">{it.tipo}</span>}
                 </div>
                 <div className="mt-0.5 text-[13px] leading-snug">{it.texto}</div>
-                {it.fuente && <div className="mt-1"><Src f={it.fuente} onOpen={onOpen} /></div>}
+                {it.fuente && <div className="mt-1"><Src f={it.fuente} cita={it.cita} onOpen={onOpen} /></div>}
               </li>
             ))}
           </ol>
@@ -130,7 +119,7 @@ function render(b: VizBlock, onOpen: Open) {
                     <div className="text-[13px] leading-snug">{it.que}</div>
                     <div className="mt-0.5 text-xs text-ink-2">{it.quien}{it.fecha ? ` · ${it.fecha}` : " · fecha no consta"}</div>
                   </div>
-                  <Src f={it.fuente} onOpen={onOpen} />
+                  <Src f={it.fuente} cita={it.cita} onOpen={onOpen} />
                 </li>
               );
             })}
@@ -161,7 +150,7 @@ function render(b: VizBlock, onOpen: Open) {
                   </div>
                   <div className="text-xs text-ink-2">{p.rol}</div>
                   {p.leImporta && <div className="mt-1.5 text-[13px] leading-snug">{p.leImporta}</div>}
-                  {p.fuente && <div className="mt-1.5"><Src f={p.fuente} onOpen={onOpen} /></div>}
+                  {p.fuente && <div className="mt-1.5"><Src f={p.fuente} cita={p.cita} onOpen={onOpen} /></div>}
                 </div>
               </div>
             ))}
@@ -183,7 +172,7 @@ function render(b: VizBlock, onOpen: Open) {
                 <div className="flex items-center gap-2">
                   <div className="h-3 rounded-r-[4px] bg-[#4fa865] transition-[filter] group-hover:brightness-110" style={{ width: `${Math.max(2, (it.valor / max) * 100)}%` }} />
                   <span className="shrink-0 text-xs tabular-nums text-ink">{fmt(it.valor)}</span>
-                  {it.fuente && <Src f={it.fuente} onOpen={onOpen} />}
+                  {it.fuente && <Src f={it.fuente} cita={it.cita} onOpen={onOpen} />}
                 </div>
               </div>
             ))}
@@ -210,7 +199,7 @@ function render(b: VizBlock, onOpen: Open) {
                 {o.contacto && <><dt className="text-ink-2">Contacto</dt><dd>{o.contacto}</dd></>}
                 {o.porQueHoy && <><dt className="text-ink-2">Por qué hoy</dt><dd className="text-eyebrow">{o.porQueHoy}</dd></>}
               </dl>
-              {o.fuente && <div className="mt-2"><Src f={o.fuente} onOpen={onOpen} /></div>}
+              {o.fuente && <div className="mt-2"><Src f={o.fuente} cita={o.cita} onOpen={onOpen} /></div>}
             </div>
           ))}
         </div>
@@ -226,7 +215,7 @@ function render(b: VizBlock, onOpen: Open) {
               <li key={i} className="flex flex-wrap items-start gap-2 text-[13px]">
                 <span className={`chip ${a.nivel === "danger" ? "chip-danger" : "chip-warn"} shrink-0`}>{a.nivel === "danger" ? "Crítico" : "Atención"}</span>
                 <span className="min-w-0 flex-1 leading-snug">{a.texto}</span>
-                <Src f={a.fuente} onOpen={onOpen} />
+                <Src f={a.fuente} cita={a.cita} onOpen={onOpen} />
               </li>
             ))}
           </ul>
@@ -235,6 +224,22 @@ function render(b: VizBlock, onOpen: Open) {
 
     case "correo":
       return <Correo b={b} />;
+    case "seccion":
+      return <Seccion b={b} />;
+    case "tarjetas":
+      return <Tarjetas b={b} />;
+    case "acuerdos":
+      return <Acuerdos b={b} />;
+    case "brecha":
+      return <Brecha b={b} />;
+    case "candado":
+      return <Candado b={b} />;
+    case "areas":
+      return <Areas b={b} />;
+    case "borrador":
+      return <Borrador b={b} />;
+    case "confirmar":
+      return <Confirmar b={b} />;
   }
 }
 

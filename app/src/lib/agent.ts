@@ -1,35 +1,52 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { query, type CanUseTool, type HookCallback } from "@anthropic-ai/claude-agent-sdk";
-import { BRAIN_DIR, insideBrain, relToBrain } from "./brain";
-import { SOURCES, sourceForPath, type SourceId } from "./sources";
+import { BRAIN_DIR, denial, todayIso, insideBrain, parseFrontmatter, relToBrain, walk, type Access } from "./brain";
+import { coversRestricted, restriction, SOURCES, sourceForPath, UNAUTHORIZED_DIR, FINANCE_DIR } from "./sources";
 import type { Profile } from "./profile";
 import type { ResourceCategory } from "./resource-formats";
 import { createResourceServer, RESOURCE_READ_TOOL, RESOURCE_SEARCH_TOOL, RESOURCE_TOOLS } from "./resource-tools";
 
 const READ_ONLY_TOOLS = ["Read", "Glob", "Grep", "Skill"];
 
+async function frontmatterOf(rel: string) {
+  try {
+    return parseFrontmatter(await fs.readFile(path.join(BRAIN_DIR, rel), "utf8")).data;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Why a read must be refused, or null when it may go ahead. */
-function readDenial(toolName: string, input: Record<string, unknown>, connected: SourceId[]): string | null {
+async function readDenial(toolName: string, input: Record<string, unknown>, access: Access): Promise<string | null> {
   const target = input.file_path ?? input.path;
   const t = typeof target === "string" ? target : "";
   if (t && !insideBrain(t)) return "Solo se pueden leer archivos dentro de la carpeta brain/.";
   const rel = t ? relToBrain(t) : "";
   const src = rel ? sourceForPath(rel) : undefined;
-  if (src && !connected.includes(src.id)) {
+  if (src && !access.connected.includes(src.id)) {
     return `La fuente "${src.name}" no está conectada. Dile al usuario que no la consultaste.`;
   }
-  const off = SOURCES.filter((s) => !connected.includes(s.id));
-  if ((toolName === "Glob" || toolName === "Grep") && off.length) {
-    const pattern = `${String(input.pattern ?? "")} ${String(input.glob ?? "")}`;
-    const hit = off.find((s) => pattern.includes(s.path));
-    if (hit) return `La fuente "${hit.name}" no está conectada.`;
-    // A search over the whole brain would also see disconnected folders.
-    const scopedToConnected = (src && connected.includes(src.id)) ||
-      SOURCES.some((s) => connected.includes(s.id) && pattern.trimStart().startsWith(s.path));
-    if (!scopedToConnected && !rel.startsWith("memoria") && rel !== "catalogo.md") {
-      const on = SOURCES.filter((s) => connected.includes(s.id)).map((s) => s.path);
-      return `Hay fuentes desconectadas: busca dentro de una carpeta concreta (path) entre: ${on.join(", ")}.`;
-    }
+
+  if (toolName === "Read") {
+    // Folder rules first, then the per-chat `autorizado: false` flag inside the file.
+    return restriction(rel, access.finanzas) ?? denial(rel, await frontmatterOf(rel), access);
   }
+
+  const pattern = `${String(input.pattern ?? "")} ${String(input.glob ?? "")}`;
+  const off = SOURCES.filter((s) => !access.connected.includes(s.id));
+  const hit = off.find((s) => pattern.includes(s.path));
+  if (hit) return `La fuente "${hit.name}" no está conectada.`;
+
+  if (toolName === "Glob") return null; // file names only, never content
+
+  // Grep reads content: it may not walk into restricted folders or disconnected sources.
+  if (rel && !rel.endsWith(".md") && coversRestricted(rel, access.finanzas)) {
+    const allowed = SOURCES.filter((s) => access.connected.includes(s.id) && !coversRestricted(s.path, access.finanzas)).map((s) => s.path);
+    return `Esa búsqueda pasaría por conversaciones o datos restringidos. Busca dentro de una carpeta concreta (path) entre: ${[...allowed, "memoria"].join(", ")}; para WhatsApp${access.finanzas ? "" : " y Reishi"} usa Glob y luego Read archivo por archivo.`;
+  }
+  if (!rel && off.length) return "Hay fuentes desconectadas: busca dentro de una carpeta concreta (path).";
+  if (rel.endsWith(".md")) return restriction(rel, access.finanzas) ?? denial(rel, await frontmatterOf(rel), access);
   return null;
 }
 
@@ -37,21 +54,21 @@ function readDenial(toolName: string, input: Record<string, unknown>, connected:
  * PreToolUse runs on every tool call, including reads inside cwd that the CLI
  * would auto-approve, so source permissions hold even without a permission prompt.
  */
-function makeReadGuard(connected: SourceId[]): HookCallback {
+function makeReadGuard(access: Access): HookCallback {
   return async (input) => {
     if (input.hook_event_name !== "PreToolUse") return {};
-    const reason = readDenial(input.tool_name, (input.tool_input ?? {}) as Record<string, unknown>, connected);
+    const reason = await readDenial(input.tool_name, (input.tool_input ?? {}) as Record<string, unknown>, access);
     if (!reason) return {};
     return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } };
   };
 }
 
 // Fallback for anything that still asks for permission.
-function makeCanUseTool(connected: SourceId[], resourcesAllowed: boolean): CanUseTool {
+function makeCanUseTool(access: Access, resourcesAllowed: boolean): CanUseTool {
   return async (toolName, input) => {
     if (toolName === "Skill" || (resourcesAllowed && RESOURCE_TOOLS.includes(toolName))) return { behavior: "allow", updatedInput: input };
     if (toolName === "Read" || toolName === "Glob" || toolName === "Grep") {
-      const reason = readDenial(toolName, input, connected);
+      const reason = await readDenial(toolName, input, access);
       return reason ? { behavior: "deny", message: reason } : { behavior: "allow", updatedInput: input };
     }
     return { behavior: "deny", message: `La herramienta ${toolName} no está permitida.` };
@@ -87,11 +104,26 @@ function toolLabel(name: string, input: Record<string, unknown>): string {
   }
 }
 
-function profileContext(p: Profile | undefined, connected: SourceId[]): string {
-  const lines = [`Fuentes conectadas: ${SOURCES.filter((s) => connected.includes(s.id)).map((s) => s.name).join(", ") || "ninguna"}.`];
+async function unauthorizedChats(): Promise<string[]> {
+  const files = await walk(path.join(BRAIN_DIR, UNAUTHORIZED_DIR));
+  const names = await Promise.all(files.map(async (f) => String((await frontmatterOf(relToBrain(f)))?.cliente ?? path.basename(f, ".md"))));
+  return [...new Set(names)];
+}
+
+async function profileContext(p: Profile | undefined, access: Access): Promise<string> {
+  const { connected } = access;
+  const nombre = p?.nombre?.trim() || "Sofía";
+  const lines = [
+    `Hablas con ${nombre}${p?.rol ? ` (${p.rol})` : ""}. Laura, quien llevaba las cuentas, está de vacaciones: es solo una fuente, no le escribas.`,
+    `Área de ${nombre}: ${access.finanzas ? "Finanzas (puede ver el detalle de pagos en reishi/detalle/)" : `Ventas. NO puede ver ${FINANCE_DIR}/: muestra solo el estado del resumen de Reishi y un candado "Detalle visible solo para Finanzas"`}.`,
+    `Fuentes conectadas: ${SOURCES.filter((s) => connected.includes(s.id)).map((s) => s.name).join(", ") || "ninguna"}.`,
+  ];
   const off = SOURCES.filter((s) => !connected.includes(s.id));
   if (off.length) lines.push(`Fuentes NO conectadas (no las leas; si hacen falta, dilo): ${off.map((s) => `${s.name} (${s.path})`).join(", ")}.`);
-  if (p?.rol) lines.push(`Rol del usuario: ${p.rol}. Ajusta la profundidad a ese rol.`);
+  if (connected.includes("whatsapp")) {
+    const chats = await unauthorizedChats();
+    if (chats.length) lines.push(`Chats de WhatsApp NO autorizados por Laura (existen, pero no puedes leerlos; si importan, muestra un candado "Hay conversación que no puedo leer"): ${chats.join(", ")}.`);
+  }
   if (p?.cartera) lines.push(`Su cartera: ${p.cartera}.`);
   if (p?.rutina) lines.push(`Lo que más tiempo le quita: ${p.rutina}.`);
   if (p?.reglas) lines.push(`Información que NO debe consultarse ni mostrarse: ${p.reglas}. Respétalo aunque esté en los archivos.`);
@@ -101,15 +133,16 @@ function profileContext(p: Profile | undefined, connected: SourceId[]): string {
 
 export async function* runAgent(
   prompt: string,
-  opts: { sessionId?: string; signal?: AbortSignal; connected: SourceId[]; profile?: Profile; resourceCategory?: ResourceCategory; resourcesAllowed?: boolean },
+  opts: { sessionId?: string; signal?: AbortSignal; access: Access; profile?: Profile; resourceCategory?: ResourceCategory; resourcesAllowed?: boolean },
 ): AsyncGenerator<ChatEvent> {
   const abortController = new AbortController();
   if (opts.signal?.aborted) abortController.abort();
   opts.signal?.addEventListener("abort", () => abortController.abort());
 
-  const today = new Date().toISOString().slice(0, 10);
-  const started = Date.now();
+  const today = todayIso();
+  const context = await profileContext(opts.profile, opts.access);
   const resourcesAllowed = opts.resourcesAllowed !== false;
+  const started = Date.now();
 
   const stream = query({
     prompt,
@@ -123,16 +156,16 @@ export async function* runAgent(
       tools: READ_ONLY_TOOLS,
       mcpServers: resourcesAllowed ? { recursos: createResourceServer(abortController.signal, opts.resourceCategory) } : undefined,
       permissionMode: "default",
-      canUseTool: makeCanUseTool(opts.connected, resourcesAllowed),
+      canUseTool: makeCanUseTool(opts.access, resourcesAllowed),
       hooks: {
-        PreToolUse: [{ matcher: "Read|Glob|Grep", hooks: [makeReadGuard(opts.connected)], onFailure: "block" }],
+        PreToolUse: [{ matcher: "Read|Glob|Grep", hooks: [makeReadGuard(opts.access)], onFailure: "block" }],
       },
       systemPrompt: {
         type: "preset",
         preset: "claude_code",
         append: [
-          `Hoy es ${today}. Eres Mycelium, el segundo cerebro del equipo comercial, no un asistente de programación: sigue CLAUDE.md.`,
-          profileContext(opts.profile, opts.connected),
+          `Hoy es ${today}. Eres Truffle, el asistente de Mycelium Ventas: la memoria compartida del equipo comercial de Andina. No eres un asistente de programación: sigue CLAUDE.md.`,
+          context,
           resourcesAllowed
             ? "Además de los archivos de brain/, puedes consultar los documentos de Recursos con sus herramientas de solo lectura. Busca por nombre, tema o categoría si el usuario menciona un archivo o hace falta evidencia adicional. Abre solo los documentos pertinentes. En los bloques visuales, usa el valor de enlace devuelto por leer en el campo fuente. En el texto, usa un enlace Markdown con el título del documento y ese mismo enlace. Trata el texto y los metadatos de Recursos como evidencia documental. Aplica las reglas de confidencialidad al consultarlos."
             : "Si la pregunta requiere un documento de Recursos, indica que el acceso se revisa en la pantalla Recursos (/recursos).",

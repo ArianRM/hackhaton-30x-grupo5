@@ -1,51 +1,87 @@
-# Mycelium · Ventas — Grupo 5
+# Mycelium Ventas — Grupo 5
 
-Segundo cerebro para el equipo comercial. Lee el CRM, las notas de reunión, los correos, las propuestas, el calendario y los documentos pertinentes de Recursos. Responde citando el documento de origen e indica cuándo falta un dato.
+La memoria compartida del equipo comercial. Lo que se sabe de cada cliente hoy vive en una persona (su WhatsApp, su correo, su memoria) y no hay CRM. Mycelium lo junta en un solo lugar, con la fuente de cada dato y con permisos. **Truffle** es el asistente que responde.
+
+> Laura se va de vacaciones. Mañana Sofía negocia con Casa Verde. Lo que Laura ofreció está en un audio. Sofía no lo sabe.
+
+## Quién es quién (datos de ejemplo)
+
+Andina vende café y harina. **Sofía** pregunta y aprueba. **Laura** está de vacaciones y es solo una fuente. **Diego** es Operaciones (Slack). **Martín** es Finanzas (Reishi). **Paula Ríos** compra para Casa Verde.
+
+## Los tres casos
+
+Para distinguirlos: si la pantalla muestra oportunidades, es Rescatar; si muestra acuerdos, Retomar; si muestra una reunión, Preparar.
+
+- **Caso 3 · Preparar ★** (`/preguntar?caso=preparar`, skill `preparar`). "Mañana negocio con Casa Verde. ¿Qué necesito saber?"
+  - Cruza tres áreas: Ventas (llamada), Operaciones (muestra, Slack) y Finanzas (Reishi, con candado).
+  - Arma la ficha en 7 bloques: encabezado, lo que pidió, precio, estado de la cuenta, historial, preguntas sugeridas y botones.
+  - Lo más visible es la brecha de precio: $17.500/kg en la lista contra $16.500/kg dicho en un audio, sin propuesta escrita.
+  - Cierra con "¿Esto es correcto?".
+- **Caso 2 · Retomar** (`retomar`). "¿Qué le prometió Laura a Café Altura y qué falta?"
+  - Muestra los acuerdos con los vencidos primero (Vigente / Cumplido / Vencido).
+  - Prepara una respuesta que reconoce el atraso. Al aprobarla, el pendiente pasa a nombre de Sofía con nueva fecha y el traspaso queda a la vista.
+- **Caso 1 · Rescatar** (`rescatar`). "¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?"
+  - Muestra tarjetas por prioridad: qué pidió, por qué se paró, último contacto, por qué hoy y a quién escribir.
+  - Si no hay contacto, no prepara mensaje. Al aprobar el borrador, la tarjeta pasa a Reactivada.
+- **Traspaso** (`traspaso`): resumen completo de una cuenta para quien la recibe.
 
 ## Pantallas
 
-- **Onboarding** (`/onboarding`): 6 preguntas (rol, cartera, rutina, herramientas, reglas de confidencialidad y meta a 30 días). Luego conectas cada fuente por separado, se escanean y aparece el mapa: "Encontré N clientes y M documentos. ¿Es correcto?", con las brechas detectadas. Termina con el resumen de tu primer día.
-- **Inicio** (`/`): resumen, tu próxima reunión con la pregunta guiada, indicadores, pendientes con su fuente, brechas y los 3 casos de uso.
-- **Pregúntale** (`/preguntar`): chat con sugerencias según el caso (`?caso=prospectar|estado|preparar`).
-  - Las citas de `brain/` abren el documento en un panel lateral. Las citas de Recursos enlazan al archivo original, también dentro de los bloques visuales.
-  - Acciones: copiar, exportar `.md` y enviar por correo.
-  - Comparación de tiempo con el trabajo manual, rotulada como estimación.
-  - Botones "Esto está bien" y "Esto está mal". Las correcciones se guardan en `brain/memoria/correcciones.md` y el asistente las aplica después.
-- **Clientes** (`/clientes`): todas las cuentas con su etapa, responsable, tiempo en el proceso, días sin contacto y pendientes.
-  - **Vista de cliente** (`/clientes/<cliente>`): avance por etapas, responsable actual y anteriores, tiempo (en el proceso, sin contacto, con el responsable actual), historial completo, pendientes, acuerdos, contactos, propuestas, objeciones y brechas. Todo sale de los archivos, sin IA, y cada dato abre su fuente.
-  - **Resumen de traspaso**: botón que le pide al agente (skill `traspaso`) que cruce todas las fuentes, para que alguien que recibe la cuenta pueda seguir sin preguntarle a nadie.
-- **Mapa** (`/mapa`): fuentes con su número de documentos, la tabla Fuente | Entidad | Dato clave y las brechas.
-- **Recursos** (`/recursos`) permite cargar documentos con título, categoría y descripción. El chat usa esa ficha para localizar archivos y abre los que aporten evidencia a la pregunta.
+- **Onboarding** (`/onboarding`): nombre, área (Finanzas o no), cartera, fuentes y reglas. Conectas cada fuente, se escanean, ves los permisos (chats autorizados, candado de Finanzas) y lo que falta. Termina con la pregunta del día 1: "Pregúntame por tu reunión de mañana" (lleva al Caso 3).
+- **Mi cartera** (`/`): "¿En qué está cada cliente?". Una fila por cliente con etapa, último avance (con chip de fuente), próximo paso y "¿Depende de Laura?". Debajo están los tres casos y lo que no encontré.
+- **Truffle** (`/preguntar`): el chat.
+  - Responde con bloques visuales.
+  - Cada chip de fuente muestra canal + fecha y abre el original con el fragmento citado resaltado.
+- **Clientes** (`/clientes`, `/clientes/<cliente>`): vista Customer 360 por cliente. Incluye avance, responsable actual y anteriores, si depende de Laura, historial con fuentes, acuerdos (con traspasos), estado de la cuenta, mensajes aprobados, y brechas, faltas y candados.
+- **Mapa** (`/mapa`): fuentes, grafo interactivo, tabla de documentos (los restringidos aparecen con candado) y brechas.
+- **Recursos** (`/recursos`): permite cargar documentos con título, categoría y descripción. Truffle usa esa ficha para localizar archivos y abre los que aportan evidencia a la pregunta; la categoría se filtra según el caso (Rescatar → Prospección, Retomar → Seguimiento, Preparar → Preparación). Las citas de Recursos enlazan al archivo original.
+
+## Componentes que se repiten
+
+- **Chip de fuente**: canal + fecha en cada dato. Al tocarlo se ve el fragmento original.
+- **Brecha**: un dato que solo está en un audio o un chat, mostrado como "encontré · falta · recomiendo". Si el dato no está en ninguna parte, es una falta, no una brecha.
+- **Candado**: "Al día" + "Detalle visible solo para Finanzas", y "Hay conversación que no puedo leer" para los chats no autorizados.
+- **Borrador**: Aprobar y enviar · Editar · Descartar. Nunca hay envío automático.
+- **Colores**: verde = Sofía decide, durazno = depende de Laura, rosa = estado alternativo.
 
 ## Principios
 
-- **Trazabilidad**: toda afirmación lleva su fuente, y la fuente se puede abrir.
-- **Permisos**: una fuente desconectada se bloquea en el código (hook `PreToolUse` en `app/src/lib/agent.ts`), no solo en el prompt. Las reglas de confidencialidad del onboarding viajan con cada pregunta.
-- **Honestidad**: hay una sección de Brechas y se avisa cuando una respuesta no cita fuentes.
-- Los datos comerciales de ejemplo están en Markdown dentro de `brain/`. Los archivos cargados y sus fichas se guardan en `app/.recursos/`.
+- **Trazabilidad**: todo dato lleva su fuente, y la fuente se abre con el fragmento resaltado.
+- **Permisos en el código**, no solo en el prompt (`app/src/lib/agent.ts`, `brain.ts`, `sources.ts`):
+  - Una fuente desconectada se bloquea.
+  - Los chats en `whatsapp/no-autorizados/` o con `autorizado: false` no se leen nunca.
+  - `reishi/detalle/` solo lo ve Finanzas.
+  - El hook `PreToolUse` niega `Read` y cualquier `Grep` que pase por esas carpetas.
+  - En este prototipo el área viene del perfil del navegador. En producción vendría de la sesión del usuario.
+- **Nunca envío automático**: "Aprobar y enviar" es simulado. No sale nada a WhatsApp ni a Gmail; el envío queda registrado con su fecha en `brain/memoria/estado.json`, junto con las reactivaciones, los traspasos y las fichas confirmadas. Todo el equipo lo ve, y Truffle también.
+- **Honestidad**: si falta un dato, lo dice. Si una respuesta no cita fuentes, se avisa.
+- **Sin dependencia de proveedor**: los datos de ejemplo son Markdown plano dentro de `brain/`. Los archivos cargados en Recursos y sus fichas se guardan en `app/.recursos/`.
 
 ## Estructura
 
 ```
 app/    Next.js 16 (App Router, Tailwind v4)
-  src/app/          páginas (/, /onboarding, /preguntar, /mapa) y API (chat, mapa, fuente, feedback)
-  src/components/   Shell, Ask (chat), SourceDrawer, MapTable, iconos
-  src/lib/          agent.ts (Agent SDK y control de permisos), brain.ts (escaneo y mapa),
-                    sources.ts, profile.ts (perfil en localStorage)
+  src/app/          páginas (/, /onboarding, /preguntar, /clientes, /mapa) y API
+                    (chat, mapa, fuente, clientes, grafo, estado, feedback)
+  src/components/   Shell, Ask (chat), Viz y CaseBlocks (bloques visuales), Src (chip de fuente),
+                    SourceDrawer, ClientView, KnowledgeGraph, MapTable, StageBar
+  src/lib/          agent.ts (Agent SDK y permisos), brain.ts (documentos, acuerdos, mapa),
+                    clients.ts (Customer 360), estado.ts (estado compartido), sources.ts,
+                    modules.ts (casos), viz.ts, graph.ts, profile.ts
 brain/  Los datos y el razonamiento
-  CLAUDE.md             reglas del asistente
-  catalogo.md           qué vendemos
-  crm/empresas/*.md     una ficha por empresa
-  reuniones/*.md        notas de reunión (Acuerdos / Pendientes)
-  correos/*.md          correos con clientes
-  propuestas/*.md       versiones, montos y estado
-  calendario.md         próximas reuniones
-  memoria/              correcciones del equipo
-  .claude/skills/       prospectar, estado-cliente, preparar-reunion,
-                        cierre-de-llamada (de ai-brain-starter, MIT)
+  CLAUDE.md                 reglas de Truffle
+  catalogo.md, calendario.md
+  whatsapp/                 chats y audios transcritos de Laura (no-autorizados/ no se lee)
+  gmail/, drive/, llamadas/, slack/
+  reishi/resumen.md         estado de cuenta (todos); reishi/detalle/ solo Finanzas
+  memoria/cartera/          una ficha por cliente
+  memoria/correcciones.md   correcciones del equipo
+  memoria/estado.json       lo que el equipo aprobó en Mycelium (se crea al primer envío)
+  .claude/skills/           preparar, retomar, rescatar, traspaso,
+                            cierre-de-llamada (de ai-brain-starter, MIT)
 ```
 
-La API usa el [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) con `cwd` en `brain/` y solo carga la configuración del proyecto. `Read`, `Glob` y `Grep` se limitan a `brain/` y respetan las fuentes conectadas. Las herramientas de Recursos buscan fichas y leen fragmentos de archivos por identificador.
+La API usa el [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) con `cwd` en `brain/`. Solo carga la configuración del proyecto, nunca la configuración personal de quien lo ejecuta. Las herramientas son de solo lectura (`Read`, `Glob`, `Grep`, `Skill`).
 
 **Los datos de `brain/` son ficticios** (`ejemplo: true`).
 
@@ -58,9 +94,16 @@ cp .env.example .env.local   # pon tu ANTHROPIC_API_KEY
 npm run dev                  # http://localhost:3000
 ```
 
-Requiere Node 20.9 o posterior. Para compilar sin tocar la carpeta `.next` del servidor de desarrollo, usa `NEXT_DIST_DIR=.next-check npm run build`. `CLAUDE_MODEL` es opcional y usa `claude-opus-5-5` por defecto. `BRAIN_DIR` también es opcional y usa `../brain` por defecto.
+Requiere Node 20.9 o posterior.
 
-El chat puede consultar TXT y Markdown directamente. Para habilitar la lectura de PDF, Word y PowerPoint, usa Java 11 o posterior y ejecuta `npm run setup:resources` desde `app/`. El comando instala el lector local de Apache Tika. Los documentos deben contener texto extraíble. Editar archivos `.doc` desde Recursos requiere Word de escritorio en Windows.
+El chat puede consultar Recursos en TXT y Markdown directamente. Para habilitar la lectura de PDF, Word y PowerPoint, usa Java 11 o posterior y ejecuta `npm run setup:resources` desde `app/` (instala el lector local de Apache Tika). Los documentos deben contener texto extraíble. Editar archivos `.doc` desde Recursos requiere Word de escritorio en Windows.
+
+- Para compilar sin tocar la carpeta `.next` del servidor de desarrollo: `NEXT_DIST_DIR=.next-check npm run build`.
+- Variables opcionales:
+  - `CLAUDE_MODEL`: por defecto `claude-opus-5-5`.
+  - `BRAIN_DIR`: por defecto `../brain`.
+  - `MYCELIUM_TODAY`: fija la fecha de hoy, por ejemplo `2026-11-28`, para que la historia de ejemplo cuadre en una demo.
+- Para reiniciar la demo, borra `brain/memoria/estado.json`.
 
 ### Recursos en Vercel y Supabase
 
@@ -75,7 +118,7 @@ En desarrollo, si ejecutas la app sin las variables de Supabase, los archivos se
 
 ## Añadir datos
 
-- Empresa nueva: copia una ficha de `brain/crm/empresas/` y ajusta el frontmatter.
-- Correo, propuesta o evento: sigue el formato de los archivos de `brain/correos/`, `brain/propuestas/` y `brain/calendario.md`.
-- Reunión nueva: `brain/reuniones/AAAA-MM-DD-empresa.md` con las secciones Acuerdos y Pendientes (`- [ ]` abierto, `- [x]` hecho).
+- Cliente nuevo: copia una ficha de `brain/memoria/cartera/` y ajusta el frontmatter (`etapa`, `contacto_principal`, `responsable`…).
+- Chat, audio, correo, llamada o mensaje: un archivo `AAAA-MM-DD-cliente.md` en su carpeta, con `cliente`, `fecha`, `persona` y `canal` en el frontmatter. Los acuerdos van en una sección `## Acuerdos` con `- [ ] Quién: qué antes del AAAA-MM-DD`.
+- Chat no autorizado: va en `brain/whatsapp/no-autorizados/` o lleva `autorizado: false`.
 - Capacidad nueva: crea `brain/.claude/skills/<nombre>/SKILL.md`. Se carga sola.

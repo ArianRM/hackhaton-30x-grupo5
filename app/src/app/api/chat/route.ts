@@ -20,6 +20,9 @@ export async function POST(req: Request) {
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   const resourcesAllowed = resourceStorageMode() !== "disabled";
   const sessionId = resumeResourceChatSession(typeof body.sessionId === "string" ? body.sessionId : undefined);
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.CLAUDE_CODE_OAUTH_TOKEN) {
+    return Response.json({ error: "Falta ANTHROPIC_API_KEY en las variables de entorno del servidor (en Vercel: Settings → Environment Variables) y volver a desplegar." }, { status: 500 });
+  }
   if (!prompt) return Response.json({ error: "Falta el mensaje" }, { status: 400 });
   if (prompt.length > 20000) return Response.json({ error: "Mensaje demasiado largo" }, { status: 413 });
 

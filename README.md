@@ -112,6 +112,14 @@ El chat puede consultar Recursos en TXT y Markdown directamente. Para habilitar 
   - `MYCELIUM_TODAY`: fija la fecha de hoy, por ejemplo `2026-11-28`, para que la historia de ejemplo cuadre en una demo.
 - Para reiniciar la demo, borra `brain/memoria/estado.json`.
 
+### Truffle y el Cerebro en Vercel
+
+1. En el proyecto de Vercel, **Settings → Environment Variables**, agrega `ANTHROPIC_API_KEY` en Production y Preview. Opcional: `MYCELIUM_TODAY=2026-11-28` para que la historia de ejemplo cuadre.
+2. En **Settings → Build and Deployment**, usa `app` como Root Directory y deja activada la opción **Include files outside the root directory**: el chat lee `brain/`, que está fuera de `app/`.
+3. Vuelve a desplegar. Las variables nuevas solo se aplican en un despliegue nuevo.
+
+`next.config.ts` incluye `brain/` y el binario del Agent SDK en la función del chat. Si falta la clave, el chat lo dice en lugar de fallar sin explicación. En Vercel, lo que el equipo aprueba ("Aprobar y enviar", correcciones) se guarda en `/tmp`: funciona durante la demo, pero se pierde al volver a desplegar o al cambiar de instancia. Para uso real, eso iría a una base de datos.
+
 ### Recursos en Vercel y Supabase
 
 1. En Supabase Storage, crea el bucket privado `recursos` con un límite de 25 MB por archivo.

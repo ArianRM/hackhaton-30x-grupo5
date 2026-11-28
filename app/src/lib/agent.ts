@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { query, type CanUseTool, type HookCallback } from "@anthropic-ai/claude-agent-sdk";
+import { ON_VERCEL, WRITABLE_BRAIN_DIR } from "./paths";
 import { BRAIN_DIR, denial, todayIso, insideBrain, parseFrontmatter, relToBrain, walk, type Access } from "./brain";
 import { coversRestricted, restriction, SOURCES, sourceForPath, UNAUTHORIZED_DIR, FINANCE_DIR } from "./sources";
 import type { Profile } from "./profile";
@@ -153,6 +154,23 @@ const CEREBRO_PROMPT = (today: string) => [
   "Las reglas de permisos y de CLAUDE.md siguen vigentes. Si la organización no tiene esa información, dilo y sugiere quién podría saberlo según organizacion/equipo.md. Nunca inventes.",
 ].join("\n");
 
+/**
+ * On Vercel the team's changes are written to /tmp, outside brain/, so the agent cannot Read them.
+ * Hand them over in the prompt instead (they take precedence over the files, like locally).
+ */
+async function vercelMemory(): Promise<string> {
+  if (!ON_VERCEL) return "";
+  const read = (f: string) => fs.readFile(path.join(WRITABLE_BRAIN_DIR, "memoria", f), "utf8").catch(() => "");
+  const [estado, correcciones] = await Promise.all([read("estado.json"), read("correcciones.md")]);
+  const parts = [];
+  if (estado) parts.push(`Contenido actual de memoria/estado.json (prevalece sobre el archivo de brain/):\n${estado.slice(0, 12000)}`);
+  if (correcciones) parts.push(`Contenido actual de memoria/correcciones.md (prevalece sobre el archivo de brain/):\n${correcciones.slice(-6000)}`);
+  return parts.join("\n\n");
+}
+
+/** Claude Code writes its session files under the home folder: on Vercel only /tmp is writable. */
+const AGENT_ENV = ON_VERCEL ? { ...process.env, HOME: "/tmp", CLAUDE_CONFIG_DIR: "/tmp/.claude" } : undefined;
+
 export async function* runAgent(
   prompt: string,
   opts: { sessionId?: string; signal?: AbortSignal; access: Access; profile?: Profile; resourceCategory?: ResourceCategory; resourcesAllowed?: boolean; modo?: "truffle" | "cerebro" },
@@ -162,7 +180,7 @@ export async function* runAgent(
   opts.signal?.addEventListener("abort", () => abortController.abort());
 
   const today = todayIso();
-  const context = await profileContext(opts.profile, opts.access);
+  const context = [await profileContext(opts.profile, opts.access), await vercelMemory()].filter(Boolean).join("\n");
   const resourcesAllowed = opts.resourcesAllowed !== false;
   const started = Date.now();
 
@@ -170,6 +188,7 @@ export async function* runAgent(
     prompt,
     options: {
       cwd: BRAIN_DIR,
+      env: AGENT_ENV,
       model: process.env.CLAUDE_MODEL ?? "claude-opus-5-5",
       // Only the project: loads brain/CLAUDE.md and brain/.claude/skills,
       // never the developer's ~/.claude settings, hooks or personal skills.
@@ -200,28 +219,41 @@ export async function* runAgent(
     },
   });
 
+  // A serverless instance may not have the previous session on disk (Vercel): if resuming fails before
+  // anything was answered, start a fresh conversation instead of showing an error.
+  let answered = false;
+  const retryFresh = () => !answered && !!opts.sessionId && !opts.signal?.aborted;
   try {
     for await (const msg of stream) {
       if (msg.type === "stream_event") {
         const ev = msg.event;
         if (msg.parent_tool_use_id === null && ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
+          answered = true;
           yield { type: "text", text: ev.delta.text };
         }
       } else if (msg.type === "assistant") {
         for (const block of msg.message.content) {
           if (block.type === "tool_use") {
+            answered = true;
             yield { type: "tool", label: toolLabel(block.name, block.input as Record<string, unknown>) };
           }
         }
       } else if (msg.type === "result") {
         if (msg.subtype === "success") {
           yield { type: "done", sessionId: msg.session_id, costUsd: msg.total_cost_usd, durationMs: Date.now() - started };
+        } else if (retryFresh()) {
+          yield* runAgent(prompt, { ...opts, sessionId: undefined });
+          return;
         } else {
           yield { type: "error", message: msg.errors?.join("; ") || msg.subtype };
         }
       }
     }
   } catch (err) {
+    if (retryFresh()) {
+      yield* runAgent(prompt, { ...opts, sessionId: undefined });
+      return;
+    }
     yield { type: "error", message: err instanceof Error ? err.message : String(err) };
   }
 }

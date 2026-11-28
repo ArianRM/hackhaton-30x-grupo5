@@ -3,7 +3,7 @@
 // the handoff is visible to everyone (and readable by the agent).
 import fs from "node:fs/promises";
 import path from "node:path";
-import { BRAIN_DIR } from "./paths";
+import { BRAIN_DIR, WRITABLE_BRAIN_DIR } from "./paths";
 
 export type Efecto = "reactivar" | "reasignar" | "ninguno";
 
@@ -37,12 +37,15 @@ export type Estado = {
   fichas: Ficha[];
 };
 
-const FILE = path.join(BRAIN_DIR, "memoria", "estado.json");
+// Written where the server can write (brain/ locally, /tmp on Vercel); read from there first, then from brain/.
+const FILE = path.join(WRITABLE_BRAIN_DIR, "memoria", "estado.json");
+const SEED = path.join(BRAIN_DIR, "memoria", "estado.json");
 const EMPTY: Estado = { enviados: [], reactivados: {}, reasignados: [], fichas: [] };
 
 export async function readEstado(): Promise<Estado> {
   try {
-    const v = JSON.parse(await fs.readFile(FILE, "utf8")) as Partial<Estado>;
+    const raw = await fs.readFile(FILE, "utf8").catch(() => fs.readFile(SEED, "utf8"));
+    const v = JSON.parse(raw) as Partial<Estado>;
     return {
       enviados: Array.isArray(v.enviados) ? v.enviados : [],
       reactivados: v.reactivados && typeof v.reactivados === "object" ? v.reactivados : {},

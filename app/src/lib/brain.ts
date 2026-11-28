@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { BRAIN_DIR, todayIso } from "./paths";
+import { BRAIN_DIR, todayIso, WRITABLE_BRAIN_DIR } from "./paths";
 import { chipLabel, restriction, SOURCES, sourceForPath, DENY_CHAT, type SourceDef, type SourceId } from "./sources";
 import { reassignmentFor, readEstado, type Estado } from "./estado";
 
@@ -266,5 +266,11 @@ export async function readSource(rel: string, access: Access): Promise<{ path: s
 
 export async function appendCorrection(text: string, context: string) {
   const line = `\n- ${todayIso()} — ${text.replace(/\s+/g, " ").trim()}${context ? ` _(sobre: ${context.replace(/\s+/g, " ").slice(0, 160)})_` : ""}\n`;
-  await fs.appendFile(path.join(BRAIN_DIR, "memoria", "correcciones.md"), line, "utf8");
+  const file = path.join(WRITABLE_BRAIN_DIR, "memoria", "correcciones.md");
+  if (WRITABLE_BRAIN_DIR !== BRAIN_DIR) {
+    // Vercel: start the writable copy from the corrections already in the repo.
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.copyFile(path.join(BRAIN_DIR, "memoria", "correcciones.md"), file, fs.constants.COPYFILE_EXCL).catch(() => {});
+  }
+  await fs.appendFile(file, line, "utf8");
 }

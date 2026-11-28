@@ -118,6 +118,8 @@ El chat puede consultar Recursos en TXT y Markdown directamente. Para habilitar 
 2. En **Settings → Build and Deployment**, usa `app` como Root Directory y deja activada la opción **Include files outside the root directory**: el chat lee `brain/`, que está fuera de `app/`.
 3. Vuelve a desplegar. Las variables nuevas solo se aplican en un despliegue nuevo.
 
+**Con Amazon Bedrock** en lugar de una clave de Anthropic: activa el modelo de Claude en Bedrock → Model access, y configura `CLAUDE_CODE_USE_BEDROCK=1`, `AWS_REGION`, credenciales de AWS (`AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`, o `AWS_BEARER_TOKEN_BEDROCK`) y `CLAUDE_MODEL` con el ID del modelo tal como aparece en Bedrock. No hace falta `ANTHROPIC_API_KEY`.
+
 `next.config.ts` incluye `brain/` y el binario del Agent SDK en la función del chat. Si falta la clave, el chat lo dice en lugar de fallar sin explicación. En Vercel, lo que el equipo aprueba ("Aprobar y enviar", correcciones) se guarda en `/tmp`: funciona durante la demo, pero se pierde al volver a desplegar o al cambiar de instancia. Para uso real, eso iría a una base de datos.
 
 ### Recursos en Vercel y Supabase

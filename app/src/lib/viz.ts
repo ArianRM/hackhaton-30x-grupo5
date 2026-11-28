@@ -1,6 +1,8 @@
 // Visual blocks the agent can emit inside its Markdown as a fenced ```mycelium block holding JSON.
 // The chat renders them as components; copy/export/email turn them back into plain Markdown.
 
+import { isResourceDownload } from "./resource-formats";
+
 export type Estado = "ok" | "warn" | "danger" | "neutral";
 export type EstadoPaso = "hecho" | "abierto" | "vencido" | "cambiado" | "futuro";
 
@@ -50,18 +52,21 @@ export function parseViz(raw: string): VizBlock | null {
   }
 }
 
-/** Every source path cited in an answer, in text (`ruta.md`) or inside visual blocks ("fuente": "ruta.md"). */
+/** Source paths and resource links cited in text or visual blocks. */
 export function citedPaths(md: string): string[] {
   const inText = [...md.matchAll(/`([^`\n]+\.md)`/g)].map((m) => m[1]);
-  const inBlocks = [...md.matchAll(/"fuente"\s*:\s*"([^"]+\.md)"/g)].map((m) => m[1]);
-  return [...new Set([...inText, ...inBlocks])];
+  const inLinks = [...md.matchAll(/\]\((\/api\/recursos\/[^)\s]+)\)/g)].map((m) => m[1]).filter(isResourceDownload);
+  const inBlocks = [...md.matchAll(/"fuente"\s*:\s*"([^"\n]+)"/g)]
+    .map((m) => m[1]).filter((source) => source.endsWith(".md") || isResourceDownload(source));
+  return [...new Set([...inText, ...inLinks, ...inBlocks])];
 }
 
 const ESTADO_TXT: Record<string, string> = {
   hecho: "Hecho", abierto: "Abierto", vencido: "Vencido", cambiado: "Cambiado", futuro: "Próximo",
   ok: "OK", warn: "Atención", danger: "Crítico", neutral: "",
 };
-const src = (f?: string) => (f ? ` (\`${f}\`)` : "");
+const sourceMarkdown = (f: string) => isResourceDownload(f) ? `[Recurso](${f})` : `\`${f}\``;
+const src = (f?: string) => (f ? ` (${sourceMarkdown(f)})` : "");
 
 function blockToMarkdown(b: VizBlock): string {
   const h = (t?: string) => (t ? `### ${t}\n` : "");
@@ -74,7 +79,7 @@ function blockToMarkdown(b: VizBlock): string {
       return h(b.titulo) + b.items.map((i) => `- ${i.fecha}${i.tipo ? ` · ${i.tipo}` : ""} — ${i.texto}${src(i.fuente)}`).join("\n");
     case "pendientes":
       return h(b.titulo) + "| Quién | Qué | Fecha | Estado | Fuente |\n|---|---|---|---|---|\n" +
-        b.items.map((i) => `| ${i.quien} | ${i.que} | ${i.fecha ?? "no consta"} | ${ESTADO_TXT[i.estado] ?? i.estado} | ${i.fuente ? `\`${i.fuente}\`` : ""} |`).join("\n");
+        b.items.map((i) => `| ${i.quien} | ${i.que} | ${i.fecha ?? "no consta"} | ${ESTADO_TXT[i.estado] ?? i.estado} | ${i.fuente ? sourceMarkdown(i.fuente) : ""} |`).join("\n");
     case "personas":
       return h(b.titulo) + b.items.map((p) => `- **${p.nombre}** — ${p.rol}${p.postura ? ` (${p.postura})` : ""}${p.leImporta ? `. Le importa: ${p.leImporta}` : ""}${src(p.fuente)}`).join("\n");
     case "barras":

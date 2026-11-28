@@ -19,6 +19,8 @@
 
 # production
 /build
+/.recursos/
+/.resource-parser/
 
 # misc
 .DS_Store

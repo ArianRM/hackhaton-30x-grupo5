@@ -4,6 +4,8 @@ import { query, type CanUseTool, type HookCallback } from "@anthropic-ai/claude-
 import { BRAIN_DIR, denial, todayIso, insideBrain, parseFrontmatter, relToBrain, walk, type Access } from "./brain";
 import { coversRestricted, restriction, SOURCES, sourceForPath, UNAUTHORIZED_DIR, FINANCE_DIR } from "./sources";
 import type { Profile } from "./profile";
+import type { ResourceCategory } from "./resource-formats";
+import { createResourceServer, RESOURCE_READ_TOOL, RESOURCE_SEARCH_TOOL, RESOURCE_TOOLS } from "./resource-tools";
 
 const READ_ONLY_TOOLS = ["Read", "Glob", "Grep", "Skill"];
 
@@ -64,7 +66,7 @@ function makeReadGuard(access: Access): HookCallback {
 // Fallback for anything that still asks for permission.
 function makeCanUseTool(access: Access): CanUseTool {
   return async (toolName, input) => {
-    if (toolName === "Skill") return { behavior: "allow", updatedInput: input };
+    if (toolName === "Skill" || (resourcesAllowed && RESOURCE_TOOLS.includes(toolName))) return { behavior: "allow", updatedInput: input };
     if (toolName === "Read" || toolName === "Glob" || toolName === "Grep") {
       const reason = await readDenial(toolName, input, access);
       return reason ? { behavior: "deny", message: reason } : { behavior: "allow", updatedInput: input };
@@ -82,6 +84,10 @@ export type ChatEvent =
 function toolLabel(name: string, input: Record<string, unknown>): string {
   const rel = (p: unknown) => (typeof p === "string" && p ? relToBrain(p) : ".");
   switch (name) {
+    case RESOURCE_SEARCH_TOOL:
+      return "Buscando documentos en Recursos";
+    case RESOURCE_READ_TOOL:
+      return "Leyendo un documento de Recursos";
     case "Skill":
       return `Usando la skill ${String(input.skill ?? input.command ?? "")}`.trim();
     case "Read": {
@@ -130,11 +136,13 @@ export async function* runAgent(
   opts: { sessionId?: string; signal?: AbortSignal; access: Access; profile?: Profile },
 ): AsyncGenerator<ChatEvent> {
   const abortController = new AbortController();
+  if (opts.signal?.aborted) abortController.abort();
   opts.signal?.addEventListener("abort", () => abortController.abort());
 
   const today = todayIso();
   const context = await profileContext(opts.profile, opts.access);
   const started = Date.now();
+  const resourcesAllowed = opts.resourcesAllowed !== false;
 
   const stream = query({
     prompt,
@@ -146,6 +154,7 @@ export async function* runAgent(
       settingSources: ["project"],
       skills: "all",
       tools: READ_ONLY_TOOLS,
+      mcpServers: resourcesAllowed ? { recursos: createResourceServer(abortController.signal, opts.resourceCategory) } : undefined,
       permissionMode: "default",
       canUseTool: makeCanUseTool(opts.access),
       hooks: {

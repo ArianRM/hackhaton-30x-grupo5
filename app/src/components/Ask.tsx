@@ -86,7 +86,7 @@ export default function Ask() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: text, sessionId: sessionId.current, connected, profile }),
+        body: JSON.stringify({ prompt: text, sessionId: sessionId.current, connected, profile, caso: c }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
@@ -267,7 +267,7 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
   const done = !m.pending && !m.error && m.text;
-  const cited = citedPaths(m.text).filter((p) => PATH_RE.test(p));
+  const hasCitation = citedPaths(m.text).some((path) => PATH_RE.test(path) || isResourceDownload(path));
   const plain = () => vizToMarkdown(m.text);
 
   function exportMd() {
@@ -302,6 +302,9 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
+              a({ href, children, title }) {
+                return <a href={href} title={title} download={href && isResourceDownload(href) ? true : undefined}>{children}</a>;
+              },
               // Visual blocks are rendered as components, not inside a <pre>.
               pre({ children }) {
                 const child = Children.toArray(children)[0];
@@ -330,7 +333,7 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
 
       {done && (
         <div className="mt-5 space-y-3">
-          {cited.length === 0 && (
+          {!hasCitation && (
             <p className="flex items-center gap-2 text-xs text-warn">
               <span className="chip chip-warn">Sin fuentes</span> Esta respuesta no citó documentos; tómala con cautela.
             </p>

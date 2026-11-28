@@ -16,6 +16,7 @@ type Props = {
   position: number;
   total: number;
   uploading: boolean;
+  progress: number | null;
   error: string;
   onSubmit: (details: ResourceDetails) => void;
   onSkip: () => void;
@@ -23,7 +24,7 @@ type Props = {
 
 const fieldClass = "field mt-1.5 block w-full px-3 py-2.5 text-sm";
 
-export default function ResourceUploadForm({ file, position, total, uploading, error, onSubmit, onSkip }: Props) {
+export default function ResourceUploadForm({ file, position, total, uploading, progress, error, onSubmit, onSkip }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [validation, setValidation] = useState("");
 
@@ -82,9 +83,12 @@ export default function ResourceUploadForm({ file, position, total, uploading, e
       </fieldset>
 
       {(validation || error) && <p role="alert" className="mt-4 rounded-control border border-danger/30 bg-danger/10 px-3 py-2 text-sm">{validation || error}</p>}
+      {uploading && progress !== null && (
+        <progress aria-label="Progreso de la carga" className="mt-4 block h-2 w-full accent-cta" max={100} value={progress} />
+      )}
       <div className="mt-5 flex flex-wrap gap-2">
         <button type="submit" className="btn-cta" disabled={uploading}>
-          {uploading ? "Subiendo…" : "Guardar y subir"}
+          {uploading ? progress === 100 ? "Confirmando…" : "Subiendo…" : "Guardar y subir"}
         </button>
         <button type="button" className="btn-ghost disabled:opacity-40" onClick={onSkip} disabled={uploading}>
           {total > 1 ? "Omitir archivo" : "Cancelar"}

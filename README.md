@@ -62,6 +62,17 @@ Requiere Node 20.9 o posterior. Para compilar sin tocar la carpeta `.next` del s
 
 El chat puede consultar TXT y Markdown directamente. Para habilitar la lectura de PDF, Word y PowerPoint, usa Java 11 o posterior y ejecuta `npm run setup:resources` desde `app/`. El comando instala el lector local de Apache Tika. Los documentos deben contener texto extraíble. Editar archivos `.doc` desde Recursos requiere Word de escritorio en Windows.
 
+### Recursos en Vercel y Supabase
+
+1. En Supabase Storage, crea el bucket privado `recursos` con un límite de 25 MB por archivo.
+2. Ejecuta `supabase/migrations/202611280001_recursos.sql` en el editor SQL de Supabase. Crea la tabla de fichas y concede acceso al servidor.
+3. Configura `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` y `RECURSOS_ACCESS_PASSWORD` en las variables de entorno de Vercel y vuelve a desplegar. La última variable es una clave larga y aleatoria para compartir con el equipo.
+4. Abre Recursos en el despliegue, ingresa la clave del equipo y sube un archivo. Esa sesión también habilita la consulta de Recursos desde el chat.
+
+Los archivos y las fichas se guardan en Supabase. La página sube los archivos directamente a Storage, y usa cargas reanudables para los de más de 6 MB. Las descargas usan enlaces privados de corta duración. El editor web en Vercel guarda cambios de hasta 4 MB de texto.
+
+En desarrollo, si ejecutas la app sin las variables de Supabase, los archivos se guardan en `app/.recursos/`. Los documentos subidos localmente se pueden volver a cargar desde el despliegue para guardarlos en Supabase.
+
 ## Añadir datos
 
 - Empresa nueva: copia una ficha de `brain/crm/empresas/` y ajusta el frontmatter.

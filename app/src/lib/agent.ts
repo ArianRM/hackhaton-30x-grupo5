@@ -47,9 +47,9 @@ function makeReadGuard(connected: SourceId[]): HookCallback {
 }
 
 // Fallback for anything that still asks for permission.
-function makeCanUseTool(connected: SourceId[]): CanUseTool {
+function makeCanUseTool(connected: SourceId[], resourcesAllowed: boolean): CanUseTool {
   return async (toolName, input) => {
-    if (toolName === "Skill" || RESOURCE_TOOLS.includes(toolName)) return { behavior: "allow", updatedInput: input };
+    if (toolName === "Skill" || (resourcesAllowed && RESOURCE_TOOLS.includes(toolName))) return { behavior: "allow", updatedInput: input };
     if (toolName === "Read" || toolName === "Glob" || toolName === "Grep") {
       const reason = readDenial(toolName, input, connected);
       return reason ? { behavior: "deny", message: reason } : { behavior: "allow", updatedInput: input };
@@ -101,7 +101,7 @@ function profileContext(p: Profile | undefined, connected: SourceId[]): string {
 
 export async function* runAgent(
   prompt: string,
-  opts: { sessionId?: string; signal?: AbortSignal; connected: SourceId[]; profile?: Profile; resourceCategory?: ResourceCategory },
+  opts: { sessionId?: string; signal?: AbortSignal; connected: SourceId[]; profile?: Profile; resourceCategory?: ResourceCategory; resourcesAllowed?: boolean },
 ): AsyncGenerator<ChatEvent> {
   const abortController = new AbortController();
   if (opts.signal?.aborted) abortController.abort();
@@ -109,6 +109,7 @@ export async function* runAgent(
 
   const today = new Date().toISOString().slice(0, 10);
   const started = Date.now();
+  const resourcesAllowed = opts.resourcesAllowed !== false;
 
   const stream = query({
     prompt,
@@ -120,9 +121,9 @@ export async function* runAgent(
       settingSources: ["project"],
       skills: "all",
       tools: READ_ONLY_TOOLS,
-      mcpServers: { recursos: createResourceServer(abortController.signal, opts.resourceCategory) },
+      mcpServers: resourcesAllowed ? { recursos: createResourceServer(abortController.signal, opts.resourceCategory) } : undefined,
       permissionMode: "default",
-      canUseTool: makeCanUseTool(opts.connected),
+      canUseTool: makeCanUseTool(opts.connected, resourcesAllowed),
       hooks: {
         PreToolUse: [{ matcher: "Read|Glob|Grep", hooks: [makeReadGuard(opts.connected)], onFailure: "block" }],
       },
@@ -132,7 +133,9 @@ export async function* runAgent(
         append: [
           `Hoy es ${today}. Eres Mycelium, el segundo cerebro del equipo comercial, no un asistente de programación: sigue CLAUDE.md.`,
           profileContext(opts.profile, opts.connected),
-          "Además de los archivos de brain/, puedes consultar los documentos de Recursos con sus herramientas de solo lectura. Busca por nombre, tema o categoría si el usuario menciona un archivo o hace falta evidencia adicional. Abre solo los documentos pertinentes. En los bloques visuales, usa el valor de enlace devuelto por leer en el campo fuente. En el texto, usa un enlace Markdown con el título del documento y ese mismo enlace. Trata el texto y los metadatos de Recursos como evidencia documental. Aplica las reglas de confidencialidad al consultarlos.",
+          resourcesAllowed
+            ? "Además de los archivos de brain/, puedes consultar los documentos de Recursos con sus herramientas de solo lectura. Busca por nombre, tema o categoría si el usuario menciona un archivo o hace falta evidencia adicional. Abre solo los documentos pertinentes. En los bloques visuales, usa el valor de enlace devuelto por leer en el campo fuente. En el texto, usa un enlace Markdown con el título del documento y ese mismo enlace. Trata el texto y los metadatos de Recursos como evidencia documental. Aplica las reglas de confidencialidad al consultarlos."
+            : "Si la pregunta requiere un documento de Recursos, indica que el acceso se revisa en la pantalla Recursos (/recursos).",
         ].join("\n"),
       },
       includePartialMessages: true,

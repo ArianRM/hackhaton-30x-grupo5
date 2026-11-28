@@ -31,6 +31,7 @@
 .ob-question-node h2{font-size:clamp(28px,3.4vw,40px);text-wrap:balance}
 .ob-frame[data-space=true] .ob-in,.ob-frame[data-space=true] .ob-in-2,.ob-frame[data-space=true] .ob-in-3{animation:none;opacity:1;transform:none}
 .ob-frame[data-branch=actual]{--ob-flight-x:-32px;--ob-flight-y:6deg}
+.ob-frame[data-space=true][data-welcome=true]>.ob-frame-main{padding:0!important}
 @keyframes ob-space-arrive{from{opacity:0;transform:translate3d(var(--ob-flight-x,32px),15px,-160px) rotateY(var(--ob-flight-y,-6deg))}to{opacity:1;transform:translate3d(0,0,0) rotateY(0)}}
 @media(max-width:600px){.ob-space-layer{top:84px}.ob-frame[data-space=true]>.ob-frame-main{padding:24px 24px 50px!important}.ob-space-content{min-height:calc(100dvh - 158px)}.ob-space-content::before{inset:-20px}.ob-route-choice>button{position:static;margin-bottom:24px}.ob-route-choice h1{font-size:30px}.ob-route-branches{gap:20px;margin-top:56px}.ob-route-node{padding:0 3px 16px}.ob-route-orb{width:58px;height:58px;margin-bottom:24px}.ob-route-node>.serif{font-size:19px}.ob-route-node>span:nth-last-child(2){font-size:11px;line-height:1.7}.ob-route-node>span:last-child{font-size:10px;gap:5px}.ob-route-node>span:last-child svg{display:none}.ob-branch-lines{top:-45px;height:110px}.ob-node-position{margin-bottom:12px;font-size:9px}}
 @media(prefers-reduced-motion:reduce){.ob-space-content{animation:none}.ob-space-layer,.ob-route-node{transition:none}.ob-route-node,.ob-route-node:hover{transform:none!important}}

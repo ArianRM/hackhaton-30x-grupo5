@@ -3,7 +3,7 @@ import { parseConnected } from "@/lib/connected";
 import type { Profile } from "@/lib/profile";
 import { RESOURCE_CATEGORY_BY_CASE } from "@/lib/resource-formats";
 import { parseCaso } from "@/lib/modules";
-import { canAccessResources, resumeResourceChatSession, signResourceChatSession } from "@/lib/resource-access";
+import { resourceStorageMode, resumeResourceChatSession, signResourceChatSession } from "@/lib/resource-access";
 
 export const maxDuration = 300;
 
@@ -18,8 +18,8 @@ export async function POST(req: Request) {
     return Response.json({ error: "JSON inválido" }, { status: 400 });
   }
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-  const resourcesAllowed = canAccessResources(req);
-  const sessionId = resumeResourceChatSession(typeof body.sessionId === "string" ? body.sessionId : undefined, resourcesAllowed);
+  const resourcesAllowed = resourceStorageMode() !== "disabled";
+  const sessionId = resumeResourceChatSession(typeof body.sessionId === "string" ? body.sessionId : undefined);
   if (!prompt) return Response.json({ error: "Falta el mensaje" }, { status: 400 });
   if (prompt.length > 20000) return Response.json({ error: "Mensaje demasiado largo" }, { status: 413 });
 
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
     async start(controller) {
       for await (const event of runAgent(prompt, { sessionId, signal: req.signal, access, profile, resourceCategory, resourcesAllowed, modo })) {
         const reply = event.type === "done"
-          ? { ...event, sessionId: signResourceChatSession(event.sessionId, resourcesAllowed) }
+          ? { ...event, sessionId: signResourceChatSession(event.sessionId) }
           : event;
         controller.enqueue(encoder.encode(JSON.stringify(reply) + "\n"));
       }

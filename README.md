@@ -116,8 +116,8 @@ El chat puede consultar Recursos en TXT y Markdown directamente. Para habilitar 
 
 1. En Supabase Storage, crea el bucket privado `recursos` con un límite de 25 MB por archivo.
 2. Ejecuta `supabase/migrations/202611280001_recursos.sql` en el editor SQL de Supabase. Crea la tabla de fichas y concede acceso al servidor.
-3. Configura `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` y `RECURSOS_ACCESS_PASSWORD` en las variables de entorno de Vercel y vuelve a desplegar. La última variable es una clave larga y aleatoria para compartir con el equipo.
-4. Abre Recursos en el despliegue, ingresa la clave del equipo y sube un archivo. Esa sesión también habilita la consulta de Recursos desde el chat.
+3. Configura `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY` en las variables de entorno de Vercel y vuelve a desplegar.
+4. Abre Recursos en el despliegue y sube un archivo. Cualquier persona con acceso a la app puede usar Recursos y consultar los archivos desde el chat.
 
 Los archivos y las fichas se guardan en Supabase. La página sube los archivos directamente a Storage, y usa cargas reanudables para los de más de 6 MB. Las descargas usan enlaces privados de corta duración. El editor web en Vercel guarda cambios de hasta 4 MB de texto.
 

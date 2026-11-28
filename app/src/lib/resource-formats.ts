@@ -4,6 +4,7 @@ export const RESOURCE_ACCEPT = EXTENSIONS.map((extension) => `.${extension}`).jo
 export const MAX_RESOURCE_MB = 25;
 export const MAX_RESOURCE_BYTES = MAX_RESOURCE_MB * 1_000_000;
 export const MAX_CLOUD_EDIT_BYTES = 4_000_000;
+export const RESOURCE_VERSION_HEADER = "X-Resource-Version";
 export const CLOUD_EDIT_LIMIT_MESSAGE = "En Vercel, el editor puede guardar hasta 4 MB de texto. Puedes subir los archivos más grandes desde Recursos.";
 export const RESOURCE_TITLE_LIMIT = 120;
 export const RESOURCE_DESCRIPTION_LIMIT = 500;

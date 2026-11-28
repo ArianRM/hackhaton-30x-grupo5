@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { IconDownload, IconEdit, IconFile, IconUpload } from "@/components/icons";
 import ResourceTextEditor from "@/components/ResourceTextEditor";
 import ResourceUploadForm from "@/components/ResourceUploadForm";
-import ResourceAccessForm from "@/components/ResourceAccessForm";
 import { uploadResourceFile } from "@/lib/resource-upload";
 import {
   MAX_RESOURCE_BYTES,
@@ -29,7 +28,7 @@ export default function Recursos() {
   const inputRef = useRef<HTMLInputElement>(null);
   const uploadIds = useRef(new WeakMap<File, string>());
   const [resources, setResources] = useState<Resource[]>([]);
-  const [listStatus, setListStatus] = useState<"loading" | "ready" | "locked" | "error">("loading");
+  const [listStatus, setListStatus] = useState<"loading" | "ready" | "error">("loading");
   const [listError, setListError] = useState("");
   const [cloud, setCloud] = useState(false);
   const [listAttempt, setListAttempt] = useState(0);
@@ -48,11 +47,6 @@ export default function Recursos() {
     const controller = new AbortController();
     fetch("/api/recursos", { signal: controller.signal })
       .then(async (response) => {
-        if (response.status === 401) {
-          setResources([]);
-          setListStatus("locked");
-          return;
-        }
         if (!response.ok) {
           const data = await response.json().catch(() => null);
           throw new Error(data?.error ?? "No se pudo cargar la lista de archivos.");
@@ -73,20 +67,6 @@ export default function Recursos() {
   function reloadList() {
     setListStatus("loading");
     setListAttempt((attempt) => attempt + 1);
-  }
-
-  async function signOut() {
-    try {
-      const response = await fetch("/api/recursos/acceso", { method: "DELETE" });
-      if (!response.ok) throw new Error();
-      setResources([]);
-      setMessage("");
-      setEditMessage("");
-      setErrors([]);
-      setListStatus("locked");
-    } catch {
-      setEditMessage("No se pudo cerrar el acceso. Inténtalo de nuevo.");
-    }
   }
 
   function selectFiles(files: FileList | null) {
@@ -150,26 +130,10 @@ export default function Recursos() {
     closeEditor(updated.id);
   }
 
-  if (listStatus === "locked") {
-    return (
-      <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
-        <h1 className="serif text-[40px] leading-tight sm:text-5xl">Recursos</h1>
-        <p className="mt-2 text-ink-2">Ingresa la clave del equipo para subir y consultar documentos.</p>
-        <ResourceAccessForm onAccess={reloadList} />
-      </div>
-    );
-  }
-
   return (
     <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
       <h1 className="serif text-[40px] leading-tight sm:text-5xl">Recursos</h1>
       <p className="mt-2 text-ink-2">El asistente puede consultar los archivos relevantes para una pregunta y citarlos en el chat.</p>
-      {cloud && listStatus === "ready" && (
-        <button type="button" className="btn-ghost mt-4 text-sm" disabled={!!batch || !!editingId} onClick={() => void signOut()}>
-          Cerrar acceso a Recursos
-        </button>
-      )}
-
       <section className="card mt-7 p-4 sm:p-6" aria-label="Subir archivos">
         {batch ? (
           <ResourceUploadForm

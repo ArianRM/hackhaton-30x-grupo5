@@ -1,10 +1,8 @@
-import { resourceAccessError, resourceStorageMode } from "@/lib/resource-access";
+import { resourceStorageMode } from "@/lib/resource-access";
 import { confirmCloudUpload, resourceCloudError, startCloudUpload } from "@/lib/resource-cloud";
 import { isResourceId, isResourceName, MAX_RESOURCE_BYTES, MAX_RESOURCE_MB, parseResourceDetails, resourceExtension } from "@/lib/resource-formats";
 
 export async function POST(request: Request) {
-  const denied = resourceAccessError(request);
-  if (denied) return denied;
   if (resourceStorageMode() !== "supabase") return Response.json({ error: "Supabase todavía no está configurado." }, { status: 503 });
 
   const body = await request.json().catch(() => null);
@@ -26,8 +24,6 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const denied = resourceAccessError(request);
-  if (denied) return denied;
   if (resourceStorageMode() !== "supabase") return Response.json({ error: "Supabase todavía no está configurado." }, { status: 503 });
   const body = await request.json().catch(() => null);
   if (typeof body?.id !== "string" || !isResourceId(body.id)) return Response.json({ error: "Carga inválida." }, { status: 400 });

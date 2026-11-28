@@ -16,10 +16,10 @@ export function relToBrain(p: string): string {
   return path.relative(BRAIN_DIR, path.resolve(BRAIN_DIR, p)).replace(/\\/g, "/");
 }
 
-type Frontmatter = Record<string, string | string[]>;
+export type Frontmatter = Record<string, string | string[]>;
 
 // Minimal frontmatter reader: flat `key: value` and `key: [a, b]` (all this data uses).
-function parseFrontmatter(text: string): { data: Frontmatter; body: string } {
+export function parseFrontmatter(text: string): { data: Frontmatter; body: string } {
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!m) return { data: {}, body: text };
   const data: Frontmatter = {};
@@ -37,12 +37,12 @@ function parseFrontmatter(text: string): { data: Frontmatter; body: string } {
   return { data, body: m[2] };
 }
 
-const str = (v: string | string[] | undefined) => (Array.isArray(v) ? v.join(", ") : v ?? "");
-const empresaOf = (fm: Frontmatter) => str(fm.empresa).replace(/^\[\[(?:.*\/)?(.+?)\]\]$/, "$1");
-const daysBetween = (a: string, b: string) =>
+export const str = (v: string | string[] | undefined) => (Array.isArray(v) ? v.join(", ") : v ?? "");
+export const empresaOf = (fm: Frontmatter) => str(fm.empresa).replace(/^\[\[(?:.*\/)?(.+?)\]\]$/, "$1");
+export const daysBetween = (a: string, b: string) =>
   Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
-async function walk(dir: string): Promise<string[]> {
+export async function walk(dir: string): Promise<string[]> {
   const out: string[] = [];
   let entries: import("node:fs").Dirent[] = [];
   try {

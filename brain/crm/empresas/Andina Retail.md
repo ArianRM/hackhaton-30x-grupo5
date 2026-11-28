@@ -8,6 +8,9 @@ contacto_principal: Lucía Fernández (Gerente de Operaciones)
 ultimo_contacto: 2026-11-12
 proximo_paso: Enviar propuesta revisada con fase 1 acotada a facturas
 valor_estimado: 32000
+responsable: Carla Núñez
+responsable_desde: 2026-11-23
+responsables_anteriores: [Pedro Salas (2026-10-02 a 2026-11-21; salió del equipo)]
 ---
 
 # Andina Retail (ejemplo)

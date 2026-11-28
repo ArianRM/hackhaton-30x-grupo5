@@ -137,3 +137,7 @@ body {
 .md a { color: var(--cta-bg); text-decoration: underline; }
 .md strong { font-weight: 600; }
 .md blockquote { border-left: 2px solid var(--accent-eyebrow); padding-left: 0.8rem; color: var(--text-secondary); }
+
+/* Visual blocks inside answers keep their own layout, not the Markdown list styles. */
+.md .viz ul, .md .viz ol { list-style: none; padding-left: 0; }
+.md .viz li + li { margin-top: 0; }

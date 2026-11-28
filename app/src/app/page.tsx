@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useBrainMap, useProfile, relativeDay } from "@/lib/useBrain";
 import SourceDrawer from "@/components/SourceDrawer";
+import { slugify } from "@/lib/stages";
 
 const CASES = [
   { caso: "prospectar", eyebrow: "Prospección", title: "¿A quién le vendo hoy?", text: "Empresas del historial con interés en lo que ofrecemos, con motivo y contacto sugerido." },
@@ -100,9 +101,12 @@ export default function Home() {
                     <span className={`chip ${p.overdue ? "chip-danger" : "chip-neutral"} shrink-0`}>{p.overdue ? "Vencido" : p.due ? `Antes del ${p.due}` : "Abierto"}</span>
                     <div className="min-w-0">
                       <div>{p.text}</div>
-                      <button onClick={() => setOpen(p.file)} className="text-xs text-ink-2 underline decoration-line underline-offset-4 hover:text-ink">
-                        {p.empresa} · {p.who} · {p.file}
-                      </button>
+                      <div className="flex flex-wrap gap-x-2 text-xs text-ink-2">
+                        <Link href={`/clientes/${slugify(p.empresa)}`} className="font-medium text-ink hover:underline">{p.empresa}</Link>
+                        <button onClick={() => setOpen(p.file)} className="underline decoration-line underline-offset-4 hover:text-ink">
+                          {p.who} · {p.file}
+                        </button>
+                      </div>
                     </div>
                   </li>
                 ))}

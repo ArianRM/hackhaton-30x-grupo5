@@ -16,33 +16,13 @@ Una ficha que se lee en dos minutos y deja claro qué lograr en la reunión.
 
 ## Formato de salida (la ficha)
 
-```
-# Ficha de reunión — <Empresa>
-**Cuándo:** <fecha y hora> · **Asistentes:** <...> (`calendario.md`)
-**Objetivo:** <una frase: qué decisión o compromiso buscar>
+Bloques visuales de `CLAUDE.md`, en este orden y sin texto largo entre ellos:
 
-## Contexto del cliente
-<sector, tamaño, estado, valor> (`<ruta>`)
-
-## Quién es quién
-- **<Nombre>** — <rol>. Le importa: <...> (`<ruta>`)
-
-## Historial de interacciones
-- <fecha> — <reunión/correo/propuesta: una línea> (`<ruta>`)
-
-## Necesidades y oportunidades
-- <necesidad> → <solución del catálogo>
-
-## Acuerdos y pendientes
-| Quién | Qué | Fecha | Estado |
-|---|---|---|---|
-
-## Objeciones y cómo responder
-- <objeción> → <respuesta con datos del historial o catálogo>
-
-## Preguntas sugeridas
-1. ... (salen de huecos reales del historial)
-
-## Brechas
-- <lo que falta o se contradice>
-```
+1. `resumen` — titulo "Reunión con <Empresa>", subtitulo con fecha, hora y objetivo en una frase; kpis: estado, días sin contacto, pendientes abiertos, próxima decisión (con fuente).
+2. `personas` — asistentes y qué le importa a cada uno.
+3. `linea-tiempo` — historial de reuniones, correos y propuestas.
+4. `pendientes` — acuerdos de ambos lados, contrastados con correos.
+5. `flujo` — titulo "Plan de la reunión": 3-5 pasos para llevar la conversación al objetivo (estado `futuro`).
+6. Objeciones: lista corta en Markdown, una línea por objeción con "→ respuesta" y fuente.
+7. Preguntas sugeridas: lista numerada de 3-5, una línea cada una.
+8. `alertas` — brechas y contradicciones.

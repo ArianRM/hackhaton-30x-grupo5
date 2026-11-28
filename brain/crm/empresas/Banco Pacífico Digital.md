@@ -8,6 +8,8 @@ contacto_principal: Andrés Vega (Head of Operations)
 ultimo_contacto: 2026-06-18
 proximo_paso: Ninguno; eligieron un proveedor interno
 valor_estimado: 40000
+responsable: Tomás Vega
+responsable_desde: 2026-05-15
 ---
 
 # Banco Pacífico Digital (ejemplo)

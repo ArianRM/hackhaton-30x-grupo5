@@ -8,6 +8,8 @@ contacto_principal: Dra. Paula Méndez (Directora Médica)
 ultimo_contacto: 2026-09-05
 proximo_paso: Retomar contacto; quedó en revisar presupuesto 2027
 valor_estimado: 9000
+responsable: Tomás Vega
+responsable_desde: 2026-08-01
 ---
 
 # Clínica Horizonte (ejemplo)

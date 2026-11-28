@@ -6,13 +6,15 @@ Rama actual de trabajo: `codex/leo-diseno-onboarding`, creada desde `codex/leo-u
 
 Se integraron los avances del equipo hasta `e9f3d64`, incluyendo Recursos en Supabase, Cerebro, Mi espacio, selección de módulos, recomendaciones, el tour guiado y los flujos Rescatar, Retomar y Preparar. Primero se incorporó el onboarding original y después el usuario pidió rediseñar su bienvenida. Las preguntas, rutas, módulos, permisos y recomendaciones siguen siendo las del equipo; `lib/onboarding.ts`, `lib/recommendations.ts` y `lib/workspace.ts` no se modificaron respecto de ese commit.
 
-### Recorrido del wizard en el espacio
+### Wizard compacto y tablero de perfil
 
-El usuario pidió extender las conexiones del logo a todos los pasos. `OnboardingSpace.tsx` mantiene una escena persistente con coordenadas 3D y proyección en perspectiva. Las dos rutas se bifurcan a izquierda/derecha y cada pregunta, módulos y resumen es un nodo a distinta profundidad; la cámara interpola su posición al avanzar y retroceder. Hay paralaje con el puntero, puntos a distintas distancias y conexiones entre ellos. Los contenidos entran con perspectiva en la dirección de la rama elegida.
+El fondo es un degradado crema/musgo de movimiento lento, con desplazamiento suave según el puntero desde la bienvenida. El recorrido 3D se retiró; únicamente el logo inicial conserva sus partículas. Los pasos usan iconos SVG, tarjetas de selección con marca de estado y una burbuja de doble check para las respuestas múltiples. En áreas se muestran en círculos las imágenes oficiales del press kit: Truffle, Reishi, Spore, Shiitake, Bolete, Myko, Cordy y Enoki, siempre junto al nombre escrito del área.
 
-La escena se activa durante la dispersión del logo y permanece montada durante el recorrido. Las opciones de entrada se presentan como dos nodos conectados. Se mantienen las preguntas, respuestas, validaciones, borradores, permisos, módulos y recomendaciones originales. El recorrido respondido permite volver a preguntas anteriores y enfoca el encabezado de cada paso. La animación respeta movimiento reducido y limita el dibujo a 30 cuadros por segundo; la escena no dibuja mientras está oculta.
+El avance se presenta en un panel verde translúcido con iconos y pasos seleccionables. En móvil se convierte en una fila de puntos accesibles con las mismas acciones. Los formularios, módulos y resumen se ajustan a la altura disponible; las pantallas pequeñas o bajas paginan las opciones dentro del paso en lugar de requerir desplazamiento de página. El nombre usa un único botón Continuar y admite Enter. Se conservan las rutas, borradores, validaciones y respuestas del equipo.
 
-Verificación: cámara avanza en profundidad, cambia de rama, conserva la escena y las respuestas al retroceder; pruebas de ambas rutas completas y pantallas de 320 y 390 px, con temas claro/oscuro.
+El resumen final es un tablero con pestañas de tablero, perfil y fuentes/permisos. El anillo indica la proporción real de preguntas respondidas, no una puntuación de rendimiento. Las métricas muestran módulos seleccionados y fuentes autorizadas. Las recomendaciones y sus bloqueos provienen de la lógica existente. Los degradados de pendientes indican fuentes que aún no se autorizaron; pueden ajustarse desde la pestaña correspondiente. Este tablero se muestra solo al final del onboarding; no se trasladó al inicio ni se añadió un botón externo de perfil.
+
+Verificación: controles sin recortes en 1366×768, 390×844, 360×720 y 320×667; personajes cargados, selección múltiple, regreso a preguntas, pestañas del tablero y cambios de fuentes. También se recorrieron las dos rutas completas con persistencia del perfil, borrador, módulos y tour. Las pruebas no escribieron en los datos compartidos del equipo.
 
 ### Bienvenida de partículas
 

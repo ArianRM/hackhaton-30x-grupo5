@@ -38,7 +38,7 @@ export default function Onboarding() {
         <div className="ob-in mx-auto max-w-xl text-center">
           <div className="eyebrow">Tu espacio</div>
           <h1 className="serif mt-3 text-[40px] leading-tight">Ya configuraste Mycelium{profile.nombre ? `, ${profile.nombre}` : ""}</h1>
-          <p className="mt-3 text-ink-2">Puedes cambiar tu perfil y tus módulos cuando quieras desde Mi espacio.</p>
+          <p className="mt-3 text-ink-2">Puedes editar tu perfil y tus fuentes desde Mi espacio.</p>
           <div className="mt-8 flex justify-center gap-3">
             <Link href="/espacio" className="btn-ghost">Ir a Mi espacio</Link>
             <Link href="/" className="btn-cta">Ingresar a Mycelium</Link>
@@ -156,7 +156,7 @@ function Welcome({ resumable, onStart, onResume, onRestart }: { resumable: boole
 /* ---------- 2. Ruta ---------- */
 
 const ROUTES: { id: Ruta; title: string; desc: string; detail: string }[] = [
-  { id: "nuevo", title: "Soy nuevo en la empresa", desc: "Me estoy incorporando y quiero que Mycelium sepa quién soy, qué haré y con quién trabajaré.", detail: "Unas 11 preguntas · 3 minutos" },
+  { id: "nuevo", title: "Soy nuevo en la empresa", desc: "Me estoy incorporando y quiero que Mycelium conozca mi rol y mis responsabilidades.", detail: "Unas 11 preguntas · 3 minutos" },
   { id: "actual", title: "Ya trabajo en esta empresa", desc: "Conozco los procesos y herramientas; quiero que Mycelium entienda cómo trabajo y qué espero de él.", detail: "9 preguntas · 2 minutos" },
 ];
 
@@ -219,7 +219,7 @@ function Questions({ draft, save }: { draft: Draft; save: (d: Draft) => void }) 
           onChange={(v, advance) => {
             const a = { ...draft.respuestas, [step.id]: v };
             // Changing area resets the suggestions that depended on it.
-            if (step.id === "area" && v[0] !== areaId) for (const k of ["puesto", "reemplazo", "equipo", "responsabilidades", "funciones", "frecuentes", "objetivos", "herramientas", "interacciones", "optimizar", "expectativa", "cartera"]) delete a[k];
+            if (step.id === "area" && v[0] !== areaId) for (const k of ["puesto", "reemplazo", "equipo", "responsabilidades", "funciones", "frecuentes", "objetivos", "herramientas", "optimizar", "expectativa", "cartera"]) delete a[k];
             const total = stepsFor(draft.ruta, a).length;
             if (!advance) setAnswers(a);
             else if (paso + 1 >= total) setAnswers(a, { fase: "modulos" });
@@ -260,7 +260,7 @@ function Questions({ draft, save }: { draft: Draft; save: (d: Draft) => void }) 
 const LABELS: Record<string, string> = {
   nombre: "Nombre", area: "Área", puesto: "Rol", reemplazo: "Reemplaza a alguien", equipo: "Equipo", responsabilidades: "Responsabilidades", cartera: "Cartera",
   funciones: "Funciones", frecuentes: "Tareas frecuentes", objetivos: "Objetivos", herramientas: "Herramientas",
-  interacciones: "Trabaja con", optimizar: "Quiere optimizar", expectativa: "Espera de Mycelium",
+  optimizar: "Quiere optimizar", expectativa: "Espera de Mycelium",
 };
 
 function QuestionCard({ step, answers, areaId, value, onChange }: { step: Step; answers: Answers; areaId?: string; value: string[]; onChange: (v: string[], advance?: boolean) => void }) {
@@ -352,7 +352,7 @@ function Modules({ draft, set }: { draft: Draft; set: (p: Partial<Draft>) => voi
     <section>
       <BackLink onClick={() => set({ fase: "preguntas", modulos: selected })} />
       <h1 className="serif ob-in mt-6 text-[40px] leading-tight">{nombre ? `${nombre}, arma` : "Arma"} tu espacio de trabajo</h1>
-      <p className="ob-in-2 mt-2 max-w-2xl text-ink-2">Marqué lo que te recomiendo según lo que me contaste. Puedes activar cualquier otro, aunque sea de otra área, y cambiarlo después en Mi espacio.</p>
+      <p className="ob-in-2 mt-2 max-w-2xl text-ink-2">Marqué lo que te recomiendo según lo que me contaste. Puedes activar cualquier otro, aunque sea de otra área.</p>
 
       <div className="ob-in-2 panel-decide mt-8 grid gap-6 p-7 md:grid-cols-[auto_1fr_auto] md:items-center">
         <ModuleIcon icon={principal.icon} color={principal.color} size="lg" />

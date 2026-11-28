@@ -52,7 +52,8 @@ export default function Recursos() {
           const data = await response.json().catch(() => null);
           throw new Error(data?.error ?? "No se pudo cargar la lista de archivos.");
         }
-        const items: Resource[] = await response.json();
+        const items = (await response.json().catch(() => null)) as Resource[] | null;
+        if (!Array.isArray(items)) throw new Error("No se pudo cargar la lista de archivos.");
         setResources(items);
         setCloud(response.headers.get("X-Resource-Storage") === "supabase");
         setListStatus("ready");

@@ -5,16 +5,20 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
 import { IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
+import OnboardingGate from "./OnboardingGate";
+import ModuleIcon from "./ModuleIcon";
+import { WORKSPACE_MODULES, withPrincipal } from "@/lib/workspace";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import { MODULES } from "@/lib/modules";
 
-const NAV = [
+type NavItem = { href: string; label: string; icon: (p: { className?: string }) => React.ReactNode; module?: string };
+const NAV: NavItem[] = [
   { href: "/", label: "Mi cartera", icon: IconHome },
   { href: "/clientes", label: "Clientes", icon: IconUsers },
   { href: "/preguntar", label: "Truffle", icon: IconSpark },
-  { href: "/mapa", label: "Mapa de información", icon: IconMap },
-  { href: "/recursos", label: "Recursos", icon: IconFile },
-  { href: "/onboarding", label: "Onboarding", icon: IconFlag },
+  { href: "/mapa", label: "Mapa de información", icon: IconMap, module: "mapa" },
+  { href: "/recursos", label: "Recursos", icon: IconFile, module: "recursos" },
+  { href: "/espacio", label: "Mi espacio", icon: IconFlag },
 ];
 
 export default function Shell({ children }: { children: React.ReactNode }) {
@@ -43,25 +47,32 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   };
   const team = MODULES.map((m) => ({ name: m.star ? `${m.name} ★` : m.name, area: m.mira, color: m.color, badge: badges[m.id], href: `/preguntar?caso=${m.id}` }));
   const nombre = profile?.nombre?.trim() || "Sofía";
+  // Profiles from before module selection keep every module.
+  const active = profile?.modulos ? withPrincipal(profile.modulos) : WORKSPACE_MODULES.map((m) => m.id);
+  const nav = NAV.filter((n) => !n.module || active.includes(n.module));
+  const previews = WORKSPACE_MODULES.filter((m) => m.status === "vista-previa" && active.includes(m.id));
 
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface-1/70 px-4 py-5 backdrop-blur md:flex">
+      <Suspense fallback={null}>
+        <OnboardingGate />
+      </Suspense>
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface-1/70 px-4 py-5 backdrop-blur md:flex">
         <div className="flex items-center gap-3 rounded-[10px] border border-line px-3 py-2.5">
           <div className="grid h-8 w-8 place-items-center rounded-full bg-cta text-cta-ink serif text-lg">M</div>
           <div className="min-w-0">
             <div className="truncate text-[13px] font-medium">Mycelium Ventas</div>
-            <div className="truncate text-xs text-ink-2">Andina · {nombre}{profile?.finanzas ? " · Finanzas" : ""}</div>
+            <div className="truncate text-xs text-ink-2">Andina · {nombre}{profile?.area ? ` · ${profile.area}` : profile?.finanzas ? " · Finanzas" : ""}</div>
           </div>
         </div>
 
         {/* The active link depends on the URL, which must stay inside Suspense for prerendering. */}
-        <Suspense fallback={<Nav pathname={null} />}>
-          <ActiveNav />
+        <Suspense fallback={<Nav items={nav} pathname={null} />}>
+          <ActiveNav items={nav} />
         </Suspense>
 
         <div className="mt-8">
-          <div className="px-3 text-xs text-ink-2">Casos</div>
+          <div className="px-3 text-xs text-ink-2">Truffle · casos</div>
           <div className="mt-2 space-y-1">
             {team.map((a) => (
               <Link key={a.name} href={a.href} className="flex items-center gap-3 rounded-[10px] px-3 py-2 hover:bg-white/[0.04]">
@@ -80,7 +91,25 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <p className="mt-auto px-3 text-[11px] leading-relaxed text-ink-2">Prototipo con datos de ejemplo. Truffle cita la fuente de cada dato y nunca envía nada sin tu aprobación.</p>
+        {previews.length > 0 && (
+          <div className="mt-8">
+            <div className="flex items-center justify-between px-3 text-xs text-ink-2">
+              <span>Otros módulos</span>
+              <Link href="/espacio" className="hover:text-ink">Editar</Link>
+            </div>
+            <div className="mt-2 space-y-1">
+              {previews.map((m) => (
+                <Link key={m.id} href="/espacio" title={m.utilidad} className="flex items-center gap-3 rounded-[10px] px-3 py-1.5 text-ink-2 hover:bg-white/[0.04] hover:text-ink">
+                  <ModuleIcon icon={m.icon} color={m.color} size="sm" />
+                  <span className="min-w-0 flex-1 truncate text-[13px]">{m.name}</span>
+                  <span className="text-[10px] uppercase tracking-wide">Pronto</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <p className="mt-auto pt-6 px-3 text-[11px] leading-relaxed text-ink-2">Prototipo con datos de ejemplo. Truffle cita la fuente de cada dato y nunca envía nada sin tu aprobación.</p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -107,9 +136,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <Link href="/preguntar" className="btn-ghost flex items-center gap-2 text-[13px]">
             <span aria-hidden>✦</span> Truffle
           </Link>
-          <Link href="/recursos" aria-label="Recursos" className="btn-ghost shrink-0 md:hidden">
-            <IconFile className="h-[18px] w-[18px]" />
-          </Link>
+          {active.includes("recursos") && (
+            <Link href="/recursos" aria-label="Recursos" className="btn-ghost shrink-0 md:hidden">
+              <IconFile className="h-[18px] w-[18px]" />
+            </Link>
+          )}
           <Link href="/" aria-label={overdue ? `${overdue} pendientes vencidos` : "Notificaciones"} className="relative rounded-[10px] p-2 text-ink-2 hover:bg-white/[0.05] hover:text-ink">
             <IconBell className="h-[18px] w-[18px]" />
             {overdue > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger" />}
@@ -121,14 +152,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ActiveNav() {
-  return <Nav pathname={usePathname()} />;
+function ActiveNav({ items }: { items: NavItem[] }) {
+  return <Nav items={items} pathname={usePathname()} />;
 }
 
-function Nav({ pathname }: { pathname: string | null }) {
+function Nav({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   return (
     <nav className="mt-6 space-y-1" aria-label="Principal">
-      {NAV.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const active = pathname !== null && (href === "/" ? pathname === "/" : pathname.startsWith(href));
         return (
           <Link

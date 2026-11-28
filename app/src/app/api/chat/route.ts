@@ -32,6 +32,11 @@ export async function POST(req: Request) {
     nombre: clip(p.nombre, 60), finanzas: access.finanzas,
     rol: clip(p.rol), cartera: clip(p.cartera), rutina: clip(p.rutina),
     herramientas: clip(p.herramientas), reglas: clip(p.reglas), exito: clip(p.exito),
+    ruta: p.ruta === "nuevo" || p.ruta === "actual" ? p.ruta : undefined,
+    area: clip(p.area, 80), equipo: clip(p.equipo, 120), responsabilidades: clip(p.responsabilidades),
+    funciones: clip(p.funciones), objetivos: clip(p.objetivos), interacciones: clip(p.interacciones),
+    optimizar: clip(p.optimizar), expectativa: clip(p.expectativa),
+    modulos: Array.isArray(p.modulos) ? p.modulos.filter((m): m is string => typeof m === "string").slice(0, 20) : undefined,
     connected,
   };
 

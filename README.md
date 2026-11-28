@@ -34,6 +34,7 @@ Para distinguirlos: si la pantalla muestra oportunidades, es Rescatar; si muestr
   - Cada chip de fuente muestra canal + fecha y abre el original con el fragmento citado resaltado.
 - **Clientes** (`/clientes`, `/clientes/<cliente>`): vista Customer 360 por cliente. Incluye avance, responsable actual y anteriores, si depende de Laura, historial con fuentes, acuerdos (con traspasos), estado de la cuenta, mensajes aprobados, y brechas, faltas y candados.
 - **Mapa** (`/mapa`): fuentes, grafo interactivo, tabla de documentos (los restringidos aparecen con candado) y brechas.
+- **Recursos** (`/recursos`): permite cargar documentos con título, categoría y descripción. Truffle usa esa ficha para localizar archivos y abre los que aportan evidencia a la pregunta; la categoría se filtra según el caso (Rescatar → Prospección, Retomar → Seguimiento, Preparar → Preparación). Las citas de Recursos enlazan al archivo original.
 
 ## Componentes que se repiten
 
@@ -54,7 +55,7 @@ Para distinguirlos: si la pantalla muestra oportunidades, es Rescatar; si muestr
   - En este prototipo el área viene del perfil del navegador. En producción vendría de la sesión del usuario.
 - **Nunca envío automático**: "Aprobar y enviar" es simulado. No sale nada a WhatsApp ni a Gmail; el envío queda registrado con su fecha en `brain/memoria/estado.json`, junto con las reactivaciones, los traspasos y las fichas confirmadas. Todo el equipo lo ve, y Truffle también.
 - **Honestidad**: si falta un dato, lo dice. Si una respuesta no cita fuentes, se avisa.
-- **Sin dependencia de proveedor**: los datos son Markdown plano dentro de `brain/`.
+- **Sin dependencia de proveedor**: los datos de ejemplo son Markdown plano dentro de `brain/`. Los archivos cargados en Recursos y sus fichas se guardan en `app/.recursos/`.
 
 ## Estructura
 
@@ -93,7 +94,9 @@ cp .env.example .env.local   # pon tu ANTHROPIC_API_KEY
 npm run dev                  # http://localhost:3000
 ```
 
-Requiere Node 18.14+.
+Requiere Node 20.9 o posterior.
+
+El chat puede consultar Recursos en TXT y Markdown directamente. Para habilitar la lectura de PDF, Word y PowerPoint, usa Java 11 o posterior y ejecuta `npm run setup:resources` desde `app/` (instala el lector local de Apache Tika). Los documentos deben contener texto extraíble. Editar archivos `.doc` desde Recursos requiere Word de escritorio en Windows.
 
 - Para compilar sin tocar la carpeta `.next` del servidor de desarrollo: `NEXT_DIST_DIR=.next-check npm run build`.
 - Variables opcionales:

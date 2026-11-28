@@ -1,6 +1,8 @@
 import { runAgent } from "@/lib/agent";
 import { parseConnected } from "@/lib/connected";
 import type { Profile } from "@/lib/profile";
+import { RESOURCE_CATEGORY_BY_CASE } from "@/lib/resource-formats";
+import { parseCaso } from "@/lib/modules";
 
 export const maxDuration = 300;
 
@@ -8,7 +10,7 @@ const clip = (v: unknown, n = 400) => (typeof v === "string" ? v.slice(0, n) : u
 
 // Streams newline-delimited JSON ChatEvents to the client.
 export async function POST(req: Request) {
-  let body: { prompt?: unknown; sessionId?: unknown; connected?: unknown; profile?: Record<string, unknown> };
+  let body: { prompt?: unknown; sessionId?: unknown; connected?: unknown; profile?: Record<string, unknown>; caso?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -22,6 +24,8 @@ export async function POST(req: Request) {
   const connected = parseConnected(body.connected);
   const p = body.profile ?? {};
   const access = { connected, finanzas: p.finanzas === true };
+  const caso = parseCaso(typeof body.caso === "string" ? body.caso : null);
+  const resourceCategory = caso && caso !== "traspaso" ? RESOURCE_CATEGORY_BY_CASE[caso] : undefined;
   const profile: Profile = {
     nombre: clip(p.nombre, 60), finanzas: access.finanzas,
     rol: clip(p.rol), cartera: clip(p.cartera), rutina: clip(p.rutina),
@@ -32,7 +36,7 @@ export async function POST(req: Request) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      for await (const event of runAgent(prompt, { sessionId, signal: req.signal, access, profile })) {
+      for await (const event of runAgent(prompt, { sessionId, signal: req.signal, access, profile, resourceCategory })) {
         controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       }
       controller.close();

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
-import { IconBell, IconFlag, IconHome, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
+import { IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 
 const NAV = [
@@ -12,6 +12,7 @@ const NAV = [
   { href: "/clientes", label: "Clientes", icon: IconUsers },
   { href: "/preguntar", label: "Pregúntale", icon: IconSpark },
   { href: "/mapa", label: "Mapa de información", icon: IconMap },
+  { href: "/recursos", label: "Recursos", icon: IconFile },
   { href: "/onboarding", label: "Onboarding", icon: IconFlag },
 ];
 
@@ -80,9 +81,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-base/70 px-6 py-3 backdrop-blur">
+        <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-base/70 px-4 py-3 backdrop-blur sm:px-6">
           <form
-            className="relative flex-1 max-w-xl"
+            className="relative min-w-0 flex-1 max-w-xl"
             onSubmit={(e) => {
               e.preventDefault();
               if (q.trim()) router.push(`/preguntar?q=${encodeURIComponent(q.trim())}`);
@@ -96,12 +97,15 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               onChange={(e) => setQ(e.target.value)}
               placeholder="Busca un cliente o pregunta algo…"
               aria-label="Buscar o preguntar"
-              className="field w-full py-2 pl-9 pr-14 text-[13px]"
+              className="field w-full py-2 pl-9 pr-3 text-[13px] sm:pr-14"
             />
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 text-[11px] text-ink-2">Ctrl K</kbd>
+            <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-line px-1.5 text-[11px] text-ink-2 sm:block">Ctrl K</kbd>
           </form>
           <Link href="/preguntar" className="btn-ghost flex items-center gap-2 text-[13px]">
             <span aria-hidden>✦</span> Pregúntale
+          </Link>
+          <Link href="/recursos" aria-label="Recursos" className="btn-ghost shrink-0 md:hidden">
+            <IconFile className="h-[18px] w-[18px]" />
           </Link>
           <Link href="/" aria-label={overdue ? `${overdue} pendientes vencidos` : "Notificaciones"} className="relative rounded-[10px] p-2 text-ink-2 hover:bg-white/[0.05] hover:text-ink">
             <IconBell className="h-[18px] w-[18px]" />

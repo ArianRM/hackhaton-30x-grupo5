@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { Graph } from "@/lib/graph";
+import KnowledgeGraph from "@/components/KnowledgeGraph";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import MapTable from "@/components/MapTable";
 import SourceDrawer from "@/components/SourceDrawer";
@@ -10,6 +12,8 @@ export default function Mapa() {
   const { profile, ready } = useProfile();
   const map = useBrainMap(profile?.connected);
   const [open, setOpen] = useState<string | null>(null);
+  const [mode, setMode] = useState<"grafo" | "tabla">("grafo");
+  const graph = useGraph(profile?.connected);
 
   if (!ready) return null;
   if (!profile?.completedAt) {
@@ -48,8 +52,24 @@ export default function Mapa() {
             Para cambiar qué fuentes se leen, <Link href="/onboarding" className="underline underline-offset-4">vuelve al onboarding</Link>.
           </p>
 
-          <div className="mt-8 grid gap-6 lg:grid-cols-[2fr_1fr]">
-            <MapTable rows={map.rows} onOpen={setOpen} />
+          <div className="mt-8 flex items-center justify-between gap-3">
+            <h2 className="serif text-[24px]">{mode === "grafo" ? "Cómo se conecta todo" : "Documentos"}</h2>
+            <div className="flex rounded-[10px] border border-line p-0.5 text-[13px]" role="group" aria-label="Vista">
+              {(["grafo", "tabla"] as const).map((m) => (
+                <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m} className={`rounded-[8px] px-3 py-1.5 capitalize ${mode === m ? "bg-white/[0.08] text-ink" : "text-ink-2 hover:text-ink"}`}>
+                  {m}
+                </button>
+              ))}
+            </div>
+          </div>
+          {mode === "grafo" && (
+            <div className="mt-4">
+              {graph ? <KnowledgeGraph graph={graph} onOpenFile={setOpen} /> : <div className="h-[520px] animate-pulse rounded-[16px] bg-white/[0.03]" />}
+            </div>
+          )}
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-[2fr_1fr]">
+            {mode === "tabla" ? <MapTable rows={map.rows} onOpen={setOpen} /> : <GraphHelp />}
             <section className="card h-fit p-5">
               <h2 className="serif text-[22px]">Brechas</h2>
               <ul className="mt-3 space-y-2">
@@ -68,5 +88,37 @@ export default function Mapa() {
 
       <SourceDrawer file={open} connected={profile.connected} onClose={() => setOpen(null)} />
     </div>
+  );
+}
+
+function useGraph(connected: string[] | undefined) {
+  const [g, setG] = useState<{ key: string; value: Graph } | null>(null);
+  const key = connected?.join(",");
+  useEffect(() => {
+    if (key === undefined) return;
+    let alive = true;
+    fetch(`/api/grafo?fuentes=${encodeURIComponent(key)}`)
+      .then((r) => r.json())
+      .then((value: Graph) => alive && setG({ key, value }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return g && g.key === key ? g.value : null;
+}
+
+function GraphHelp() {
+  return (
+    <section className="card h-fit p-5 text-[13px]">
+      <h2 className="serif text-[22px]">Cómo leer el grafo</h2>
+      <ul className="mt-3 space-y-2 text-ink-2">
+        <li><span className="text-ink">Clientes</span> al centro; a su alrededor sus documentos, contactos y responsables.</li>
+        <li><span className="text-ink">Fuentes</span> afuera: cada documento se une a la fuente de la que sale. Una fuente punteada no está conectada.</li>
+        <li>La <span className="text-ink">línea punteada</span> une a un cliente con quien lo llevaba antes.</li>
+        <li>El número ámbar sobre un cliente es su cantidad de <span className="text-ink">alertas</span>.</li>
+        <li>Pasa el cursor para resaltar conexiones; haz clic para ver el detalle y abrir el documento.</li>
+      </ul>
+    </section>
   );
 }

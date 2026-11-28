@@ -18,23 +18,11 @@ Qué acordamos, qué se cumplió y qué quedó pendiente.
 
 ## Formato de salida
 
-```
-## <Empresa> — <estado>
-**Última interacción:** <fecha, tipo> (`<ruta>`) · **Días sin contacto:** N
+Bloques visuales de `CLAUDE.md`, sin texto largo entre ellos:
 
-### Qué acordamos
-- ... (`<ruta>`)
-
-### Pendientes
-| Quién | Qué | Fecha | Estado | Fuente |
-|---|---|---|---|---|
-
-### Alertas
-- <vencidos, contradicciones entre fuentes>
-
-### Siguiente paso recomendado
-<una acción concreta>
-
-### Borrador de correo de seguimiento
-<4-6 líneas>
-```
+1. `resumen` — titulo "<Empresa>", subtitulo con el estado; kpis: estado, última interacción, días sin contacto, pendientes vencidos (estado `danger` si hay).
+2. `linea-tiempo` — interacciones en orden de fecha.
+3. `pendientes` — cada acuerdo con su estado (hecho, abierto, vencido, cambiado) y la fuente que lo demuestra.
+4. `flujo` — titulo "Siguiente paso": 1-3 pasos concretos (estado `futuro`).
+5. `alertas` — vencidos y contradicciones entre fuentes.
+6. `correo` — borrador de seguimiento, 4-6 líneas.

@@ -26,6 +26,12 @@ export const IconCopy = ({ className }: P) => (
 export const IconDownload = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
 );
+export const IconEdit = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="m14.5 6.5 3 3M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11z" /></svg>
+);
+export const IconUpload = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" /></svg>
+);
 export const IconMail = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
 );
@@ -40,4 +46,7 @@ export const IconFile = ({ className }: P) => (
 );
 export const IconClose = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}><path d="M6 6l12 12M18 6 6 18" /></svg>
+);
+export const IconUsers = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5A6.5 6.5 0 0 1 21.5 20" /></svg>
 );

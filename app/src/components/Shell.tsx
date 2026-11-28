@@ -3,20 +3,27 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
-import { IconBell, IconFlag, IconHome, IconMap, IconSearch, IconSpark } from "./icons";
+import { IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import ThemeToggle from "./ThemeToggle";
 import { flyAskToComposer } from "./askMotion";
 
 const NAV = [
   { href: "/", label: "Inicio", icon: IconHome },
+  { href: "/clientes", label: "Clientes", icon: IconUsers },
   { href: "/preguntar", label: "Pregúntale", icon: IconSpark },
   { href: "/mapa", label: "Mapa de información", icon: IconMap },
+  { href: "/recursos", label: "Recursos", icon: IconFile },
   { href: "/onboarding", label: "Onboarding", icon: IconFlag },
 ];
 
 export default function Shell({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={null}><ShellContent>{children}</ShellContent></Suspense>;
+}
+
+function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { profile } = useProfile();
@@ -44,7 +51,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="ui-shell">
+    <div className={`ui-shell ${pathname === "/preguntar" ? "is-chat" : ""}`}>
       <aside className="ui-rail" aria-label="Menú principal">
         <Link href="/" className="ui-brand-link ui-rail-link" aria-label="Mycelium · Grupo 5">
           <Image src={dark ? "/brand/mycelium-mark-dark.svg" : "/brand/mycelium-mark.svg"} width={36} height={36} alt="" unoptimized />

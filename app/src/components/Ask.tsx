@@ -8,22 +8,27 @@ import Link from "next/link";
 import type { ChatEvent } from "@/lib/agent";
 import { SOURCES, sourceForPath } from "@/lib/sources";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
+import { isResourceDownload } from "@/lib/resource-formats";
 import SourceDrawer from "./SourceDrawer";
+import Viz from "./Viz";
+import { citedPaths, vizToMarkdown } from "@/lib/viz";
 import { IconCopy, IconDownload, IconMail, IconThumbDown, IconThumbUp, IconSpark } from "./icons";
 
-type Caso = "prospectar" | "estado" | "preparar";
+type Caso = "prospectar" | "estado" | "preparar" | "traspaso";
 
 /** Manual-effort estimates per use case (minutes). Shown labelled as estimates, never as measurements. */
-const ESTIMATE_MIN: Record<Caso, number> = { prospectar: 45, estado: 20, preparar: 40 };
+const ESTIMATE_MIN: Record<Caso, number> = { prospectar: 45, estado: 20, preparar: 40, traspaso: 90 };
 
 const CASE_INFO: Record<Caso, { eyebrow: string; title: string }> = {
   prospectar: { eyebrow: "Prospección", title: "¿A quién le vendo hoy?" },
   estado: { eyebrow: "Seguimiento", title: "¿Qué quedó pendiente con un cliente?" },
   preparar: { eyebrow: "Preparación", title: "Prepara tu próxima reunión" },
+  traspaso: { eyebrow: "Traspaso", title: "Ponte al día con una cuenta" },
 };
 
 function guessCaso(text: string): Caso | undefined {
   const t = text.toLowerCase();
+  if (/(traspaso|nuevo responsable|me pasaron|ponme al d[ií]a)/.test(t)) return "traspaso";
   if (/(reuni[oó]n|ficha|preparar|prepárame|prepara)/.test(t)) return "preparar";
   if (/(pendiente|acordamos|estado|seguimiento|c[oó]mo vamos)/.test(t)) return "estado";
   if (/(prospect|oportunidad|interés|interes|vender|reactivar)/.test(t)) return "prospectar";
@@ -58,13 +63,16 @@ export default function Ask() {
   const sessionId = useRef<string | undefined>(undefined);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const conversationRef = useRef<HTMLDivElement>(null);
+  const followConversation = useRef(true);
   const sentInitial = useRef<string | null>(null);
 
   const connected = profile?.connected ?? SOURCES.map((s) => s.id);
   const missing = SOURCES.filter((s) => !connected.includes(s.id));
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const conversation = conversationRef.current;
+    if (conversation && followConversation.current) conversation.scrollTop = conversation.scrollHeight;
   }, [messages]);
 
   // A question coming from the search box or the home CTA is sent once.
@@ -85,6 +93,7 @@ export default function Ask() {
   async function send(prompt: string, forced?: Caso) {
     const text = prompt.trim();
     if (!text || busy) return;
+    followConversation.current = true;
     const c = forced ?? guessCaso(text);
     setInput("");
     setBusy(true);
@@ -97,7 +106,7 @@ export default function Ask() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: text, sessionId: sessionId.current, connected, profile }),
+        body: JSON.stringify({ prompt: text, sessionId: sessionId.current, connected, profile, caso: c }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
@@ -154,6 +163,7 @@ export default function Ask() {
     if (!map) return [];
     const empresas = [...new Set(map.rows.filter((r) => r.sourceId === "crm").map((r) => r.entity.replace(/^.*·\s*/, "")))];
     if (caso === "estado") return empresas.slice(0, 4).map((e) => `¿Qué acordamos con ${e} y qué quedó pendiente?`);
+    if (caso === "traspaso") return empresas.slice(0, 4).map((e) => `Soy el nuevo responsable de ${e}. Hazme el resumen de traspaso.`);
     if (caso === "preparar") return map.events.slice(0, 3).map((e) => `Prepárame la ficha de mi reunión con ${e.empresa} del ${e.date} a las ${e.time}.`);
     if (caso === "prospectar")
       return [
@@ -169,7 +179,11 @@ export default function Ask() {
 
   return (
     <div className="ui-chat-page flex flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="ui-chat-history min-h-0 flex-1 overflow-y-auto" ref={conversationRef}
+        onScroll={event => {
+          const node = event.currentTarget;
+          followConversation.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+        }}>
         <div className="mx-auto max-w-3xl px-6 py-8">
           {ready && !profile?.completedAt && (
             <div className="card-2 mb-6 flex items-center justify-between gap-3 p-4 text-[13px]">
@@ -271,10 +285,11 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
   const done = !m.pending && !m.error && m.text;
-  const cited = [...new Set([...m.text.matchAll(/`([^`]+\.md)`/g)].map((x) => x[1]).filter((p) => PATH_RE.test(p)))];
+  const hasCitation = citedPaths(m.text).some((path) => PATH_RE.test(path) || isResourceDownload(path));
+  const plain = () => vizToMarkdown(m.text);
 
   function exportMd() {
-    const blob = new Blob([`# ${m.question ?? "Respuesta"}\n\n${m.text}\n`], { type: "text/markdown" });
+    const blob = new Blob([`# ${m.question ?? "Respuesta"}\n\n${plain()}\n`], { type: "text/markdown" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `mycelium-${new Date().toISOString().slice(0, 10)}.md`;
@@ -282,7 +297,8 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
     URL.revokeObjectURL(a.href);
   }
   function mailto() {
-    const body = m.text.length > 1800 ? m.text.slice(0, 1800) + "\n\n[…recortado; exporta el .md para el texto completo]" : m.text;
+    const text = plain();
+    const body = text.length > 1800 ? text.slice(0, 1800) + "\n\n[…recortado; exporta el .md para el texto completo]" : text;
     window.location.href = `mailto:?subject=${encodeURIComponent(m.question ?? "Mycelium")}&body=${encodeURIComponent(body)}`;
   }
 
@@ -304,8 +320,18 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
+              a({ href, children, title }) {
+                return <a href={href} title={title} download={href && isResourceDownload(href) ? true : undefined}>{children}</a>;
+              },
+              // Visual blocks are rendered as components, not inside a <pre>.
+              pre({ children }) {
+                const child = Children.toArray(children)[0];
+                if (isValidElement<{ className?: string }>(child) && child.props.className?.includes("language-mycelium")) return <>{children}</>;
+                return <pre>{children}</pre>;
+              },
               code({ className, children }) {
                 const t = textOf(Children.toArray(children));
+                if (className?.includes("language-mycelium")) return <Viz raw={t} pending={!!m.pending} onOpen={onOpen} />;
                 if (!className && PATH_RE.test(t)) {
                   const src = sourceForPath(t);
                   return (
@@ -326,7 +352,7 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
 
       {done && (
         <div className="mt-5 space-y-3">
-          {cited.length === 0 && (
+          {!hasCitation && (
             <p className="flex items-center gap-2 text-xs text-warn">
               <span className="chip chip-warn">Sin fuentes</span> Esta respuesta no citó documentos; tómala con cautela.
             </p>
@@ -340,7 +366,7 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
           <div className="flex flex-wrap gap-2">
             <button
               onClick={async () => {
-                await navigator.clipboard.writeText(m.text);
+                await navigator.clipboard.writeText(plain());
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1500);
               }}

@@ -26,7 +26,19 @@ Cambios: `app/src/app/layout.tsx`, `app/src/app/page.tsx`, `app/src/components/S
 
 Se conservan las API, el Agent SDK, los permisos, el perfil existente y los documentos de `brain/`. La demo estática de `mycelium.ruptline.com` es un entregable visual separado: su login y sus cambios son temporales; no representa un despliegue de las API de este repositorio.
 
-## Verificación realizada
+## Integración del 28 de noviembre de 2026
+
+Se integró `origin/main` en `7633ce4` en esta rama local de diseño. Se incorporaron clientes y fichas comerciales, traspaso, visualizaciones de respuestas, recursos y el mapa interactivo de conexiones con vista de tabla. Se conserva el diseño actual. El onboarding original crea un perfil en el navegador y habilita las fuentes de ejemplo; no crea una cuenta de servidor ni conexiones OAuth reales.
+
+El chat ahora ocupa el alto disponible y solo desplaza la conversación: el campo permanece visible. Se redujeron los filtros de fondo y se comparten las lecturas simultáneas del mapa por conjunto de fuentes, sin mantener una caché que mezcle permisos.
+
+La compilación de producción ya pasó con `.next-verify`. Sobre esa compilación pasaron las pruebas de onboarding completo y reinicio, grafo con 30 nodos, tabla, ficha de Andina Retail, apertura de Recursos, animación del botón y tema. El campo fijo se verificó en 1440, 768 y 390 px sin desplazamiento del documento. Las respuestas de chat se simularon durante estas pruebas; no se llamó a un modelo real.
+
+Vercel CLI 68.0.0 está instalada y autenticada como `dgleonardogomez-8578`. Se instaló el plugin oficial en el ámbito del usuario de Codex y se autenticó el MCP global `https://mcp.vercel.com`. Las búsquedas de documentación y `list_teams` respondieron. El permiso MCP para el espacio Ruptline queda pendiente; la CLI sí pudo listar sus proyectos. Aún no se creó ni vinculó un proyecto durante la configuración global.
+
+Antes de publicar la aplicación completa deben resolverse las escrituras de Recursos y feedback en almacenamiento persistente compatible con Vercel y configurar la credencial del asistente. No se considera que la carga de archivos o las respuestas reales estén comprobadas en Vercel.
+
+## Verificación anterior a la integración
 
 - TypeScript: `node node_modules/typescript/bin/tsc --noEmit`, sin errores.
 - Next en modo desarrollo, puerto 3001, con respuestas HTTP 200.
@@ -36,7 +48,7 @@ Se conservan las API, el Agent SDK, los permisos, el perfil existente y los docu
 - Temas claro y oscuro, animación completa, movimiento reducido, etiquetas con hover y alineación derecha de los controles: comprobados en navegador.
 - Se verificó la carga efectiva de las imágenes visibles, no solo la ausencia de errores de JavaScript. La demo del hosting devolvía `403` porque su carpeta `assets/` tenía permisos `700`; se corrigió a directorios `755` y archivos `644`.
 - Se comparó la estructura con la base `31adfe2`: cuatro indicadores y tres casos de uso conservados. API, librerías de datos y `brain/` siguen sin diferencias respecto de esa base.
-- La compilación de producción con Turbopack falló al crear un proceso auxiliar de CSS: `node process exited before we could connect to it with exit code: 0`. El origen no se determinó. No se considera validada para despliegue de producción hasta repetir `npm run build` satisfactoriamente en el entorno del equipo.
+- En una verificación anterior, Turbopack falló al crear un proceso auxiliar de CSS. La compilación de producción posterior a la integración sí pasó, como se indica arriba.
 
 No se probó una consulta real a Claude ni se enviaron correcciones a la API de feedback.
 

@@ -1,0 +1,17 @@
+/* Keep the composer outside the conversation's scroll area. */
+.ui-shell.is-chat{height:100dvh;min-height:0;overflow:hidden}
+.ui-shell.is-chat .ui-main{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ui-shell.is-chat .ui-header{position:relative;flex-shrink:0}
+.ui-shell.is-chat main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ui-shell.is-chat .ui-chat-page{height:auto!important;min-height:0!important;flex:1;padding:0!important;overflow:hidden}
+.ui-chat-history{min-height:0;overscroll-behavior-y:contain;overflow-x:hidden}
+.ui-chat-input-area{flex-shrink:0}
+/* Diffuse gradients already have soft edges. Avoid a full-screen blur pass per frame. */
+body::before,body::after{filter:none;inset:0;animation-timing-function:steps(160,end)}
+.card,.card-2{backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.ui-header,.ui-rail{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.knowledge-graph{backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Keep the halo within the pill while limiting gradient repaint frequency. */
+.ask-composer::before{animation-timing-function:steps(120,end);inset:-8px}
+@media(max-width:600px){.ui-shell.is-chat .ui-main{padding-bottom:67px}.ui-main>main>.ui-chat-page{padding-bottom:0!important}.ui-rail{gap:4px;padding-left:12px;padding-right:12px}.ui-rail-link{width:32px;height:38px}.ui-rail-link svg{width:17px;height:17px}}
+@media(prefers-reduced-motion:reduce){body::before,body::after,.ask-composer::before{animation:none!important;will-change:auto}}

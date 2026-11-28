@@ -3,6 +3,7 @@ import Shell from "@/components/Shell";
 import "./globals.css";
 import "./glass-interface.css";
 import "./kinetic-details.css";
+import "./performance-layout.css";
 
 export const metadata: Metadata = {
   title: "Mycelium · Ventas",

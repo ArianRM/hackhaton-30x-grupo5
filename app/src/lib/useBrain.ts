@@ -28,21 +28,36 @@ export function useProfile() {
   return { profile, ready: raw !== null, update };
 }
 
+// Shell and page often request the same map together. Share only in-flight reads;
+// subsequent navigations still fetch current data and permission sets stay separate.
+const mapReads = new Map<string, Promise<BrainMap>>();
+function readMap(key: string) {
+  const pending = mapReads.get(key);
+  if (pending) return pending;
+  const request = fetch(`/api/mapa?fuentes=${encodeURIComponent(key)}`)
+    .then(async response => {
+      if (!response.ok) throw new Error("No se pudo leer el mapa");
+      return await response.json() as BrainMap;
+    })
+    .finally(() => { if (mapReads.get(key) === request) mapReads.delete(key); });
+  mapReads.set(key, request);
+  return request;
+}
+
 export function useBrainMap(connected: string[] | undefined) {
-  const [map, setMap] = useState<BrainMap | null>(null);
+  const [map, setMap] = useState<{ key: string; value: BrainMap } | null>(null);
   const key = connected?.join(",");
   useEffect(() => {
     if (key === undefined) return;
     let alive = true;
-    fetch(`/api/mapa?fuentes=${encodeURIComponent(key)}`)
-      .then((r) => r.json())
-      .then((m: BrainMap) => alive && setMap(m))
+    readMap(key)
+      .then((value) => alive && setMap({ key, value }))
       .catch(() => alive && setMap(null));
     return () => {
       alive = false;
     };
   }, [key]);
-  return map;
+  return map && map.key === key ? map.value : null;
 }
 
 export function formatDate(iso: string) {

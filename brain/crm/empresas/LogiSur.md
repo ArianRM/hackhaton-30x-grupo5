@@ -8,6 +8,8 @@ contacto_principal: Diego Paredes (Director Comercial)
 ultimo_contacto: 2026-08-20
 proximo_paso: Llamada de seguimiento post-implementación
 valor_estimado: 18000
+responsable: Carla Núñez
+responsable_desde: 2026-04-10
 ---
 
 # LogiSur (ejemplo)

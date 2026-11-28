@@ -20,19 +20,10 @@ Encuentra oportunidades en el historial. Nada inventado: cada oportunidad sale d
 
 ## Formato de salida
 
-```
-## Oportunidades (N)
+Bloques visuales de `CLAUDE.md`, sin texto largo entre ellos:
 
-### 1. <Empresa> — <tipo>
-- **Motivo de interés:** <cita corta> (`<ruta>`)
-- **Solución:** <id del catálogo> · **Valor:** <de ficha/propuesta, diciendo cuál>
-- **Último contacto:** <fecha> (`<ruta>`)
-- **Contacto sugerido:** <nombre y cargo> (`<ruta>`)
-- **Por qué hoy:** <hecho concreto>
-
-## Borrador de correo para la #1
-<correo breve de reactivación, 4-6 líneas, sin datos inventados>
-
-## Brechas
-- <dato que falta para prospectar mejor>
-```
+1. `resumen` — titulo "N oportunidades", kpis: cuántas por tipo (venta cruzada, recuperación, reactivar, similar).
+2. `oportunidades` — ordenadas por prioridad, con motivo (cita corta), solución, contacto, por qué hoy y fuente.
+3. `barras` — solo si hay cifras reales para comparar (por ejemplo días sin contacto por empresa o valor estimado), con el titulo diciendo qué se mide.
+4. `correo` — borrador de reactivación para la #1, 4-6 líneas, sin datos inventados.
+5. `alertas` — datos que faltan para prospectar mejor.

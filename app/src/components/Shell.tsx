@@ -1,0 +1,125 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { IconBell, IconFlag, IconHome, IconMap, IconSearch, IconSpark } from "./icons";
+import { useBrainMap, useProfile } from "@/lib/useBrain";
+
+const NAV = [
+  { href: "/", label: "Inicio", icon: IconHome },
+  { href: "/preguntar", label: "Pregúntale", icon: IconSpark },
+  { href: "/mapa", label: "Mapa de información", icon: IconMap },
+  { href: "/onboarding", label: "Onboarding", icon: IconFlag },
+];
+
+export default function Shell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { profile } = useProfile();
+  const map = useBrainMap(profile?.connected);
+  const [q, setQ] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const overdue = map?.pending.filter((p) => p.overdue).length ?? 0;
+  const team = [
+    { name: "Prospección", area: "Encuentra oportunidades", color: "var(--goal-1)", badge: map?.counts.oportunidadesAbiertas, href: "/preguntar?caso=prospectar" },
+    { name: "Seguimiento", area: "Qué quedó pendiente", color: "var(--goal-2)", badge: map?.counts.pendientesAbiertos, href: "/preguntar?caso=estado" },
+    { name: "Preparación", area: "Tu próxima reunión", color: "var(--goal-3)", badge: map?.events.filter((e) => e.date >= map.today).length, href: "/preguntar?caso=preparar" },
+  ];
+
+  return (
+    <div className="flex min-h-dvh">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface-1/70 px-4 py-5 backdrop-blur md:flex">
+        <div className="flex items-center gap-3 rounded-[10px] border border-line px-3 py-2.5">
+          <div className="grid h-8 w-8 place-items-center rounded-full bg-cta text-cta-ink serif text-lg">M</div>
+          <div className="min-w-0">
+            <div className="truncate text-[13px] font-medium">Mycelium</div>
+            <div className="truncate text-xs text-ink-2">Grupo 5 · Ventas</div>
+          </div>
+        </div>
+
+        <nav className="mt-6 space-y-1" aria-label="Principal">
+          {NAV.map(({ href, label, icon: Icon }) => {
+            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`flex items-center gap-3 rounded-[10px] px-3 py-2 text-[13px] transition ${active ? "bg-white/[0.07] text-ink" : "text-ink-2 hover:bg-white/[0.04] hover:text-ink"}`}
+              >
+                <Icon className="h-[18px] w-[18px]" />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="mt-8">
+          <div className="px-3 text-xs text-ink-2">Tu equipo</div>
+          <div className="mt-2 space-y-1">
+            {team.map((a) => (
+              <Link key={a.name} href={a.href} className="flex items-center gap-3 rounded-[10px] px-3 py-2 hover:bg-white/[0.04]">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line" style={{ background: `color-mix(in srgb, ${a.color} 18%, transparent)` }}>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke={a.color} strokeWidth="1.5" aria-hidden>
+                    <path d="M4 12a8 6 0 0 1 16 0zM10 12v6a2 2 0 0 0 4 0v-6" />
+                  </svg>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px]">{a.name}</span>
+                  <span className="block truncate text-xs text-ink-2">{a.area}</span>
+                </span>
+                {a.badge ? <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] text-ink-2">{a.badge}</span> : null}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <p className="mt-auto px-3 text-[11px] leading-relaxed text-ink-2">Prototipo con datos de ejemplo. Cada respuesta cita su fuente.</p>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-base/70 px-6 py-3 backdrop-blur">
+          <form
+            className="relative flex-1 max-w-xl"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (q.trim()) router.push(`/preguntar?q=${encodeURIComponent(q.trim())}`);
+              setQ("");
+            }}
+          >
+            <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-2" />
+            <input
+              ref={searchRef}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Busca un cliente o pregunta algo…"
+              aria-label="Buscar o preguntar"
+              className="field w-full py-2 pl-9 pr-14 text-[13px]"
+            />
+            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 text-[11px] text-ink-2">Ctrl K</kbd>
+          </form>
+          <Link href="/preguntar" className="btn-ghost flex items-center gap-2 text-[13px]">
+            <span aria-hidden>✦</span> Pregúntale
+          </Link>
+          <Link href="/" aria-label={overdue ? `${overdue} pendientes vencidos` : "Notificaciones"} className="relative rounded-[10px] p-2 text-ink-2 hover:bg-white/[0.05] hover:text-ink">
+            <IconBell className="h-[18px] w-[18px]" />
+            {overdue > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger" />}
+          </Link>
+        </header>
+        <main className="flex-1">{children}</main>
+      </div>
+    </div>
+  );
+}

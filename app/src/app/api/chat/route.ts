@@ -1,10 +1,14 @@
 import { runAgent } from "@/lib/agent";
+import { parseConnected } from "@/lib/connected";
+import type { Profile } from "@/lib/profile";
 
 export const maxDuration = 300;
 
+const clip = (v: unknown, n = 400) => (typeof v === "string" ? v.slice(0, n) : undefined);
+
 // Streams newline-delimited JSON ChatEvents to the client.
 export async function POST(req: Request) {
-  let body: { prompt?: unknown; sessionId?: unknown };
+  let body: { prompt?: unknown; sessionId?: unknown; connected?: unknown; profile?: Record<string, unknown> };
   try {
     body = await req.json();
   } catch {
@@ -15,10 +19,18 @@ export async function POST(req: Request) {
   if (!prompt) return Response.json({ error: "Falta el mensaje" }, { status: 400 });
   if (prompt.length > 20000) return Response.json({ error: "Mensaje demasiado largo" }, { status: 413 });
 
+  const connected = parseConnected(body.connected);
+  const p = body.profile ?? {};
+  const profile: Profile = {
+    rol: clip(p.rol), cartera: clip(p.cartera), rutina: clip(p.rutina),
+    herramientas: clip(p.herramientas), reglas: clip(p.reglas), exito: clip(p.exito),
+    connected,
+  };
+
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      for await (const event of runAgent(prompt, { sessionId, signal: req.signal })) {
+      for await (const event of runAgent(prompt, { sessionId, signal: req.signal, connected, profile })) {
         controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       }
       controller.close();
@@ -26,9 +38,6 @@ export async function POST(req: Request) {
   });
 
   return new Response(stream, {
-    headers: {
-      "Content-Type": "application/x-ndjson; charset=utf-8",
-      "Cache-Control": "no-cache",
-    },
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache" },
   });
 }

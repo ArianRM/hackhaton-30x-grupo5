@@ -1,0 +1,374 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import Link from "next/link";
+import type { ChatEvent } from "@/lib/agent";
+import { SOURCES, sourceForPath } from "@/lib/sources";
+import { useBrainMap, useProfile } from "@/lib/useBrain";
+import SourceDrawer from "./SourceDrawer";
+import { IconCopy, IconDownload, IconMail, IconThumbDown, IconThumbUp } from "./icons";
+
+type Caso = "prospectar" | "estado" | "preparar";
+
+/** Manual-effort estimates per use case (minutes). Shown labelled as estimates, never as measurements. */
+const ESTIMATE_MIN: Record<Caso, number> = { prospectar: 45, estado: 20, preparar: 40 };
+
+const CASE_INFO: Record<Caso, { eyebrow: string; title: string }> = {
+  prospectar: { eyebrow: "Prospección", title: "¿A quién le vendo hoy?" },
+  estado: { eyebrow: "Seguimiento", title: "¿Qué quedó pendiente con un cliente?" },
+  preparar: { eyebrow: "Preparación", title: "Prepara tu próxima reunión" },
+};
+
+function guessCaso(text: string): Caso | undefined {
+  const t = text.toLowerCase();
+  if (/(reuni[oó]n|ficha|preparar|prepárame|prepara)/.test(t)) return "preparar";
+  if (/(pendiente|acordamos|estado|seguimiento|c[oó]mo vamos)/.test(t)) return "estado";
+  if (/(prospect|oportunidad|interés|interes|vender|reactivar)/.test(t)) return "prospectar";
+}
+
+type Message = {
+  role: "user" | "assistant";
+  text: string;
+  steps: string[];
+  question?: string;
+  caso?: Caso;
+  durationMs?: number;
+  error?: string;
+  pending?: boolean;
+  feedback?: "ok" | "bad" | "sent";
+};
+
+const PATH_RE = /^[\w./ áéíóúñ-]+\.md$/i;
+
+export default function Ask() {
+  const params = useSearchParams();
+  const initialQ = params.get("q") ?? "";
+  const caso = (params.get("caso") as Caso | null) ?? undefined;
+  const { profile, ready } = useProfile();
+  const map = useBrainMap(profile?.connected);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const sessionId = useRef<string | undefined>(undefined);
+  const abortRef = useRef<AbortController | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const sentInitial = useRef<string | null>(null);
+
+  const connected = profile?.connected ?? SOURCES.map((s) => s.id);
+  const missing = SOURCES.filter((s) => !connected.includes(s.id));
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  // A question coming from the search box or the home CTA is sent once.
+  useEffect(() => {
+    if (!ready || !initialQ || sentInitial.current === initialQ) return;
+    sentInitial.current = initialQ;
+    void send(initialQ, caso);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, initialQ]);
+
+  function updateLast(fn: (m: Message) => Message) {
+    setMessages((prev) => [...prev.slice(0, -1), fn(prev[prev.length - 1])]);
+  }
+  function updateAt(i: number, fn: (m: Message) => Message) {
+    setMessages((prev) => prev.map((m, j) => (j === i ? fn(m) : m)));
+  }
+
+  async function send(prompt: string, forced?: Caso) {
+    const text = prompt.trim();
+    if (!text || busy) return;
+    const c = forced ?? guessCaso(text);
+    setInput("");
+    setBusy(true);
+    setMessages((prev) => [...prev, { role: "user", text, steps: [] }, { role: "assistant", text: "", steps: [], pending: true, question: text, caso: c }]);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const started = performance.now();
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: text, sessionId: sessionId.current, connected, profile }),
+        signal: controller.signal,
+      });
+      if (!res.ok || !res.body) {
+        const err = await res.json().catch(() => ({ error: res.statusText }));
+        throw new Error(err.error ?? "Error del servidor");
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const ev = JSON.parse(line) as ChatEvent;
+          if (ev.type === "text") updateLast((m) => ({ ...m, text: m.text + ev.text }));
+          else if (ev.type === "tool") updateLast((m) => ({ ...m, steps: [...m.steps, ev.label] }));
+          else if (ev.type === "done") {
+            sessionId.current = ev.sessionId;
+            updateLast((m) => ({ ...m, durationMs: ev.durationMs ?? performance.now() - started }));
+          } else if (ev.type === "error") updateLast((m) => ({ ...m, error: ev.message }));
+        }
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) updateLast((m) => ({ ...m, error: err instanceof Error ? err.message : String(err) }));
+    } finally {
+      updateLast((m) => ({ ...m, pending: false }));
+      setBusy(false);
+      abortRef.current = null;
+    }
+  }
+
+  function reset() {
+    abortRef.current?.abort();
+    sessionId.current = undefined;
+    setMessages([]);
+  }
+
+  async function sendFeedback(i: number, ok: boolean, note = "") {
+    const m = messages[i];
+    await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ok, text: note, context: m.question ?? "" }),
+    }).catch(() => {});
+    updateAt(i, (x) => ({ ...x, feedback: ok ? "ok" : "sent" }));
+  }
+
+  // Suggestions for the selected use case, built from the user's own data.
+  const suggestions: string[] = (() => {
+    if (!map) return [];
+    const empresas = [...new Set(map.rows.filter((r) => r.sourceId === "crm").map((r) => r.entity.replace(/^.*·\s*/, "")))];
+    if (caso === "estado") return empresas.slice(0, 4).map((e) => `¿Qué acordamos con ${e} y qué quedó pendiente?`);
+    if (caso === "preparar") return map.events.slice(0, 3).map((e) => `Prepárame la ficha de mi reunión con ${e.empresa} del ${e.date} a las ${e.time}.`);
+    if (caso === "prospectar")
+      return [
+        "¿Qué empresas de nuestro historial han mostrado interés en soluciones como las que ofrecemos? Dame las mejores oportunidades.",
+        "¿Qué clientes perdidos podríamos reactivar hoy y por qué?",
+      ];
+    return [
+      "¿Qué empresas han mostrado interés en automatización con IA?",
+      empresas[0] ? `¿Qué quedó pendiente con ${empresas[0]}?` : "",
+      map.nextEvent ? `Prepárame la ficha de mi reunión con ${map.nextEvent.empresa}.` : "",
+    ].filter(Boolean);
+  })();
+
+  return (
+    <div className="flex h-[calc(100dvh-57px)] flex-col">
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-3xl px-6 py-8">
+          {ready && !profile?.completedAt && (
+            <div className="card-2 mb-6 flex items-center justify-between gap-3 p-4 text-[13px]">
+              <span className="text-ink-2">Aún no hiciste el onboarding: uso todas las fuentes de ejemplo.</span>
+              <Link href="/onboarding" className="btn-ghost">Hacer onboarding</Link>
+            </div>
+          )}
+          {missing.length > 0 && (
+            <div className="mb-6 flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
+              <span className="chip chip-warn">Fuentes sin conectar</span>
+              {missing.map((s) => s.name).join(", ")}: las respuestas no incluirán esa información.
+            </div>
+          )}
+
+          {messages.length === 0 ? (
+            <div className="pt-6">
+              <div className="eyebrow">{caso ? CASE_INFO[caso].eyebrow : "02 · Pregúntale"}</div>
+              <h1 className="serif mt-2 text-[36px] leading-tight">{caso ? CASE_INFO[caso].title : "¿En qué te ayudo hoy?"}</h1>
+              <p className="mt-2 text-ink-2">Cada respuesta cita su fuente. Si falta un dato, te lo digo en lugar de inventarlo.</p>
+              <div className="mt-8 grid gap-3">
+                {suggestions.map((s) => (
+                  <button key={s} onClick={() => send(s, caso)} className="card-2 p-4 text-left text-[14px] transition hover:border-cta/50">
+                    {s}
+                  </button>
+                ))}
+                {!map && <div className="h-14 animate-pulse rounded-[10px] bg-white/5" />}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-8">
+              {messages.map((m, i) =>
+                m.role === "user" ? (
+                  <div key={i} className="flex justify-end">
+                    <div className="max-w-[85%] rounded-[16px] rounded-br-[6px] bg-surface-2 px-4 py-2.5 text-[14px]">{m.text}</div>
+                  </div>
+                ) : (
+                  <Answer key={i} m={m} onOpen={setOpen} onFeedback={(ok, note) => sendFeedback(i, ok, note)} onBad={() => updateAt(i, (x) => ({ ...x, feedback: "bad" }))} />
+                ),
+              )}
+              <div ref={bottomRef} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t border-line bg-base/80 backdrop-blur">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(input, caso);
+          }}
+          className="mx-auto flex max-w-3xl items-end gap-3 px-6 py-4"
+        >
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void send(input, caso);
+              }
+            }}
+            rows={1}
+            placeholder="Pregunta por un cliente, una reunión o una oportunidad…"
+            aria-label="Tu pregunta"
+            className="field max-h-40 flex-1 resize-none px-4 py-3 text-[14px]"
+          />
+          {messages.length > 0 && (
+            <button type="button" onClick={reset} className="btn-ghost text-[13px]">
+              Nueva
+            </button>
+          )}
+          <button type="submit" disabled={busy || !input.trim()} className="btn-cta text-[13px]">
+            {busy ? "Pensando…" : "Enviar"}
+          </button>
+        </form>
+      </div>
+
+      <SourceDrawer file={open} connected={connected} onClose={() => setOpen(null)} />
+    </div>
+  );
+}
+
+function textOf(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
+  return "";
+}
+
+function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: string) => void; onFeedback: (ok: boolean, note?: string) => void; onBad: () => void }) {
+  const [note, setNote] = useState("");
+  const [copied, setCopied] = useState(false);
+  const done = !m.pending && !m.error && m.text;
+  const cited = [...new Set([...m.text.matchAll(/`([^`]+\.md)`/g)].map((x) => x[1]).filter((p) => PATH_RE.test(p)))];
+
+  function exportMd() {
+    const blob = new Blob([`# ${m.question ?? "Respuesta"}\n\n${m.text}\n`], { type: "text/markdown" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `mycelium-${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  function mailto() {
+    const body = m.text.length > 1800 ? m.text.slice(0, 1800) + "\n\n[…recortado; exporta el .md para el texto completo]" : m.text;
+    window.location.href = `mailto:?subject=${encodeURIComponent(m.question ?? "Mycelium")}&body=${encodeURIComponent(body)}`;
+  }
+
+  return (
+    <div>
+      {m.steps.length > 0 && (
+        <details className="mb-3 text-xs text-ink-2" open={m.pending}>
+          <summary className="cursor-pointer select-none">{m.pending ? "Trabajando…" : `Consulté ${m.steps.length} ${m.steps.length === 1 ? "paso" : "pasos"}`}</summary>
+          <ul className="mt-2 space-y-1 border-l border-line pl-3">
+            {m.steps.map((s, j) => (
+              <li key={j}>{s}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {m.pending && !m.text && <p className="animate-pulse text-[13px] text-ink-2">Leyendo tus fuentes…</p>}
+      {m.text && (
+        <div className="md text-[14px]">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+              code({ className, children }) {
+                const t = textOf(Children.toArray(children));
+                if (!className && PATH_RE.test(t)) {
+                  const src = sourceForPath(t);
+                  return (
+                    <button onClick={() => onOpen(t)} className="chip chip-neutral mx-0.5 align-baseline hover:text-ink" title={t}>
+                      {src?.name ?? "Fuente"} · {t.split("/").pop()}
+                    </button>
+                  );
+                }
+                return <code className={className}>{children}</code>;
+              },
+            }}
+          >
+            {m.text}
+          </ReactMarkdown>
+        </div>
+      )}
+      {m.error && <p className="mt-2 text-[13px] text-danger">{m.error}</p>}
+
+      {done && (
+        <div className="mt-5 space-y-3">
+          {cited.length === 0 && (
+            <p className="flex items-center gap-2 text-xs text-warn">
+              <span className="chip chip-warn">Sin fuentes</span> Esta respuesta no citó documentos; tómala con cautela.
+            </p>
+          )}
+          {m.caso && m.durationMs && (
+            <p className="text-xs text-ink-2">
+              Esto te habría tomado unos <strong className="text-ink">{ESTIMATE_MIN[m.caso]} min</strong> a mano; Mycelium lo hizo en{" "}
+              <strong className="text-ink">{Math.max(1, Math.round(m.durationMs / 1000))} s</strong>. <span className="opacity-70">(Tiempo manual estimado.)</span>
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={async () => {
+                await navigator.clipboard.writeText(m.text);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              }}
+              className="btn-ghost inline-flex items-center gap-1.5 text-[13px]"
+            >
+              <IconCopy className="h-4 w-4" /> {copied ? "Copiado" : "Copiar"}
+            </button>
+            <button onClick={exportMd} className="btn-ghost inline-flex items-center gap-1.5 text-[13px]">
+              <IconDownload className="h-4 w-4" /> Exportar .md
+            </button>
+            <button onClick={mailto} className="btn-ghost inline-flex items-center gap-1.5 text-[13px]">
+              <IconMail className="h-4 w-4" /> Enviar por correo
+            </button>
+          </div>
+          {m.feedback === undefined && (
+            <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
+              <span>¿Te sirvió?</span>
+              <button onClick={() => onFeedback(true)} className="btn-ghost inline-flex items-center gap-1.5">
+                <IconThumbUp className="h-4 w-4" /> Esto está bien
+              </button>
+              <button onClick={onBad} className="btn-ghost inline-flex items-center gap-1.5">
+                <IconThumbDown className="h-4 w-4" /> Esto está mal
+              </button>
+            </div>
+          )}
+          {m.feedback === "bad" && (
+            <div className="flex gap-2">
+              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="¿Qué está mal? Lo guardo para no repetirlo." className="field flex-1 px-3 py-2 text-[13px]" autoFocus />
+              <button onClick={() => note.trim() && onFeedback(false, note)} className="btn-ghost text-[13px]">
+                Guardar corrección
+              </button>
+            </div>
+          )}
+          {m.feedback === "ok" && <p className="text-xs text-ok">Gracias, lo tendré en cuenta.</p>}
+          {m.feedback === "sent" && <p className="text-xs text-ok">Corrección guardada en la memoria. La aplicaré en las próximas respuestas.</p>}
+        </div>
+      )}
+    </div>
+  );
+}

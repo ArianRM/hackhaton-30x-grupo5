@@ -10,9 +10,9 @@ Se conservaron la identidad, la pastilla y menú móvil, los SVG del usuario, Tr
 
 Validación: compilación de producción correcta; recorrido de las dos rutas del onboarding (escritorio y móvil), reanudación del borrador, siete fuentes, persistencia de nombre y módulos, arranque/cierre del tour, Mi espacio, Cerebro y Rescatar. La conversación de comprobación usó una respuesta simulada, sin aprobar acciones ni cargar archivos en el backend compartido.
 
-GitHub identifica a `LeonardoRuptline` con permiso de lectura, sin `push`, en `ArianRM/hackhaton-30x-grupo5`. La comprobación de publicación fue rechazada con HTTP 403. La rama queda local hasta que Arian conceda permiso de colaborador. No se hizo push a main ni se abrió un PR.
+GitHub ya concede permiso de escritura a `LeonardoRuptline`. La rama está publicada en `origin/codex/leo-diseno-onboarding` y tiene seguimiento remoto. No se hizo push a main ni se abrió un PR.
 
-Con el permiso concedido, publicar esta rama con `git push -u origin codex/leo-diseno-onboarding`. Los cambios futuros se hacen en ella; para incorporar avances, usar `git fetch origin` y `git merge origin/main`, resolver conflictos y comprobar el build antes de publicar. Integrar en main se hace después mediante un pull request revisado por el equipo.
+Los cambios futuros se hacen en esta rama y se publican con `git push`. Para incorporar avances, usar `git fetch origin` y `git merge origin/main`, resolver conflictos y comprobar el build antes de publicar. Integrar en main se hace después mediante un pull request revisado por el equipo.
 
 ## Alcance de esta propuesta
 

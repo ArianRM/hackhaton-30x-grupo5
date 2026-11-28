@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import ParticleWelcome from "@/components/ParticleWelcome";
+import ThemeToggle from "@/components/ThemeToggle";
+import { useTheme } from "@/components/ThemeProvider";
 import {
-  AREAS, answersText, areaById, buildProfile, clearDraft, EMPTY_DRAFT, joinAns, sourcesFromTools, stepsFor, useDraft,
+  AREAS, answersText, areaById, buildProfile, clearDraft, joinAns, sourcesFromTools, stepsFor, useDraft,
   type Answers, type Draft, type Ruta, type Step,
 } from "@/lib/onboarding";
 import { SOURCES, type SourceId } from "@/lib/sources";
@@ -59,14 +63,9 @@ export default function Onboarding() {
   const editing = !!profile?.completedAt;
 
   return (
-    <Frame onExit={editing ? () => { clearDraft(); router.push("/espacio"); } : undefined}>
+    <Frame phase={draft.fase} onExit={editing ? () => { clearDraft(); router.push("/espacio"); } : undefined}>
       {draft.fase === "bienvenida" && (
-        <Welcome
-          resumable={hasSaved && (draft.paso > 0 || Object.keys(draft.respuestas).length > 0)}
-          onStart={() => set({ fase: "ruta" })}
-          onResume={() => set({ fase: draft.ruta ? "preguntas" : "ruta" })}
-          onRestart={() => save({ ...EMPTY_DRAFT, fase: "ruta" })}
-        />
+        <ParticleWelcome onStart={() => set({ fase: hasSaved && draft.ruta && (draft.paso > 0 || Object.keys(draft.respuestas).length > 0) ? "preguntas" : "ruta" })} />
       )}
       {draft.fase === "ruta" && (
         <RouteChoice
@@ -84,72 +83,23 @@ export default function Onboarding() {
 
 /* ---------- Layout ---------- */
 
-function Frame({ children, onExit }: { children?: React.ReactNode; onExit?: () => void }) {
+function Frame({ children, onExit, phase }: { children?: React.ReactNode; onExit?: () => void; phase?: string }) {
+  const { dark, toggle } = useTheme();
+  const content = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!phase || phase === "bienvenida") return;
+    const heading = content.current?.querySelector<HTMLElement>("h1, h2");
+    heading?.setAttribute("tabindex", "-1");
+    heading?.focus({ preventScroll: true });
+  }, [phase]);
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-base" style={{ background: "radial-gradient(70rem 50rem at 10% -10%, color-mix(in srgb, var(--bg-glow-1) 80%, transparent), transparent 60%), radial-gradient(60rem 50rem at 110% 110%, color-mix(in srgb, var(--bg-glow-2) 90%, transparent), transparent 60%), var(--bg-base)" }}>
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <div className="flex items-center gap-2.5">
-          <div className="serif grid h-8 w-8 place-items-center rounded-full bg-cta text-lg text-cta-ink">M</div>
-          <span className="text-[13px] font-medium tracking-wide">Mycelium</span>
-        </div>
-        {onExit && <button onClick={onExit} className="btn-ghost text-[13px]">Salir sin guardar</button>}
+    <div className="ob-frame fixed inset-0 z-50 overflow-y-auto bg-base" data-welcome={phase === "bienvenida"}>
+      <header className="ob-frame-header">
+        <Image className="ob-frame-logo" src={dark ? "/brand/mycelium-logo-dark.svg" : "/brand/mycelium-logo.svg"} width={156} height={40} alt="Mycelium AI" unoptimized loading="eager" />
+        <div className="ob-frame-actions">{onExit && <button onClick={onExit} className="btn-ghost text-[13px]">Salir sin guardar</button>}<ThemeToggle dark={dark} onChange={toggle} /></div>
       </header>
-      <main className="mx-auto max-w-6xl px-6 pb-16 pt-6 sm:pt-12">{children}</main>
+      <main ref={content} className="ob-frame-main mx-auto max-w-6xl px-6 pb-16 pt-6 sm:pt-12">{children}</main>
     </div>
-  );
-}
-
-function Mycelia() {
-  // A small network that draws itself: the brand's idea of connected knowledge.
-  const nodes: [number, number][] = [[60, 120], [150, 60], [250, 110], [330, 50], [200, 190], [320, 170], [110, 210], [400, 120]];
-  const links: [number, number][] = [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5], [4, 6], [0, 6], [3, 7], [5, 7], [1, 4]];
-  return (
-    <svg viewBox="0 0 460 250" className="h-auto w-full max-w-md" aria-hidden>
-      {links.map(([a, b], i) => (
-        <path key={i} className="ob-line" style={{ animationDelay: `${i * 0.12}s` }} d={`M${nodes[a][0]} ${nodes[a][1]} Q ${(nodes[a][0] + nodes[b][0]) / 2} ${(nodes[a][1] + nodes[b][1]) / 2 - 18} ${nodes[b][0]} ${nodes[b][1]}`} fill="none" stroke="var(--accent-eyebrow)" strokeOpacity="0.45" strokeWidth="1.2" />
-      ))}
-      {nodes.map(([x, y], i) => (
-        <g key={i}>
-          <circle cx={x} cy={y} r={i === 2 ? 9 : 5} fill={i === 2 ? "var(--cta-bg)" : "var(--surface-2)"} stroke="var(--accent-eyebrow)" strokeOpacity="0.7" />
-          <circle cx={x} cy={y} r={i === 2 ? 16 : 10} fill="none" stroke="var(--cta-bg)" strokeOpacity="0.35" className="ob-node" style={{ animationDelay: `${i * 0.4}s` }} />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-/* ---------- 1. Bienvenida ---------- */
-
-function Welcome({ resumable, onStart, onResume, onRestart }: { resumable: boolean; onStart: () => void; onResume: () => void; onRestart: () => void }) {
-  return (
-    <section className="grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
-      <div>
-        <div className="eyebrow ob-in">Primer ingreso</div>
-        <h1 className="serif ob-in-2 mt-4 text-[52px] leading-[1.05] sm:text-[64px]">Bienvenido a Mycelium</h1>
-        <p className="ob-in-3 mt-5 max-w-lg text-[16px] leading-relaxed text-ink-2">
-          Antes de entrar, quiero conocerte: tu área, lo que haces y lo que te quita tiempo. Con eso preparo tu espacio de trabajo, te recomiendo módulos y adapto cómo te respondo.
-        </p>
-        <ul className="ob-in-3 mt-6 space-y-2 text-[14px] text-ink-2">
-          {["Unas pocas preguntas, con respuestas sugeridas", "Sirve para cualquier área, no solo tecnología", "Tu progreso se guarda: puedes volver cuando quieras"].map((t) => (
-            <li key={t} className="flex items-center gap-2"><IconCheck className="h-4 w-4 text-cta" /> {t}</li>
-          ))}
-        </ul>
-        <div className="ob-in-3 mt-10 flex flex-wrap items-center gap-3">
-          {resumable ? (
-            <>
-              <button onClick={onResume} className="btn-cta flex items-center gap-2 px-6 py-3 text-[15px]">Continuar donde lo dejé <IconArrowRight className="h-4 w-4" /></button>
-              <button onClick={onRestart} className="btn-ghost">Empezar de nuevo</button>
-            </>
-          ) : (
-            <button onClick={onStart} className="btn-cta flex items-center gap-2 px-6 py-3 text-[15px]" autoFocus>Comenzar <IconArrowRight className="h-4 w-4" /></button>
-          )}
-        </div>
-      </div>
-      <div className="ob-in-2 card hidden place-items-center p-8 lg:grid">
-        <Mycelia />
-        <p className="mt-4 text-center text-[13px] text-ink-2">Lo que sabe tu equipo, conectado y con la fuente de cada dato.</p>
-      </div>
-    </section>
   );
 }
 

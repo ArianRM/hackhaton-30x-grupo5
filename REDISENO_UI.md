@@ -4,7 +4,13 @@ Rama actual de trabajo: `codex/leo-diseno-onboarding`, creada desde `codex/leo-u
 
 ## Actualización del repositorio y onboarding
 
-Se integraron los avances del equipo hasta `e9f3d64`, incluyendo Recursos en Supabase, Cerebro, Mi espacio, selección de módulos, recomendaciones, el tour guiado y los flujos Rescatar, Retomar y Preparar. El usuario pidió primero usar el onboarding exactamente como está en el equipo; no se modificaron `app/src/app/onboarding/page.tsx`, `lib/onboarding.ts`, `lib/recommendations.ts` ni `lib/workspace.ts` respecto de ese commit.
+Se integraron los avances del equipo hasta `e9f3d64`, incluyendo Recursos en Supabase, Cerebro, Mi espacio, selección de módulos, recomendaciones, el tour guiado y los flujos Rescatar, Retomar y Preparar. Primero se incorporó el onboarding original y después el usuario pidió rediseñar su bienvenida. Las preguntas, rutas, módulos, permisos y recomendaciones siguen siendo las del equipo; `lib/onboarding.ts`, `lib/recommendations.ts` y `lib/workspace.ts` no se modificaron respecto de ese commit.
+
+### Bienvenida de partículas
+
+La entrada muestra únicamente el logo oficial, el selector de tema y Comenzar. `ParticleWelcome.tsx` muestrea el SVG real en canvas y convierte su silueta en puntos con conexiones cercanas. Los puntos se reúnen al entrar, reaccionan al puntero y regresan a su posición; Comenzar los dispersa durante 900 ms antes de continuar al flujo existente y enfocar el encabezado de la siguiente pantalla. Los borradores existentes se conservan.
+
+El tema está compartido entre el onboarding y la aplicación con `ThemeProvider`; cambia la variante oficial del logo y los colores del canvas y del botón. La navegación de fondo queda inerte durante el onboarding. El canvas limita la densidad en móvil, el factor de píxeles y el dibujo a 30 cuadros por segundo; pausa el dibujo con la pestaña oculta y libera sus eventos al salir. Movimiento reducido presenta la figura sin movimiento y avanza sin esperar la dispersión. Se comprobaron ambos temas, interacción, transición, foco y pantallas de 320 y 390 px.
 
 Se conservaron la identidad, la pastilla y menú móvil, los SVG del usuario, Truffle en el chat, el campo fijo y la conexión al backend compartido. Se adaptaron las rutas, los contadores, el contexto de visualizaciones y las referencias del tour a las nuevas funciones. La lectura de datos usa ahora el hook y los permisos actuales del equipo, incluidos los cambios tras aprobar una acción.
 

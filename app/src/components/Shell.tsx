@@ -11,6 +11,7 @@ import Tour from "./Tour";
 import { MODULES } from "@/lib/modules";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import ThemeToggle from "./ThemeToggle";
+import { useTheme } from "./ThemeProvider";
 import { flyAskToComposer } from "./askMotion";
 
 const NAV = [
@@ -32,7 +33,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   const { profile } = useProfile();
   const map = useBrainMap(profile);
   const [q, setQ] = useState("");
-  const [dark, setDark] = useState(false);
+  const { dark, toggle } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -71,7 +72,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
     <div className={`ui-shell ${pathname === "/preguntar" || pathname === "/cerebro" ? "is-chat" : ""}`}>
       <OnboardingGate />
       <Tour />
-      <aside className="ui-rail" aria-label="Menú principal">
+      <aside className="ui-rail" aria-label="Menú principal" inert={pathname.startsWith("/onboarding")}>
         <Link href="/" className="ui-brand-link ui-rail-link" aria-label="Mycelium · Grupo 5">
           <Image src={dark ? "/brand/mycelium-mark-dark.svg" : "/brand/mycelium-mark.svg"} width={36} height={36} alt="" unoptimized />
           <span className="ui-tooltip"><strong>Mycelium</strong><small>Grupo 5 · Ventas</small></span>
@@ -104,7 +105,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="ui-main">
-        <header className="ui-header">
+        <header className="ui-header" inert={pathname.startsWith("/onboarding")}>
           <Link href="/" className="ui-mobile-logo"><Image src={dark ? "/brand/mycelium-logo-dark.svg" : "/brand/mycelium-logo.svg"} width={130} height={34} alt="Mycelium AI" unoptimized /></Link>
           <div className="ui-mobile-navigation" ref={mobileMenuRef}>
             <button ref={mobileMenuButtonRef} type="button" className="ui-mobile-menu-button" aria-label="Menú principal" aria-expanded={mobileMenuOpen} aria-controls="mobile-primary-navigation" onClick={() => setMobileMenuOpen(value => !value)}>
@@ -138,7 +139,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
             <Link href="/" data-tour="avisos" className="ui-icon-button ui-soft-button" aria-label={overdue ? `${overdue} pendientes vencidos` : "Notificaciones"}>
               <IconBell />{overdue > 0 && <span className="ui-notification-dot" />}
             </Link>
-            <ThemeToggle dark={dark} onChange={() => setDark(value => !value)} />
+            <ThemeToggle dark={dark} onChange={toggle} />
           </div>
         </header>
         <main>{children}</main>

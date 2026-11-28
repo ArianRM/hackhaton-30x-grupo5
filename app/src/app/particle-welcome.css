@@ -1,0 +1,22 @@
+.ob-frame{background:var(--bg-base);isolation:isolate}
+.ob-frame-header{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;max-width:none;padding:28px 48px;height:100px}
+.ob-frame-logo{width:156px;height:auto;display:block}
+.ob-frame-actions{display:flex;align-items:center;gap:18px}
+.ob-frame[data-welcome=true]{overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#a8b59a12,transparent 55%),var(--bg-base)}
+.ob-frame[data-welcome=true]>.ob-frame-main{max-width:none;padding:0;height:calc(100dvh - 100px)}
+.ob-particle-welcome{position:relative;width:100%;height:100%;min-height:320px}
+.ob-particle-stage{position:absolute;inset:0;touch-action:pan-y}
+.ob-particle-stage canvas{width:100%;height:100%;display:block}
+.ob-particle-fallback{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(55vw,360px);height:auto;opacity:.4;pointer-events:none}
+.ob-particle-stage canvas[data-ready=true]+.ob-particle-fallback{display:none}
+.ob-particle-action{position:absolute;bottom:9%;left:0;right:0;display:flex;justify-content:center;pointer-events:none;transition:opacity .3s,transform .5s}
+.ob-begin{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:48px;min-width:190px;min-height:58px;padding:15px 24px;border-radius:99px;background:#15140F;color:#F6F2EB;border:1px solid #ffffff1a;font-size:15px;box-shadow:0 5px 22px #15140f0a;transition:transform .25s,box-shadow .25s}
+.ob-begin span{font-size:23px;line-height:1}
+.ob-begin:hover{transform:translateY(-3px);box-shadow:0 9px 30px #15140f15}
+.ob-begin:focus-visible{outline:2px solid var(--accent-eyebrow);outline-offset:6px}
+:root[data-theme=dark] .ob-begin{background:#F6F2EB;color:#15140F}
+.ob-particle-welcome[data-leaving=true] .ob-particle-action{opacity:0;transform:translateY(14px);pointer-events:none}
+.ob-particle-welcome[data-leaving=true] .ob-begin{pointer-events:none}
+.ob-frame-main h1:focus,.ob-frame-main h2:focus{outline:none}
+@media(max-width:600px){.ob-frame-header{height:84px;padding:18px 24px}.ob-frame-logo{width:140px}.ob-frame[data-welcome=true]>.ob-frame-main{height:calc(100dvh - 84px);padding-bottom:0!important}.ob-particle-action{bottom:12%}.ob-begin{min-width:180px;min-height:56px}.ob-frame-actions{gap:10px}}
+@media(prefers-reduced-motion:reduce){.ob-particle-action,.ob-begin{transition:none}.ob-begin:hover{transform:none}}

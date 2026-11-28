@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
-import { IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
+import { IconBrain, IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
 import OnboardingGate from "./OnboardingGate";
 import ModuleIcon from "./ModuleIcon";
 import { WORKSPACE_MODULES, withPrincipal } from "@/lib/workspace";
@@ -16,6 +16,7 @@ const NAV: NavItem[] = [
   { href: "/", label: "Mi cartera", icon: IconHome },
   { href: "/clientes", label: "Clientes", icon: IconUsers },
   { href: "/preguntar", label: "Truffle", icon: IconSpark },
+  { href: "/cerebro", label: "Cerebro", icon: IconBrain },
   { href: "/mapa", label: "Mapa de información", icon: IconMap, module: "mapa" },
   { href: "/recursos", label: "Recursos", icon: IconFile, module: "recursos" },
   { href: "/espacio", label: "Mi espacio", icon: IconFlag },
@@ -135,6 +136,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </form>
           <Link href="/preguntar" className="btn-ghost flex items-center gap-2 text-[13px]">
             <span aria-hidden>✦</span> Truffle
+          </Link>
+          <Link href="/cerebro" className="btn-ghost hidden items-center gap-2 text-[13px] sm:flex">
+            <IconBrain className="h-4 w-4" /> Cerebro
           </Link>
           {active.includes("recursos") && (
             <Link href="/recursos" aria-label="Recursos" className="btn-ghost shrink-0 md:hidden">

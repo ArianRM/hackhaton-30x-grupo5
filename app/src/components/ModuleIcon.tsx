@@ -1,8 +1,8 @@
 import type { ModuleIcon as Kind } from "@/lib/workspace";
-import { IconCoins, IconCube, IconFile, IconHeadset, IconMap, IconMegaphone, IconSpark, IconTruck, IconUsers } from "./icons";
+import { IconBrain, IconCoins, IconCube, IconFile, IconHeadset, IconMap, IconMegaphone, IconSpark, IconTruck, IconUsers } from "./icons";
 
 const MAP: Record<Kind, (p: { className?: string }) => React.ReactNode> = {
-  spark: IconSpark, file: IconFile, map: IconMap, coins: IconCoins, truck: IconTruck,
+  brain: IconBrain, spark: IconSpark, file: IconFile, map: IconMap, coins: IconCoins, truck: IconTruck,
   people: IconUsers, megaphone: IconMegaphone, headset: IconHeadset, cube: IconCube,
 };
 

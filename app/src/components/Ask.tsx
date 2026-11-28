@@ -29,12 +29,22 @@ type Message = {
   feedback?: "ok" | "bad" | "sent";
 };
 
+const CEREBRO_SUGGESTIONS = [
+  "¿Quién aprueba un descuento mayor al 5% y cómo se pide?",
+  "¿Cómo es el proceso desde que un cliente pide una cotización hasta que se despacha?",
+  "¿Cuántos días de vacaciones tengo y con cuánta anticipación se piden?",
+  "¿Cuáles son los objetivos de cada área este año?",
+  "¿Qué está pasando hoy con Casa Verde en todas las áreas?",
+];
+
 const PATH_RE = /^[\w./ áéíóúñ-]+\.md$/i;
 
-export default function Ask() {
+/** Chat. "truffle" is the sales assistant with its cases; "cerebro" answers about the whole organization. */
+export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro" }) {
   const params = useSearchParams();
   const initialQ = params.get("q") ?? "";
-  const caso = parseCaso(params.get("caso"));
+  const cerebro = modo === "cerebro";
+  const caso = cerebro ? undefined : parseCaso(params.get("caso"));
   const { profile, ready } = useProfile();
   const map = useBrainMap(profile);
   const estado = useEstado();
@@ -75,7 +85,7 @@ export default function Ask() {
   async function send(prompt: string, forced?: Caso) {
     const text = prompt.trim();
     if (!text || busy) return;
-    const c = forced ?? guessCaso(text);
+    const c = cerebro ? undefined : forced ?? guessCaso(text);
     setInput("");
     setBusy(true);
     setMessages((prev) => [...prev, { role: "user", text, steps: [] }, { role: "assistant", text: "", steps: [], pending: true, question: text, caso: c }]);
@@ -87,7 +97,7 @@ export default function Ask() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: text, sessionId: sessionId.current, connected, profile, caso: c }),
+        body: JSON.stringify({ prompt: text, sessionId: sessionId.current, connected, profile, caso: c, modo }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
@@ -141,6 +151,7 @@ export default function Ask() {
 
   // Suggestions for the selected case, built from the user's own data.
   const suggestions: string[] = (() => {
+    if (cerebro) return CEREBRO_SUGGESTIONS;
     if (!map) return [];
     const clientes = map.rows.filter((r) => r.sourceId === "memoria" && r.entity.startsWith("Cliente · ")).map((r) => r.entity.replace(/^Cliente · /, ""));
     const tomorrow = new Date(Date.parse(map.today) + 86_400_000).toISOString().slice(0, 10);
@@ -176,9 +187,18 @@ export default function Ask() {
 
           {messages.length === 0 ? (
             <div className="pt-6">
-              <div className="eyebrow">{caso ? CASE_INFO[caso].eyebrow : "Pregúntale"}</div>
-              <h1 className="serif mt-2 text-[36px] leading-tight">{caso ? CASE_INFO[caso].title : "¿En qué te ayudo hoy?"}</h1>
-              <p className="mt-2 text-ink-2">Soy Truffle. Cada dato lleva su fuente (canal y fecha); si falta algo, te lo digo en lugar de inventarlo. Nunca envío nada sin tu aprobación.</p>
+              <div className="eyebrow">{cerebro ? "Cerebro de Mycelium" : caso ? CASE_INFO[caso].eyebrow : "Pregúntale"}</div>
+              <h1 className="serif mt-2 text-[36px] leading-tight">{cerebro ? "Pregúntale a toda la organización" : caso ? CASE_INFO[caso].title : "¿En qué te ayudo hoy?"}</h1>
+              <p className="mt-2 text-ink-2">
+                {cerebro
+                  ? "Clientes, equipo, políticas, procesos, operaciones o finanzas: busco en todo lo que la organización sabe y te respondo con la fuente de cada dato. Si no está en ninguna parte, te lo digo y te sugiero a quién preguntar."
+                  : "Soy Truffle. Cada dato lleva su fuente (canal y fecha); si falta algo, te lo digo en lugar de inventarlo. Nunca envío nada sin tu aprobación."}
+              </p>
+              {cerebro ? (
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {["Personas y equipos", "Políticas", "Procesos", "Clientes", "Operaciones", "Finanzas", "Objetivos"].map((t) => <span key={t} className="chip chip-neutral">{t}</span>)}
+                </div>
+              ) : (
               <nav className="mt-6 flex flex-wrap gap-2" aria-label="Casos">
                 {MODULES.map((m) => (
                   <Link
@@ -192,13 +212,14 @@ export default function Ask() {
                   </Link>
                 ))}
               </nav>
+              )}
               <div className="mt-8 grid gap-3">
                 {suggestions.map((s) => (
                   <button key={s} onClick={() => send(s, caso)} className="card-2 p-4 text-left text-[14px] transition hover:border-cta/50">
                     {s}
                   </button>
                 ))}
-                {!map && <div className="h-14 animate-pulse rounded-[10px] bg-white/5" />}
+                {!map && !cerebro && <div className="h-14 animate-pulse rounded-[10px] bg-white/5" />}
               </div>
             </div>
           ) : (
@@ -236,7 +257,7 @@ export default function Ask() {
               }
             }}
             rows={1}
-            placeholder="Pregúntale a Truffle por una reunión, un acuerdo o una cotización…"
+            placeholder={cerebro ? "Pregunta lo que quieras sobre la organización…" : "Pregúntale a Truffle por una reunión, un acuerdo o una cotización…"}
             aria-label="Tu pregunta"
             className="field max-h-40 flex-1 resize-none px-4 py-3 text-[14px]"
           />

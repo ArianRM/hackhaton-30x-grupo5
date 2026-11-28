@@ -22,7 +22,7 @@ export const SOURCES: SourceDef[] = [
 ];
 
 // Always readable: rules, catalog, skills and the team's memory (cartera, corrections, state).
-export const ALWAYS_ON = ["CLAUDE.md", "catalogo.md", "memoria", ".claude"];
+export const ALWAYS_ON = ["CLAUDE.md", "catalogo.md", "organizacion", "memoria", ".claude"];
 
 /** Folders nobody reads through Mycelium: chats Laura did not authorize. */
 export const UNAUTHORIZED_DIR = "whatsapp/no-autorizados";

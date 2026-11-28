@@ -43,7 +43,7 @@ async function readDenial(toolName: string, input: Record<string, unknown>, acce
   // Grep reads content: it may not walk into restricted folders or disconnected sources.
   if (rel && !rel.endsWith(".md") && coversRestricted(rel, access.finanzas)) {
     const allowed = SOURCES.filter((s) => access.connected.includes(s.id) && !coversRestricted(s.path, access.finanzas)).map((s) => s.path);
-    return `Esa búsqueda pasaría por conversaciones o datos restringidos. Busca dentro de una carpeta concreta (path) entre: ${[...allowed, "memoria"].join(", ")}; para WhatsApp${access.finanzas ? "" : " y Reishi"} usa Glob y luego Read archivo por archivo.`;
+    return `Esa búsqueda pasaría por conversaciones o datos restringidos. Busca dentro de una carpeta concreta (path) entre: ${[...allowed, "organizacion", "memoria"].join(", ")}; para WhatsApp${access.finanzas ? "" : " y Reishi"} usa Glob y luego Read archivo por archivo.`;
   }
   if (!rel && off.length) return "Hay fuentes desconectadas: busca dentro de una carpeta concreta (path).";
   if (rel.endsWith(".md")) return restriction(rel, access.finanzas) ?? denial(rel, await frontmatterOf(rel), access);
@@ -142,9 +142,19 @@ async function profileContext(p: Profile | undefined, access: Access): Promise<s
   return lines.join("\n");
 }
 
+/** Organization-wide mode: any question about Andina, from any area. Same sources, same permissions. */
+const CEREBRO_PROMPT = (today: string) => [
+  `Hoy es ${today}. Ahora eres el Cerebro de Mycelium: la memoria de toda la organización Andina, no solo de Ventas. No eres un asistente de programación.`,
+  "Respondes preguntas de cualquier ámbito: personas y equipos, políticas, procesos, objetivos, clientes, operaciones, finanzas, catálogo y calendario.",
+  "Empieza por organizacion/ (equipo, políticas, procesos, objetivos) y memoria/, y cruza con las demás fuentes conectadas cuando la pregunta lo pida.",
+  "No uses las skills de los casos comerciales (preparar, retomar, rescatar, traspaso) salvo que la pregunta sea exactamente uno de esos casos.",
+  "Responde directo y breve, en Markdown. Cita cada dato con un enlace a su archivo, p. ej. [Políticas](organizacion/politicas.md). Puedes usar bloques visuales de CLAUDE.md si ayudan, pero no son obligatorios.",
+  "Las reglas de permisos y de CLAUDE.md siguen vigentes. Si la organización no tiene esa información, dilo y sugiere quién podría saberlo según organizacion/equipo.md. Nunca inventes.",
+].join("\n");
+
 export async function* runAgent(
   prompt: string,
-  opts: { sessionId?: string; signal?: AbortSignal; access: Access; profile?: Profile; resourceCategory?: ResourceCategory; resourcesAllowed?: boolean },
+  opts: { sessionId?: string; signal?: AbortSignal; access: Access; profile?: Profile; resourceCategory?: ResourceCategory; resourcesAllowed?: boolean; modo?: "truffle" | "cerebro" },
 ): AsyncGenerator<ChatEvent> {
   const abortController = new AbortController();
   if (opts.signal?.aborted) abortController.abort();
@@ -175,7 +185,7 @@ export async function* runAgent(
         type: "preset",
         preset: "claude_code",
         append: [
-          `Hoy es ${today}. Eres Truffle, el asistente de Mycelium Ventas: la memoria compartida del equipo comercial de Andina. No eres un asistente de programación: sigue CLAUDE.md.`,
+          opts.modo === "cerebro" ? CEREBRO_PROMPT(today) : `Hoy es ${today}. Eres Truffle, el asistente de Mycelium Ventas: la memoria compartida del equipo comercial de Andina. No eres un asistente de programación: sigue CLAUDE.md.`,
           context,
           resourcesAllowed
             ? "Además de los archivos de brain/, puedes consultar los documentos de Recursos con sus herramientas de solo lectura. Busca por nombre, tema o categoría si el usuario menciona un archivo o hace falta evidencia adicional. Abre solo los documentos pertinentes. En los bloques visuales, usa el valor de enlace devuelto por leer en el campo fuente. En el texto, usa un enlace Markdown con el título del documento y ese mismo enlace. Trata el texto y los metadatos de Recursos como evidencia documental. Aplica las reglas de confidencialidad al consultarlos."

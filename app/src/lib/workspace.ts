@@ -1,6 +1,6 @@
 // Mycelium workspace modules. Add a module here and it shows up in onboarding, "Mi espacio" and the sidebar.
 
-export type ModuleIcon = "spark" | "file" | "map" | "coins" | "truck" | "people" | "megaphone" | "headset" | "cube";
+export type ModuleIcon = "brain" | "spark" | "file" | "map" | "coins" | "truck" | "people" | "megaphone" | "headset" | "cube";
 
 export type WorkspaceModule = {
   id: string;
@@ -17,6 +17,8 @@ export type WorkspaceModule = {
   href?: string;
   /** Always on, featured. */
   principal?: boolean;
+  /** Always on for everyone, but not the featured one. */
+  incluido?: boolean;
   /** Areas (ids from lib/onboarding.ts) it is recommended for. */
   areas: string[];
   /** Words in the user's answers that also make it a recommendation. */
@@ -37,6 +39,19 @@ export const WORKSPACE_MODULES: WorkspaceModule[] = [
     principal: true,
     areas: ["ventas"],
     color: "var(--decide)",
+  },
+  {
+    id: "cerebro",
+    name: "Cerebro",
+    icon: "brain",
+    tag: "Pregúntale a toda la organización",
+    problema: "Para saber una política, un proceso o quién lleva qué, hay que preguntarle a alguien y esperar.",
+    utilidad: "Responde cualquier pregunta sobre la organización, de cualquier área, con la fuente de cada dato.",
+    status: "activo",
+    href: "/cerebro",
+    incluido: true,
+    areas: [],
+    color: "var(--accent-eyebrow)",
   },
   {
     id: "recursos",
@@ -147,6 +162,7 @@ export function moduleById(id: string) {
 /** Why a module fits this user, or null. Recommendations never restrict the choice. */
 export function recommendationReason(m: WorkspaceModule, area: string | undefined, text: string): string | null {
   if (m.principal) return "Módulo principal de Mycelium";
+  if (m.incluido) return "Incluido para todos";
   if (area && m.areas.includes(area)) return "Recomendado para tu área";
   if (m.señales && m.señales.test(text)) return "Recomendado por lo que me contaste";
   return null;
@@ -154,6 +170,7 @@ export function recommendationReason(m: WorkspaceModule, area: string | undefine
 
 /** Ids of the selected modules, always including the principal one. */
 export function withPrincipal(ids: string[] | undefined): string[] {
-  const valid = (ids ?? []).filter((id) => moduleById(id));
-  return [PRINCIPAL_ID, ...valid.filter((id) => id !== PRINCIPAL_ID)];
+  const fixed = WORKSPACE_MODULES.filter((m) => m.principal || m.incluido).map((m) => m.id);
+  const valid = (ids ?? []).filter((id) => moduleById(id) && !fixed.includes(id));
+  return [PRINCIPAL_ID, ...fixed.filter((id) => id !== PRINCIPAL_ID), ...valid];
 }

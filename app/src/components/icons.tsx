@@ -74,6 +74,9 @@ export const IconHeadset = ({ className }: P) => (
 export const IconCube = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" /></svg>
 );
+export const IconBrain = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3 2 2 0 0 0 3-1V5a2 2 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3 2 2 0 0 1-3-1M9 9h1M14 9h1M9 15h1M14 15h1" /></svg>
+);
 export const IconArrowLeft = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
 );

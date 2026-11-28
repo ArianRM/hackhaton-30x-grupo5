@@ -6,11 +6,12 @@ import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
 import { IconBell, IconFlag, IconHome, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
+import { MODULES } from "@/lib/modules";
 
 const NAV = [
-  { href: "/", label: "Inicio", icon: IconHome },
+  { href: "/", label: "Mi cartera", icon: IconHome },
   { href: "/clientes", label: "Clientes", icon: IconUsers },
-  { href: "/preguntar", label: "Pregúntale", icon: IconSpark },
+  { href: "/preguntar", label: "Truffle", icon: IconSpark },
   { href: "/mapa", label: "Mapa de información", icon: IconMap },
   { href: "/onboarding", label: "Onboarding", icon: IconFlag },
 ];
@@ -18,7 +19,7 @@ const NAV = [
 export default function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { profile } = useProfile();
-  const map = useBrainMap(profile?.connected);
+  const map = useBrainMap(profile);
   const [q, setQ] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -34,11 +35,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const overdue = map?.pending.filter((p) => p.overdue).length ?? 0;
-  const team = [
-    { name: "Prospección", area: "Encuentra oportunidades", color: "var(--goal-1)", badge: map?.counts.oportunidadesAbiertas, href: "/preguntar?caso=prospectar" },
-    { name: "Seguimiento", area: "Qué quedó pendiente", color: "var(--goal-2)", badge: map?.counts.pendientesAbiertos, href: "/preguntar?caso=estado" },
-    { name: "Preparación", area: "Tu próxima reunión", color: "var(--goal-3)", badge: map?.events.filter((e) => e.date >= map.today).length, href: "/preguntar?caso=preparar" },
-  ];
+  const badges: Record<string, number | undefined> = {
+    preparar: map?.events.filter((e) => e.date >= map.today).length,
+    retomar: map?.counts.pendientesAbiertos,
+    rescatar: map?.rows.filter((r) => r.entity.startsWith("Cotización") && r.key.includes("sin-respuesta")).length,
+  };
+  const team = MODULES.map((m) => ({ name: m.star ? `${m.name} ★` : m.name, area: m.mira, color: m.color, badge: badges[m.id], href: `/preguntar?caso=${m.id}` }));
+  const nombre = profile?.nombre?.trim() || "Sofía";
 
   return (
     <div className="flex min-h-dvh">
@@ -46,8 +49,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-3 rounded-[10px] border border-line px-3 py-2.5">
           <div className="grid h-8 w-8 place-items-center rounded-full bg-cta text-cta-ink serif text-lg">M</div>
           <div className="min-w-0">
-            <div className="truncate text-[13px] font-medium">Mycelium</div>
-            <div className="truncate text-xs text-ink-2">Grupo 5 · Ventas</div>
+            <div className="truncate text-[13px] font-medium">Mycelium Ventas</div>
+            <div className="truncate text-xs text-ink-2">Andina · {nombre}{profile?.finanzas ? " · Finanzas" : ""}</div>
           </div>
         </div>
 
@@ -57,7 +60,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </Suspense>
 
         <div className="mt-8">
-          <div className="px-3 text-xs text-ink-2">Tu equipo</div>
+          <div className="px-3 text-xs text-ink-2">Casos</div>
           <div className="mt-2 space-y-1">
             {team.map((a) => (
               <Link key={a.name} href={a.href} className="flex items-center gap-3 rounded-[10px] px-3 py-2 hover:bg-white/[0.04]">
@@ -76,7 +79,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <p className="mt-auto px-3 text-[11px] leading-relaxed text-ink-2">Prototipo con datos de ejemplo. Cada respuesta cita su fuente.</p>
+        <p className="mt-auto px-3 text-[11px] leading-relaxed text-ink-2">Prototipo con datos de ejemplo. Truffle cita la fuente de cada dato y nunca envía nada sin tu aprobación.</p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -94,14 +97,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               ref={searchRef}
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Busca un cliente o pregunta algo…"
+              placeholder="Pregúntale a Truffle…"
               aria-label="Buscar o preguntar"
               className="field w-full py-2 pl-9 pr-14 text-[13px]"
             />
             <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 text-[11px] text-ink-2">Ctrl K</kbd>
           </form>
           <Link href="/preguntar" className="btn-ghost flex items-center gap-2 text-[13px]">
-            <span aria-hidden>✦</span> Pregúntale
+            <span aria-hidden>✦</span> Truffle
           </Link>
           <Link href="/" aria-label={overdue ? `${overdue} pendientes vencidos` : "Notificaciones"} className="relative rounded-[10px] p-2 text-ink-2 hover:bg-white/[0.05] hover:text-ink">
             <IconBell className="h-[18px] w-[18px]" />

@@ -3,26 +3,20 @@ tipo: catalogo
 ejemplo: true
 ---
 
-# Catálogo (datos de ejemplo)
+# Catálogo de Andina (ejemplo)
 
-> Datos ficticios para la demo. Reemplázalos con las soluciones reales del equipo.
+Andina vende café y harina a restaurantes, cafeterías, panaderías y hoteles.
 
-## automatizacion-ia — Automatización de procesos con IA
-- **Resuelve:** tareas repetitivas de back-office (facturas, conciliaciones, clasificación de correos).
-- **Funciona en:** retail, logística, servicios financieros.
-- **Ticket típico:** 15.000–40.000 USD.
+## cafe-origen — Café de origen (grano o molido)
+- **Para:** cafeterías y hoteles que quieren un café diferenciado.
+- **Precio de lista:** ver `drive/2026-09-01-lista-precios.md`.
 
-## integracion-crm — Integración y limpieza de CRM
-- **Resuelve:** datos de clientes dispersos entre hojas de cálculo, correo y el CRM.
-- **Funciona en:** cualquier empresa con equipo comercial de más de 5 personas.
-- **Ticket típico:** 8.000–20.000 USD.
+## cafe-tostado — Café tostado para operación diaria
+- **Para:** restaurantes y cadenas con alto volumen.
+- **Precio de lista:** ver `drive/2026-09-01-lista-precios.md`.
 
-## dashboards — Dashboards de ventas y operaciones
-- **Resuelve:** la dirección no ve en tiempo real ventas, inventario o pipeline.
-- **Funciona en:** retail, manufactura, salud.
-- **Ticket típico:** 5.000–15.000 USD.
+## harina-fuerza — Harina de fuerza
+- **Para:** panaderías y pizzerías.
 
-## asistente-comercial — Asistente comercial con IA
-- **Resuelve:** los comerciales pierden tiempo preparando reuniones y buscando historial de clientes.
-- **Funciona en:** empresas B2B con ciclos de venta largos.
-- **Ticket típico:** 20.000–50.000 USD.
+## harina-integral — Harina integral
+- **Para:** panaderías y cafeterías con línea saludable.

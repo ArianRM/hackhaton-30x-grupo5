@@ -1,9 +1,9 @@
 import { buildClients } from "@/lib/clients";
-import { parseConnected } from "@/lib/connected";
+import { parseAccess } from "@/lib/connected";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const clients = await buildClients(parseConnected(url.searchParams.get("fuentes")));
+  const clients = await buildClients(parseAccess(url.searchParams));
   const slug = url.searchParams.get("cliente");
   if (!slug) return Response.json(clients);
   const one = clients.find((c) => c.slug === slug);

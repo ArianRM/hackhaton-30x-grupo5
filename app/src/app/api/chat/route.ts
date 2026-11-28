@@ -21,7 +21,9 @@ export async function POST(req: Request) {
 
   const connected = parseConnected(body.connected);
   const p = body.profile ?? {};
+  const access = { connected, finanzas: p.finanzas === true };
   const profile: Profile = {
+    nombre: clip(p.nombre, 60), finanzas: access.finanzas,
     rol: clip(p.rol), cartera: clip(p.cartera), rutina: clip(p.rutina),
     herramientas: clip(p.herramientas), reglas: clip(p.reglas), exito: clip(p.exito),
     connected,
@@ -30,7 +32,7 @@ export async function POST(req: Request) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      for await (const event of runAgent(prompt, { sessionId, signal: req.signal, connected, profile })) {
+      for await (const event of runAgent(prompt, { sessionId, signal: req.signal, access, profile })) {
         controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       }
       controller.close();

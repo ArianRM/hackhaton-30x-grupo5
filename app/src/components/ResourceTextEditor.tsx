@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { resourceExtension, type Resource, type WordParagraph } from "@/lib/resource-formats";
+import { CLOUD_EDIT_LIMIT_MESSAGE, MAX_CLOUD_EDIT_BYTES, resourceExtension, type Resource, type WordParagraph } from "@/lib/resource-formats";
 
 type Props = {
   resource: Resource;
+  cloud: boolean;
   onCancel: () => void;
   onSaved: (resource: Resource) => void;
 };
 
 type Snapshot = { version: string } & ({ text: string } | { paragraphs: WordParagraph[] });
 
-export default function ResourceTextEditor({ resource, onCancel, onSaved }: Props) {
+export default function ResourceTextEditor({ resource, cloud, onCancel, onSaved }: Props) {
   const url = `/api/recursos/${resource.id}/texto`;
   const fieldId = `resource-text-${resource.id}`;
   const isWord = resourceExtension(resource.name) === "doc";
@@ -64,6 +65,10 @@ export default function ResourceTextEditor({ resource, onCancel, onSaved }: Prop
         return editable && typeof updated === "string" && updated !== text ? [{ index, text: updated }] : [];
       });
       body = JSON.stringify(changes);
+    }
+    if (cloud && new Blob([body]).size > MAX_CLOUD_EDIT_BYTES) {
+      setError(CLOUD_EDIT_LIMIT_MESSAGE);
+      return;
     }
     setSaving(true);
     setError("");

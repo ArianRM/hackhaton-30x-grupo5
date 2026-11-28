@@ -105,6 +105,17 @@ El chat puede consultar Recursos en TXT y Markdown directamente. Para habilitar 
   - `MYCELIUM_TODAY`: fija la fecha de hoy, por ejemplo `2026-11-28`, para que la historia de ejemplo cuadre en una demo.
 - Para reiniciar la demo, borra `brain/memoria/estado.json`.
 
+### Recursos en Vercel y Supabase
+
+1. En Supabase Storage, crea el bucket privado `recursos` con un límite de 25 MB por archivo.
+2. Ejecuta `supabase/migrations/202611280001_recursos.sql` en el editor SQL de Supabase. Crea la tabla de fichas y concede acceso al servidor.
+3. Configura `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` y `RECURSOS_ACCESS_PASSWORD` en las variables de entorno de Vercel y vuelve a desplegar. La última variable es una clave larga y aleatoria para compartir con el equipo.
+4. Abre Recursos en el despliegue, ingresa la clave del equipo y sube un archivo. Esa sesión también habilita la consulta de Recursos desde el chat.
+
+Los archivos y las fichas se guardan en Supabase. La página sube los archivos directamente a Storage, y usa cargas reanudables para los de más de 6 MB. Las descargas usan enlaces privados de corta duración. El editor web en Vercel guarda cambios de hasta 4 MB de texto.
+
+En desarrollo, si ejecutas la app sin las variables de Supabase, los archivos se guardan en `app/.recursos/`. Los documentos subidos localmente se pueden volver a cargar desde el despliegue para guardarlos en Supabase.
+
 ## Añadir datos
 
 - Cliente nuevo: copia una ficha de `brain/memoria/cartera/` y ajusta el frontmatter (`etapa`, `contacto_principal`, `responsable`…).

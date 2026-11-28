@@ -8,6 +8,7 @@ import { useProfile } from "@/lib/useBrain";
 import { setTour, startTour } from "@/lib/tour";
 import { recommendationReason, withPrincipal, WORKSPACE_MODULES } from "@/lib/workspace";
 import ModuleCard from "@/components/ModuleCard";
+import BaseFeatures from "@/components/BaseFeatures";
 import ModuleIcon from "@/components/ModuleIcon";
 import { IconCheck, IconLock } from "@/components/icons";
 
@@ -104,6 +105,7 @@ export default function Espacio() {
           </div>
           <span className="flex items-center gap-2 text-[13px] text-cta"><IconCheck className="h-4 w-4" /> Siempre activo</span>
         </div>
+        <div className="mt-4"><BaseFeatures /></div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rest.map((m) => <ModuleCard key={m.id} m={m} on={modulos.includes(m.id)} reason={recommendationReason(m, areaId, text)} onToggle={() => toggleModule(m.id)} />)}
         </div>

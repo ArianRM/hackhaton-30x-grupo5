@@ -31,8 +31,8 @@ Para distinguirlos: si la pantalla muestra oportunidades, es Rescatar; si muestr
   - Recorrido: Bienvenida → "¿Nuevo en la empresa o ya trabajas aquí?" → preguntas de esa ruta → módulos → "Tu espacio está listo".
   - Ruta A (nuevo) pregunta área, puesto, equipo, responsabilidades, funciones, objetivos, herramientas, con quién trabajará y qué quiere automatizar. Ruta B (ya trabaja) es más corta: rol, funciones, tareas frecuentes, qué optimizar, herramientas y qué espera de Mycelium.
   - Las sugerencias cambian según el área y se puede escribir cualquier respuesta. Las dos rutas generan el mismo perfil, que Truffle recibe como contexto.
-  - El progreso se guarda en cada paso. Áreas y preguntas viven en `app/src/lib/onboarding.ts`; los módulos, en `app/src/lib/workspace.ts`.
-- **Mi espacio** (`/espacio`): el perfil construido, los módulos activos (Truffle siempre activo, el resto se puede cambiar) y las fuentes que Truffle puede leer.
+  - El progreso se guarda en cada paso. Áreas y preguntas viven en `app/src/lib/onboarding.ts`; los módulos, en `app/src/lib/workspace.ts`. Cerebro, Recursos y el Mapa no son módulos: vienen incluidos para todos (`BASE_FEATURES`).
+- **Mi espacio** (`/espacio`): el perfil construido, los módulos elegidos (Truffle siempre activo; Cobranza, Operaciones, Personas, Campañas, Atención y Producto se activan o desactivan) y las fuentes que Truffle puede leer.
 - **Mi cartera** (`/`): "¿En qué está cada cliente?". Una fila por cliente con etapa, último avance (con chip de fuente), próximo paso y "¿Depende de Laura?". Debajo están los tres casos y lo que no encontré.
 - **Cerebro** (`/cerebro`): preguntas sobre toda la organización y de cualquier área (personas, políticas, procesos, objetivos, clientes, operaciones, finanzas). Usa las mismas fuentes y permisos que Truffle, más `brain/organizacion/`, y cita cada dato. Está incluido para todos.
 - **Truffle** (`/preguntar`): el chat.

@@ -12,14 +12,14 @@ import { WORKSPACE_MODULES, withPrincipal } from "@/lib/workspace";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import { MODULES } from "@/lib/modules";
 
-type NavItem = { href: string; label: string; icon: (p: { className?: string }) => React.ReactNode; module?: string };
+type NavItem = { href: string; label: string; icon: (p: { className?: string }) => React.ReactNode };
 const NAV: NavItem[] = [
   { href: "/", label: "Mi cartera", icon: IconHome },
   { href: "/clientes", label: "Clientes", icon: IconUsers },
   { href: "/preguntar", label: "Truffle", icon: IconSpark },
   { href: "/cerebro", label: "Cerebro", icon: IconBrain },
-  { href: "/mapa", label: "Mapa de información", icon: IconMap, module: "mapa" },
-  { href: "/recursos", label: "Recursos", icon: IconFile, module: "recursos" },
+  { href: "/mapa", label: "Mapa de información", icon: IconMap },
+  { href: "/recursos", label: "Recursos", icon: IconFile },
   { href: "/espacio", label: "Mi espacio", icon: IconFlag },
 ];
 
@@ -51,7 +51,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const nombre = profile?.nombre?.trim() || "Sofía";
   // Profiles from before module selection keep every module.
   const active = profile?.modulos ? withPrincipal(profile.modulos) : WORKSPACE_MODULES.map((m) => m.id);
-  const nav = NAV.filter((n) => !n.module || active.includes(n.module));
+  // Cerebro, Recursos and the map come with Mycelium: always in the menu.
+  const nav = NAV;
   const previews = WORKSPACE_MODULES.filter((m) => m.status === "vista-previa" && active.includes(m.id));
 
   return (
@@ -143,11 +144,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <Link href="/cerebro" className="btn-ghost hidden items-center gap-2 text-[13px] sm:flex">
             <IconBrain className="h-4 w-4" /> Cerebro
           </Link>
-          {active.includes("recursos") && (
-            <Link href="/recursos" aria-label="Recursos" className="btn-ghost shrink-0 md:hidden">
-              <IconFile className="h-[18px] w-[18px]" />
-            </Link>
-          )}
+          <Link href="/recursos" aria-label="Recursos" className="btn-ghost shrink-0 md:hidden">
+            <IconFile className="h-[18px] w-[18px]" />
+          </Link>
           <Link href="/" data-tour="avisos" aria-label={overdue ? `${overdue} pendientes vencidos` : "Notificaciones"} className="relative rounded-[10px] p-2 text-ink-2 hover:bg-white/[0.05] hover:text-ink">
             <IconBell className="h-[18px] w-[18px]" />
             {overdue > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger" />}

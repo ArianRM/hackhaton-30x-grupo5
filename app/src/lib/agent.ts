@@ -1,46 +1,77 @@
-import path from "node:path";
-import { query, type CanUseTool } from "@anthropic-ai/claude-agent-sdk";
-
-// The commercial "brain": CLAUDE.md + .claude/skills + crm/ + reuniones/.
-// Defaults to ../brain next to this app; override with BRAIN_DIR.
-export const BRAIN_DIR = path.resolve(
-  /*turbopackIgnore: true*/ process.env.BRAIN_DIR ?? path.join(process.cwd(), "..", "brain"),
-);
+import { query, type CanUseTool, type HookCallback } from "@anthropic-ai/claude-agent-sdk";
+import { BRAIN_DIR, insideBrain, relToBrain } from "./brain";
+import { SOURCES, sourceForPath, type SourceId } from "./sources";
+import type { Profile } from "./profile";
 
 const READ_ONLY_TOOLS = ["Read", "Glob", "Grep", "Skill"];
 
-function insideBrain(p: unknown): boolean {
-  if (typeof p !== "string" || p.length === 0) return true; // tool defaults to cwd
-  const resolved = path.resolve(BRAIN_DIR, p);
-  const rel = path.relative(BRAIN_DIR, resolved);
-  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+/** Why a read must be refused, or null when it may go ahead. */
+function readDenial(toolName: string, input: Record<string, unknown>, connected: SourceId[]): string | null {
+  const target = input.file_path ?? input.path;
+  const t = typeof target === "string" ? target : "";
+  if (t && !insideBrain(t)) return "Solo se pueden leer archivos dentro de la carpeta brain/.";
+  const rel = t ? relToBrain(t) : "";
+  const src = rel ? sourceForPath(rel) : undefined;
+  if (src && !connected.includes(src.id)) {
+    return `La fuente "${src.name}" no está conectada. Dile al usuario que no la consultaste.`;
+  }
+  const off = SOURCES.filter((s) => !connected.includes(s.id));
+  if ((toolName === "Glob" || toolName === "Grep") && off.length) {
+    const pattern = `${String(input.pattern ?? "")} ${String(input.glob ?? "")}`;
+    const hit = off.find((s) => pattern.includes(s.path));
+    if (hit) return `La fuente "${hit.name}" no está conectada.`;
+    // A search over the whole brain would also see disconnected folders.
+    const scopedToConnected = (src && connected.includes(src.id)) ||
+      SOURCES.some((s) => connected.includes(s.id) && pattern.trimStart().startsWith(s.path));
+    if (!scopedToConnected && !rel.startsWith("memoria") && rel !== "catalogo.md") {
+      const on = SOURCES.filter((s) => connected.includes(s.id)).map((s) => s.path);
+      return `Hay fuentes desconectadas: busca dentro de una carpeta concreta (path) entre: ${on.join(", ")}.`;
+    }
+  }
+  return null;
 }
 
-// Every tool call that is not pre-approved lands here: only read inside the brain.
-const canUseTool: CanUseTool = async (toolName, input) => {
-  if (toolName === "Skill") return { behavior: "allow", updatedInput: input };
-  if (toolName === "Read" || toolName === "Glob" || toolName === "Grep") {
-    const target = input.file_path ?? input.path;
-    if (insideBrain(target)) return { behavior: "allow", updatedInput: input };
-    return { behavior: "deny", message: "Solo se pueden leer archivos dentro de la carpeta brain/." };
-  }
-  return { behavior: "deny", message: `La herramienta ${toolName} no está permitida.` };
-};
+/**
+ * PreToolUse runs on every tool call, including reads inside cwd that the CLI
+ * would auto-approve, so source permissions hold even without a permission prompt.
+ */
+function makeReadGuard(connected: SourceId[]): HookCallback {
+  return async (input) => {
+    if (input.hook_event_name !== "PreToolUse") return {};
+    const reason = readDenial(input.tool_name, (input.tool_input ?? {}) as Record<string, unknown>, connected);
+    if (!reason) return {};
+    return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } };
+  };
+}
+
+// Fallback for anything that still asks for permission.
+function makeCanUseTool(connected: SourceId[]): CanUseTool {
+  return async (toolName, input) => {
+    if (toolName === "Skill") return { behavior: "allow", updatedInput: input };
+    if (toolName === "Read" || toolName === "Glob" || toolName === "Grep") {
+      const reason = readDenial(toolName, input, connected);
+      return reason ? { behavior: "deny", message: reason } : { behavior: "allow", updatedInput: input };
+    }
+    return { behavior: "deny", message: `La herramienta ${toolName} no está permitida.` };
+  };
+}
 
 export type ChatEvent =
   | { type: "text"; text: string }
   | { type: "tool"; label: string }
-  | { type: "done"; sessionId: string; costUsd?: number }
+  | { type: "done"; sessionId: string; costUsd?: number; durationMs?: number }
   | { type: "error"; message: string };
 
 function toolLabel(name: string, input: Record<string, unknown>): string {
-  const rel = (p: unknown) =>
-    typeof p === "string" ? path.relative(BRAIN_DIR, path.resolve(BRAIN_DIR, p)) || "." : "";
+  const rel = (p: unknown) => (typeof p === "string" && p ? relToBrain(p) : ".");
   switch (name) {
     case "Skill":
       return `Usando la skill ${String(input.skill ?? input.command ?? "")}`.trim();
-    case "Read":
-      return `Leyendo ${rel(input.file_path)}`;
+    case "Read": {
+      const r = rel(input.file_path);
+      const src = sourceForPath(r);
+      return `Leyendo ${src ? src.name + " · " : ""}${r}`;
+    }
     case "Glob":
       return `Buscando archivos ${String(input.pattern ?? "")}`;
     case "Grep":
@@ -50,14 +81,27 @@ function toolLabel(name: string, input: Record<string, unknown>): string {
   }
 }
 
+function profileContext(p: Profile | undefined, connected: SourceId[]): string {
+  const lines = [`Fuentes conectadas: ${SOURCES.filter((s) => connected.includes(s.id)).map((s) => s.name).join(", ") || "ninguna"}.`];
+  const off = SOURCES.filter((s) => !connected.includes(s.id));
+  if (off.length) lines.push(`Fuentes NO conectadas (no las leas; si hacen falta, dilo): ${off.map((s) => `${s.name} (${s.path})`).join(", ")}.`);
+  if (p?.rol) lines.push(`Rol del usuario: ${p.rol}. Ajusta la profundidad a ese rol.`);
+  if (p?.cartera) lines.push(`Su cartera: ${p.cartera}.`);
+  if (p?.rutina) lines.push(`Lo que más tiempo le quita: ${p.rutina}.`);
+  if (p?.reglas) lines.push(`Información que NO debe consultarse ni mostrarse: ${p.reglas}. Respétalo aunque esté en los archivos.`);
+  if (p?.exito) lines.push(`Su meta a 30 días: ${p.exito}.`);
+  return lines.join("\n");
+}
+
 export async function* runAgent(
   prompt: string,
-  opts: { sessionId?: string; signal?: AbortSignal } = {},
+  opts: { sessionId?: string; signal?: AbortSignal; connected: SourceId[]; profile?: Profile },
 ): AsyncGenerator<ChatEvent> {
   const abortController = new AbortController();
   opts.signal?.addEventListener("abort", () => abortController.abort());
 
   const today = new Date().toISOString().slice(0, 10);
+  const started = Date.now();
 
   const stream = query({
     prompt,
@@ -70,14 +114,20 @@ export async function* runAgent(
       skills: "all",
       tools: READ_ONLY_TOOLS,
       permissionMode: "default",
-      canUseTool,
+      canUseTool: makeCanUseTool(opts.connected),
+      hooks: {
+        PreToolUse: [{ matcher: "Read|Glob|Grep", hooks: [makeReadGuard(opts.connected)], onFailure: "block" }],
+      },
       systemPrompt: {
         type: "preset",
         preset: "claude_code",
-        append: `Hoy es ${today}. Eres un asistente comercial, no un asistente de programación: sigue CLAUDE.md.`,
+        append: [
+          `Hoy es ${today}. Eres Mycelium, el segundo cerebro del equipo comercial, no un asistente de programación: sigue CLAUDE.md.`,
+          profileContext(opts.profile, opts.connected),
+        ].join("\n"),
       },
       includePartialMessages: true,
-      maxTurns: 25,
+      maxTurns: 30,
       resume: opts.sessionId,
       abortController,
     },
@@ -87,12 +137,7 @@ export async function* runAgent(
     for await (const msg of stream) {
       if (msg.type === "stream_event") {
         const ev = msg.event;
-        // Only the top-level agent's text; subagent text has a parent_tool_use_id.
-        if (
-          msg.parent_tool_use_id === null &&
-          ev.type === "content_block_delta" &&
-          ev.delta.type === "text_delta"
-        ) {
+        if (msg.parent_tool_use_id === null && ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
           yield { type: "text", text: ev.delta.text };
         }
       } else if (msg.type === "assistant") {
@@ -103,7 +148,7 @@ export async function* runAgent(
         }
       } else if (msg.type === "result") {
         if (msg.subtype === "success") {
-          yield { type: "done", sessionId: msg.session_id, costUsd: msg.total_cost_usd };
+          yield { type: "done", sessionId: msg.session_id, costUsd: msg.total_cost_usd, durationMs: Date.now() - started };
         } else {
           yield { type: "error", message: msg.errors?.join("; ") || msg.subtype };
         }

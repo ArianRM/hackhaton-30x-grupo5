@@ -1,0 +1,43 @@
+// Line icons, 1.5px stroke (design system §6).
+type P = { className?: string };
+const base = { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+
+export const IconHome = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg>
+);
+export const IconSpark = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" /></svg>
+);
+export const IconMap = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><circle cx="6" cy="6" r="2.5" /><circle cx="18" cy="8" r="2.5" /><circle cx="9" cy="18" r="2.5" /><path d="M8.3 7.2 15.6 7.6M7 8.3l1.4 7.3M16.6 10.1l-5.8 6.3" /></svg>
+);
+export const IconFlag = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>
+);
+export const IconSearch = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4-4" /></svg>
+);
+export const IconBell = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" /></svg>
+);
+export const IconCopy = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>
+);
+export const IconDownload = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+);
+export const IconMail = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
+);
+export const IconThumbUp = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.3 20H7" /></svg>
+);
+export const IconThumbDown = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M7 13V4H4v9zM7 13l4 7a2 2 0 0 0 2-2v-4h5.5a2 2 0 0 0 2-2.3l-1.2-6A2 2 0 0 0 17.3 4H7" /></svg>
+);
+export const IconFile = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M6 3h8l4 4v14H6zM14 3v4h4" /></svg>
+);
+export const IconClose = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M6 6l12 12M18 6 6 18" /></svg>
+);

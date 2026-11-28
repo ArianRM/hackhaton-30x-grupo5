@@ -1,48 +1,48 @@
 ---
 name: preparar-reunion
-description: Use when the user has an upcoming meeting with a client or prospect and wants to arrive prepared — "tengo una reunión con X", "¿qué debería saber antes de reunirme con X?", "prepárame la reunión", "ficha de reunión", "brief para la llamada". Builds a meeting prep sheet from the company card, meeting history and catalog. NOT for a status-only question (use estado-cliente) or a call that already happened (use cierre-de-llamada).
+description: Use when the user has an upcoming meeting with a client or prospect and wants to arrive prepared — "tengo una reunión con X", "mi reunión de mañana", "¿qué debería saber antes de reunirme con X?", "prepárame la reunión", "ficha de reunión". Looks FORWARD: builds a meeting prep sheet from the calendar, CRM, meetings, emails, proposals and catalog. NOT for a status-only question (use estado-cliente) or a call that already happened (use cierre-de-llamada).
 ---
 
-# Preparar reunión
+# Preparar reunión (mira hacia adelante)
 
-Genera una ficha de preparación para que el comercial llegue con todo el contexto en dos minutos de lectura.
+Una ficha que se lee en dos minutos y deja claro qué lograr en la reunión.
 
 ## Pasos
 
-1. Encuentra la ficha en `crm/empresas/` (igual que en estado-cliente; si no existe, dilo y ofrece preparar la reunión solo con lo que el usuario cuente).
-2. Lee la ficha, todas sus reuniones en `reuniones/` (en orden) y `catalogo.md`.
-3. Identifica: quién decide y qué le preocupa a cada contacto, objeciones ya planteadas, pendientes abiertos de ambos lados, y qué soluciones del catálogo encajan con necesidades mencionadas pero aún no ofrecidas.
+1. Lee `memoria/correcciones.md`.
+2. Si no nombran al cliente ("mi reunión de mañana", "mi próxima reunión"), búscalo en `calendario.md` comparando con la fecha de hoy.
+3. Lee la ficha del CRM y, en orden de fecha, todo lo de esa empresa en `reuniones/`, `correos/` y `propuestas/`. Lee `catalogo.md`.
+4. Identifica asistentes (del calendario) y qué le importa a cada uno, necesidades, objeciones, pendientes de ambos lados (contrastados con correos), y soluciones que encajan pero no se han ofrecido.
 
 ## Formato de salida (la ficha)
 
 ```
 # Ficha de reunión — <Empresa>
+**Cuándo:** <fecha y hora> · **Asistentes:** <...> (`calendario.md`)
+**Objetivo:** <una frase: qué decisión o compromiso buscar>
 
 ## Contexto del cliente
-<sector, tamaño, estado, valor estimado> (<archivo>)
+<sector, tamaño, estado, valor> (`<ruta>`)
 
 ## Quién es quién
-- **<Nombre>** — <rol>. Le importa: <...>
+- **<Nombre>** — <rol>. Le importa: <...> (`<ruta>`)
 
 ## Historial de interacciones
-- <fecha> — <una línea> (<archivo>)
+- <fecha> — <reunión/correo/propuesta: una línea> (`<ruta>`)
 
 ## Necesidades y oportunidades
 - <necesidad> → <solución del catálogo>
 
 ## Acuerdos y pendientes
-- [ ] <quién>: <qué> — <estado>
+| Quién | Qué | Fecha | Estado |
+|---|---|---|---|
 
-## Objeciones conocidas y cómo responder
-- <objeción> → <respuesta apoyada en datos del catálogo o del historial>
+## Objeciones y cómo responder
+- <objeción> → <respuesta con datos del historial o catálogo>
 
 ## Preguntas sugeridas
-1. ...
-2. ...
-3. ...
+1. ... (salen de huecos reales del historial)
 
-## Objetivo de la reunión
-<una frase: qué decisión o compromiso buscar>
+## Brechas
+- <lo que falta o se contradice>
 ```
-
-Las preguntas sugeridas tienen que salir de huecos reales del historial (algo que no sabemos o que quedó abierto), no ser genéricas.

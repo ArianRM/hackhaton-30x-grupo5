@@ -1,35 +1,40 @@
 ---
 name: estado-cliente
-description: Use when the user asks about the status of one named client or opportunity — "¿qué acordamos con X?", "¿qué quedó pendiente con X?", "¿cómo vamos con X?", "estado de la oportunidad", "seguimiento de X". Reads that company's card and all its meeting notes. NOT for finding new prospects (use prospectar), preparing a meeting brief (use preparar-reunion), or processing a fresh call transcript (use cierre-de-llamada).
+description: Use when the user asks about the status of one named client or opportunity — "¿qué acordamos con X?", "¿qué quedó pendiente con X?", "¿cómo vamos con X?", "estado de la oportunidad", "seguimiento de X". Looks BACKWARD: crosses the CRM card, meeting notes, later emails and proposals. NOT for finding new prospects (use prospectar), preparing an upcoming meeting (use preparar-reunion), or processing a fresh call transcript (use cierre-de-llamada).
 ---
 
-# Estado del cliente
+# Estado del cliente (mira hacia atrás)
 
-Resume dónde está la relación con un cliente y qué falta hacer.
+Qué acordamos, qué se cumplió y qué quedó pendiente.
 
 ## Pasos
 
-1. Encuentra la ficha en `crm/empresas/` (Glob; tolera mayúsculas, tildes y nombres parciales). Si hay más de una coincidencia, pregunta cuál. Si no hay ninguna, dilo y lista las empresas que sí existen.
-2. Lee la ficha completa.
-3. Busca todas sus reuniones en `reuniones/` (Grep por el nombre) y léelas en orden de fecha.
-4. De la reunión más reciente saca los **Acuerdos** y los **Pendientes**. Un pendiente con `[x]` está hecho; con `[ ]` sigue abierto.
-5. Compara las fechas de los pendientes con la fecha de hoy y marca los vencidos.
+1. Lee `memoria/correcciones.md`.
+2. Encuentra la ficha en `crm/empresas/` (tolera tildes y nombres parciales). Si no existe, dilo y lista las que sí.
+3. Grep el nombre en `reuniones/`, `correos/` y `propuestas/`. Lee todo en orden de fecha.
+4. De la **última reunión** saca Acuerdos y Pendientes (con responsable y fecha).
+5. **Contrasta con correos y propuestas posteriores**: marca cada pendiente como cumplido, cambiado o abierto, citando la fuente que lo demuestra.
+6. Compara las fechas con hoy: vencidos y días sin contacto.
 
 ## Formato de salida
 
 ```
 ## <Empresa> — <estado>
-
-**Última interacción:** <fecha> (<archivo>)
+**Última interacción:** <fecha, tipo> (`<ruta>`) · **Días sin contacto:** N
 
 ### Qué acordamos
-- ...
+- ... (`<ruta>`)
 
-### Pendientes abiertos
-- [ ] <quién>: <qué> — <vence / vencido hace N días>
+### Pendientes
+| Quién | Qué | Fecha | Estado | Fuente |
+|---|---|---|---|---|
 
-### Lectura rápida
-<2–3 frases: cómo está la oportunidad, riesgo principal, siguiente paso.>
+### Alertas
+- <vencidos, contradicciones entre fuentes>
+
+### Siguiente paso recomendado
+<una acción concreta>
+
+### Borrador de correo de seguimiento
+<4-6 líneas>
 ```
-
-Si no hay reuniones registradas, dilo explícitamente en lugar de suponer acuerdos.

@@ -1,29 +1,22 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Newsreader } from "next/font/google";
+import Shell from "@/components/Shell";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Asistente comercial",
-  description: "Prospección, seguimiento y preparación de reuniones sobre el CRM del equipo",
+  title: "Mycelium · Ventas",
+  description: "Segundo cerebro para el equipo comercial: prospección, seguimiento y preparación de reuniones",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="es" className={`${inter.variable} ${newsreader.variable} h-full antialiased`}>
+      <body className="min-h-full">
+        <Shell>{children}</Shell>
+      </body>
     </html>
   );
 }

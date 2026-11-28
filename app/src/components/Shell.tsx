@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
-import { IconBrain, IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch, IconUsers } from "./icons";
+import { IconBrain, IconBell, IconFile, IconFlag, IconMap, IconSearch, IconUsers } from "./icons";
 import OnboardingGate from "./OnboardingGate";
 import Tour from "./Tour";
 import ModuleIcon from "./ModuleIcon";
@@ -14,8 +14,7 @@ import { MODULES } from "@/lib/modules";
 
 type NavItem = { href: string; label: string; icon: (p: { className?: string }) => React.ReactNode };
 const NAV: NavItem[] = [
-  { href: "/", label: "Mi cartera", icon: IconHome },
-  { href: "/clientes", label: "Clientes", icon: IconUsers },
+  { href: "/", label: "Mis clientes", icon: IconUsers },
   { href: "/cerebro", label: "Cerebro", icon: IconBrain },
   { href: "/mapa", label: "Mapa de información", icon: IconMap },
   { href: "/recursos", label: "Recursos", icon: IconFile },

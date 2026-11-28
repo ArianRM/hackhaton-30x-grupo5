@@ -9,7 +9,7 @@ import {
 } from "@/lib/onboarding";
 import { SOURCES, type SourceId } from "@/lib/sources";
 import { useProfile } from "@/lib/useBrain";
-import { offerTour, startTour } from "@/lib/tour";
+import { startTour } from "@/lib/tour";
 import { BASE_FEATURES, recommendationReason, withPrincipal, WORKSPACE_MODULES } from "@/lib/workspace";
 import ModuleIcon from "@/components/ModuleIcon";
 import ModuleCard from "@/components/ModuleCard";
@@ -49,11 +49,8 @@ export default function Onboarding() {
   }
 
   function enter(to = "/") {
-    // First time: the main button starts the guided tour; a recommendation keeps the user on it and offers the tour.
-    if (!profile?.completedAt) {
-      if (to === "/") startTour();
-      else offerTour();
-    }
+    // Finishing the onboarding (not editing it later) always starts the guided tour.
+    if (!profile?.completedAt) startTour();
     update(buildProfile(draft!, profile));
     clearDraft();
     router.push(to);

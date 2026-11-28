@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
-import { IconBrain, IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
+import { IconBrain, IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch, IconUsers } from "./icons";
 import OnboardingGate from "./OnboardingGate";
 import Tour from "./Tour";
 import ModuleIcon from "./ModuleIcon";
@@ -16,7 +16,6 @@ type NavItem = { href: string; label: string; icon: (p: { className?: string }) 
 const NAV: NavItem[] = [
   { href: "/", label: "Mi cartera", icon: IconHome },
   { href: "/clientes", label: "Clientes", icon: IconUsers },
-  { href: "/preguntar", label: "Truffle", icon: IconSpark },
   { href: "/cerebro", label: "Cerebro", icon: IconBrain },
   { href: "/mapa", label: "Mapa de información", icon: IconMap },
   { href: "/recursos", label: "Recursos", icon: IconFile },
@@ -28,6 +27,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const { profile } = useProfile();
   const map = useBrainMap(profile);
   const [q, setQ] = useState("");
+  const [casesOpen, setCasesOpen] = useState(true);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -54,6 +54,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   // Cerebro, Recursos and the map come with Mycelium: always in the menu.
   const nav = NAV;
   const previews = WORKSPACE_MODULES.filter((m) => m.status === "vista-previa" && active.includes(m.id));
+  const truffle = WORKSPACE_MODULES.find((m) => m.principal);
+  const openCases = team.reduce((n, t) => n + (t.badge ?? 0), 0);
 
   return (
     <div className="flex min-h-dvh">
@@ -76,42 +78,60 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </Suspense>
 
         <div className="mt-8">
-          <div className="px-3 text-xs text-ink-2">Truffle · casos</div>
+          <div className="flex items-center justify-between px-3 text-xs text-ink-2">
+            <span>Módulos</span>
+            <Link href="/espacio" className="hover:text-ink">Editar</Link>
+          </div>
           <div className="mt-2 space-y-1">
-            {team.map((a) => (
-              <Link key={a.name} href={a.href} className="flex items-center gap-3 rounded-[10px] px-3 py-2 hover:bg-white/[0.04]">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line" style={{ background: `color-mix(in srgb, ${a.color} 18%, transparent)` }}>
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke={a.color} strokeWidth="1.5" aria-hidden>
-                    <path d="M4 12a8 6 0 0 1 16 0zM10 12v6a2 2 0 0 0 4 0v-6" />
-                  </svg>
-                </span>
+            {truffle && (
+              <div>
+                <div className="flex items-center rounded-[10px] hover:bg-white/[0.04]">
+                  <Link href="/preguntar" data-tour="nav-truffle" className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2">
+                    <ModuleIcon icon={truffle.icon} color={truffle.color} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px]">{truffle.name}</span>
+                      <span className="block truncate text-xs text-ink-2">{truffle.tag}</span>
+                    </span>
+                    {openCases > 0 && !casesOpen ? <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] text-ink-2">{openCases}</span> : null}
+                  </Link>
+                  <button
+                    onClick={() => setCasesOpen((v) => !v)}
+                    aria-expanded={casesOpen}
+                    aria-controls="truffle-casos"
+                    aria-label={casesOpen ? "Ocultar los casos de Truffle" : "Mostrar los casos de Truffle"}
+                    className="mr-1 rounded-md p-1.5 text-ink-2 hover:bg-white/[0.06] hover:text-ink"
+                  >
+                    <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${casesOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
+                  </button>
+                </div>
+                {casesOpen && (
+                  <div id="truffle-casos" className="ml-[26px] mt-0.5 space-y-0.5 border-l border-line pl-3">
+                    {team.map((a) => (
+                      <Link key={a.name} href={a.href} className="flex items-center gap-2.5 rounded-[8px] px-2 py-1.5 hover:bg-white/[0.04]">
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: a.color }} aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px]">{a.name}</span>
+                          <span className="block truncate text-[11px] text-ink-2">{a.area}</span>
+                        </span>
+                        {a.badge ? <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] text-ink-2">{a.badge}</span> : null}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {previews.map((m) => (
+              <Link key={m.id} href="/espacio" title={m.utilidad} className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-ink-2 hover:bg-white/[0.04] hover:text-ink">
+                <ModuleIcon icon={m.icon} color={m.color} size="sm" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px]">{a.name}</span>
-                  <span className="block truncate text-xs text-ink-2">{a.area}</span>
+                  <span className="block truncate text-[13px]">{m.name}</span>
+                  <span className="block truncate text-xs">{m.tag}</span>
                 </span>
-                {a.badge ? <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] text-ink-2">{a.badge}</span> : null}
+                <span className="text-[10px] uppercase tracking-wide">Pronto</span>
               </Link>
             ))}
           </div>
         </div>
-
-        {previews.length > 0 && (
-          <div className="mt-8">
-            <div className="flex items-center justify-between px-3 text-xs text-ink-2">
-              <span>Otros módulos</span>
-              <Link href="/espacio" className="hover:text-ink">Editar</Link>
-            </div>
-            <div className="mt-2 space-y-1">
-              {previews.map((m) => (
-                <Link key={m.id} href="/espacio" title={m.utilidad} className="flex items-center gap-3 rounded-[10px] px-3 py-1.5 text-ink-2 hover:bg-white/[0.04] hover:text-ink">
-                  <ModuleIcon icon={m.icon} color={m.color} size="sm" />
-                  <span className="min-w-0 flex-1 truncate text-[13px]">{m.name}</span>
-                  <span className="text-[10px] uppercase tracking-wide">Pronto</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
 
         <p className="mt-auto pt-6 px-3 text-[11px] leading-relaxed text-ink-2">Prototipo con datos de ejemplo. Truffle cita la fuente de cada dato y nunca envía nada sin tu aprobación.</p>
       </aside>
@@ -138,12 +158,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             />
             <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-line px-1.5 text-[11px] text-ink-2 sm:block">Ctrl K</kbd>
           </form>
-          <Link href="/preguntar" className="btn-ghost flex items-center gap-2 text-[13px]">
-            <span aria-hidden>✦</span> Truffle
-          </Link>
-          <Link href="/cerebro" className="btn-ghost hidden items-center gap-2 text-[13px] sm:flex">
-            <IconBrain className="h-4 w-4" /> Cerebro
-          </Link>
           <Link href="/recursos" aria-label="Recursos" className="btn-ghost shrink-0 md:hidden">
             <IconFile className="h-[18px] w-[18px]" />
           </Link>

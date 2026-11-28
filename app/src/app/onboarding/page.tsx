@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SOURCES, type SourceId } from "@/lib/sources";
 import type { BrainMap } from "@/lib/brain";
-import type { Profile } from "@/lib/profile";
+import { clearProfile, type Profile } from "@/lib/profile";
 import { useProfile } from "@/lib/useBrain";
 import MapTable from "@/components/MapTable";
 
@@ -65,13 +65,26 @@ export default function Onboarding() {
 
   function finish() {
     const p: Profile = {
-      ...(profile ?? {}),
       rol: value("rol"), cartera: value("cartera"), rutina: value("rutina"),
       herramientas: value("herramientas"), reglas: value("reglas"), exito: value("exito"),
       connected, mapValidated: validation !== "pending", completedAt: new Date().toISOString(),
     };
     update(p);
     router.push("/?bienvenida=1");
+  }
+
+  /** Wipes the saved profile and connected sources so the onboarding starts from zero. */
+  function restart() {
+    clearProfile();
+    setPhase("A");
+    setStep(0);
+    setAnswers({});
+    setFree({});
+    setConnected([]);
+    setScanStep(-1);
+    setMap(null);
+    setValidation("pending");
+    setFixText("");
   }
 
   const phases = [
@@ -85,6 +98,15 @@ export default function Onboarding() {
       <div className="eyebrow">00 · Onboarding</div>
       <h1 className="serif mt-2 text-[40px] leading-tight">Empecemos por entenderte</h1>
       <p className="mt-2 text-ink-2">Tres pasos y menos de 15 minutos hasta tu primer resultado útil.</p>
+
+      {profile?.completedAt && (
+        <div className="card-2 mt-6 flex flex-wrap items-center justify-between gap-3 p-4 text-[13px]">
+          <span className="text-ink-2">
+            Ya completaste el onboarding el {new Date(profile.completedAt).toLocaleDateString("es")}. Reiniciar borra tus respuestas y las fuentes conectadas.
+          </span>
+          <button onClick={restart} className="btn-ghost">Reiniciar onboarding</button>
+        </div>
+      )}
 
       <ol className="mt-8 flex gap-6 border-b border-line text-[13px]">
         {phases.map((p, i) => {

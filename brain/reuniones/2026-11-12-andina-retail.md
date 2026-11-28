@@ -3,7 +3,7 @@ tipo: reunion
 ejemplo: true
 empresa: "[[crm/empresas/Andina Retail]]"
 fecha: 2026-11-12
-asistentes: [Lucía Fernández, Marcos Ruiz, nuestro comercial]
+asistentes: [Lucía Fernández, Marcos Ruiz, Pedro Salas (nuestro comercial)]
 ---
 
 # Revisión de propuesta — Andina Retail (ejemplo)

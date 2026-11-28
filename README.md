@@ -11,6 +11,9 @@ Segundo cerebro para el equipo comercial. Lee el CRM, las notas de reunión, los
   - Acciones: copiar, exportar `.md` y enviar por correo.
   - Comparación de tiempo con el trabajo manual, rotulada como estimación.
   - Botones "Esto está bien" y "Esto está mal". Las correcciones se guardan en `brain/memoria/correcciones.md` y el asistente las aplica después.
+- **Clientes** (`/clientes`): todas las cuentas con su etapa, responsable, tiempo en el proceso, días sin contacto y pendientes.
+  - **Vista de cliente** (`/clientes/<cliente>`): avance por etapas, responsable actual y anteriores, tiempo (en el proceso, sin contacto, con el responsable actual), historial completo, pendientes, acuerdos, contactos, propuestas, objeciones y brechas. Todo sale de los archivos, sin IA, y cada dato abre su fuente.
+  - **Resumen de traspaso**: botón que le pide al agente (skill `traspaso`) que cruce todas las fuentes, para que alguien que recibe la cuenta pueda seguir sin preguntarle a nadie.
 - **Mapa** (`/mapa`): fuentes con su número de documentos, la tabla Fuente | Entidad | Dato clave y las brechas.
 
 ## Principios
@@ -54,7 +57,7 @@ cp .env.example .env.local   # pon tu ANTHROPIC_API_KEY
 npm run dev                  # http://localhost:3000
 ```
 
-Requiere Node 18.14+. Variables opcionales: `CLAUDE_MODEL` (por defecto `claude-opus-5-5`) y `BRAIN_DIR` (por defecto `../brain`).
+Requiere Node 18.14+. Para compilar sin tocar la carpeta `.next` del servidor de desarrollo: `NEXT_DIST_DIR=.next-check npm run build`. Variables opcionales: `CLAUDE_MODEL` (por defecto `claude-opus-5-5`) y `BRAIN_DIR` (por defecto `../brain`).
 
 ## Añadir datos
 

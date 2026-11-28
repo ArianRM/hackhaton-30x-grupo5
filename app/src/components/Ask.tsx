@@ -9,21 +9,25 @@ import type { ChatEvent } from "@/lib/agent";
 import { SOURCES, sourceForPath } from "@/lib/sources";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import SourceDrawer from "./SourceDrawer";
+import Viz from "./Viz";
+import { citedPaths, vizToMarkdown } from "@/lib/viz";
 import { IconCopy, IconDownload, IconMail, IconThumbDown, IconThumbUp } from "./icons";
 
-type Caso = "prospectar" | "estado" | "preparar";
+type Caso = "prospectar" | "estado" | "preparar" | "traspaso";
 
 /** Manual-effort estimates per use case (minutes). Shown labelled as estimates, never as measurements. */
-const ESTIMATE_MIN: Record<Caso, number> = { prospectar: 45, estado: 20, preparar: 40 };
+const ESTIMATE_MIN: Record<Caso, number> = { prospectar: 45, estado: 20, preparar: 40, traspaso: 90 };
 
 const CASE_INFO: Record<Caso, { eyebrow: string; title: string }> = {
   prospectar: { eyebrow: "Prospección", title: "¿A quién le vendo hoy?" },
   estado: { eyebrow: "Seguimiento", title: "¿Qué quedó pendiente con un cliente?" },
   preparar: { eyebrow: "Preparación", title: "Prepara tu próxima reunión" },
+  traspaso: { eyebrow: "Traspaso", title: "Ponte al día con una cuenta" },
 };
 
 function guessCaso(text: string): Caso | undefined {
   const t = text.toLowerCase();
+  if (/(traspaso|nuevo responsable|me pasaron|ponme al d[ií]a)/.test(t)) return "traspaso";
   if (/(reuni[oó]n|ficha|preparar|prepárame|prepara)/.test(t)) return "preparar";
   if (/(pendiente|acordamos|estado|seguimiento|c[oó]mo vamos)/.test(t)) return "estado";
   if (/(prospect|oportunidad|interés|interes|vender|reactivar)/.test(t)) return "prospectar";
@@ -152,6 +156,7 @@ export default function Ask() {
     if (!map) return [];
     const empresas = [...new Set(map.rows.filter((r) => r.sourceId === "crm").map((r) => r.entity.replace(/^.*·\s*/, "")))];
     if (caso === "estado") return empresas.slice(0, 4).map((e) => `¿Qué acordamos con ${e} y qué quedó pendiente?`);
+    if (caso === "traspaso") return empresas.slice(0, 4).map((e) => `Soy el nuevo responsable de ${e}. Hazme el resumen de traspaso.`);
     if (caso === "preparar") return map.events.slice(0, 3).map((e) => `Prepárame la ficha de mi reunión con ${e.empresa} del ${e.date} a las ${e.time}.`);
     if (caso === "prospectar")
       return [
@@ -262,10 +267,11 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
   const done = !m.pending && !m.error && m.text;
-  const cited = [...new Set([...m.text.matchAll(/`([^`]+\.md)`/g)].map((x) => x[1]).filter((p) => PATH_RE.test(p)))];
+  const cited = citedPaths(m.text).filter((p) => PATH_RE.test(p));
+  const plain = () => vizToMarkdown(m.text);
 
   function exportMd() {
-    const blob = new Blob([`# ${m.question ?? "Respuesta"}\n\n${m.text}\n`], { type: "text/markdown" });
+    const blob = new Blob([`# ${m.question ?? "Respuesta"}\n\n${plain()}\n`], { type: "text/markdown" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `mycelium-${new Date().toISOString().slice(0, 10)}.md`;
@@ -273,7 +279,8 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
     URL.revokeObjectURL(a.href);
   }
   function mailto() {
-    const body = m.text.length > 1800 ? m.text.slice(0, 1800) + "\n\n[…recortado; exporta el .md para el texto completo]" : m.text;
+    const text = plain();
+    const body = text.length > 1800 ? text.slice(0, 1800) + "\n\n[…recortado; exporta el .md para el texto completo]" : text;
     window.location.href = `mailto:?subject=${encodeURIComponent(m.question ?? "Mycelium")}&body=${encodeURIComponent(body)}`;
   }
 
@@ -295,8 +302,15 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
+              // Visual blocks are rendered as components, not inside a <pre>.
+              pre({ children }) {
+                const child = Children.toArray(children)[0];
+                if (isValidElement<{ className?: string }>(child) && child.props.className?.includes("language-mycelium")) return <>{children}</>;
+                return <pre>{children}</pre>;
+              },
               code({ className, children }) {
                 const t = textOf(Children.toArray(children));
+                if (className?.includes("language-mycelium")) return <Viz raw={t} pending={!!m.pending} onOpen={onOpen} />;
                 if (!className && PATH_RE.test(t)) {
                   const src = sourceForPath(t);
                   return (
@@ -331,7 +345,7 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
           <div className="flex flex-wrap gap-2">
             <button
               onClick={async () => {
-                await navigator.clipboard.writeText(m.text);
+                await navigator.clipboard.writeText(plain());
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1500);
               }}

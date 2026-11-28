@@ -4,7 +4,7 @@ ejemplo: true
 empresa: "[[crm/empresas/Andina Retail]]"
 fecha: 2026-11-20
 de: Marcos Ruiz <marcos.ruiz@andina.example>
-para: nuestro comercial
+para: Pedro Salas (nuestro comercial)
 asunto: "Re: Revisión de propuesta"
 ---
 

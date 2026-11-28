@@ -1,10 +1,10 @@
 import { openResource } from "@/lib/resources";
-import { resourceAccessError, resourceStorageMode } from "@/lib/resource-access";
+import { resourceStorageError, resourceStorageMode } from "@/lib/resource-access";
 import { cloudDownloadUrl, resourceCloudError } from "@/lib/resource-cloud";
 
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const denied = resourceAccessError(request);
-  if (denied) return denied;
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const storageError = resourceStorageError();
+  if (storageError) return storageError;
   const { id } = await params;
   if (resourceStorageMode() === "supabase") {
     try {

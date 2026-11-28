@@ -1,16 +1,16 @@
 import { connection } from "next/server";
 import { isResourceName, MAX_RESOURCE_BYTES, MAX_RESOURCE_MB, parseResourceDetails, resourceExtension } from "@/lib/resource-formats";
 import { listResources, ResourceTooLarge, saveResource } from "@/lib/resources";
-import { resourceAccessError, resourceStorageMode } from "@/lib/resource-access";
+import { resourceStorageError, resourceStorageMode } from "@/lib/resource-access";
 import { resourceCloudError } from "@/lib/resource-cloud";
 
 const TOO_LARGE = { error: `El archivo supera el límite de ${MAX_RESOURCE_MB} MB.` };
 const INVALID_DETAILS = { error: "Completa el título, el tipo, la descripción y la categoría del documento." };
 
-export async function GET(request: Request) {
+export async function GET() {
   await connection();
-  const denied = resourceAccessError(request);
-  if (denied) return denied;
+  const storageError = resourceStorageError();
+  if (storageError) return storageError;
   try {
     return Response.json(await listResources(), {
       headers: { "Cache-Control": "no-store", "X-Resource-Storage": resourceStorageMode() },
@@ -23,8 +23,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const denied = resourceAccessError(request);
-  if (denied) return denied;
+  const storageError = resourceStorageError();
+  if (storageError) return storageError;
   if (resourceStorageMode() === "supabase") {
     return Response.json({ error: "Usa la carga directa a Supabase." }, { status: 400 });
   }

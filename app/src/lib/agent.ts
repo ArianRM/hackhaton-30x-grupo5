@@ -130,7 +130,6 @@ async function profileContext(p: Profile | undefined, access: Access): Promise<s
   if (p?.responsabilidades) lines.push(`Responsabilidades: ${p.responsabilidades}.`);
   if (p?.funciones) lines.push(`Funciones del día a día: ${p.funciones}.`);
   if (p?.objetivos) lines.push(`Objetivos: ${p.objetivos}.`);
-  if (p?.interacciones) lines.push(`Trabaja con: ${p.interacciones}.`);
   if (p?.optimizar) lines.push(`Quiere optimizar: ${p.optimizar}. Cuando aplique, ofrece ayuda con eso.`);
   if (p?.expectativa) lines.push(`Espera de Mycelium: ${p.expectativa}.`);
   if (p?.herramientas) lines.push(`Herramientas que usa: ${p.herramientas}.`);

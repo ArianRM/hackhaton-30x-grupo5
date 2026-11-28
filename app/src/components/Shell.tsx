@@ -6,12 +6,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { IconBell, IconFlag, IconHome, IconMap, IconSearch, IconSpark } from "./icons";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
+import ThemeToggle from "./ThemeToggle";
 
 const NAV = [
   { href: "/", label: "Inicio", icon: IconHome },
-  { href: "/preguntar?caso=prospectar", label: "Prospección", icon: IconSpark },
-  { href: "/preguntar?caso=estado", label: "Seguimiento", icon: IconFlag },
-  { href: "/preguntar?caso=preparar", label: "Reuniones", icon: IconHome },
+  { href: "/preguntar", label: "Pregúntale", icon: IconSpark },
+  { href: "/mapa", label: "Mapa de información", icon: IconMap },
+  { href: "/onboarding", label: "Onboarding", icon: IconFlag },
 ];
 
 export default function Shell({ children }: { children: React.ReactNode }) {
@@ -20,38 +21,78 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const { profile } = useProfile();
   const map = useBrainMap(profile?.connected);
   const [q, setQ] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [dark, setDark] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearchOpen(true); }
-      if (e.key === "Escape") setSearchOpen(false);
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  useEffect(() => { if (searchOpen) searchRef.current?.focus(); }, [searchOpen]);
-  const overdue = map?.pending.filter((p) => p.overdue).length ?? 0;
+
+  const overdue = map?.pending.filter(p => p.overdue).length ?? 0;
+  const team = [
+    { name: "Prospección", area: "Encuentra oportunidades", badge: map?.counts.oportunidadesAbiertas, href: "/preguntar?caso=prospectar" },
+    { name: "Seguimiento", area: "Qué quedó pendiente", badge: map?.counts.pendientesAbiertos, href: "/preguntar?caso=estado" },
+    { name: "Preparación", area: "Tu próxima reunión", badge: map?.events.filter(e => e.date >= map.today).length, href: "/preguntar?caso=preparar" },
+  ];
 
   return (
     <div className="ui-shell">
-      <aside className="ui-rail" aria-label="Herramientas">
-        <Link href="/" className="ui-rail-brand" aria-label="Mycelium · Inicio"><Image src="/brand/mycelium-mark.svg" width={36} height={36} alt="" /></Link>
-        <span className="ui-rail-separator" /><span className="ui-workspace" title="Grupo 5 · Ventas">G5</span>
-        <nav className="ui-rail-nav" aria-label="Conocimiento">
-          <Link href="/mapa" title="Mapa de información" aria-label="Mapa de información" aria-current={pathname === "/mapa" ? "page" : undefined}><IconMap /></Link>
-          <Link href="/onboarding" title="Onboarding y fuentes" aria-label="Onboarding y fuentes" aria-current={pathname === "/onboarding" ? "page" : undefined}><IconFlag /></Link>
-          <Link href="/preguntar" title="Pregúntale" aria-label="Pregúntale"><IconSpark /></Link>
+      <aside className="ui-rail" aria-label="Menú principal">
+        <Link href="/" className="ui-brand-link ui-rail-link" aria-label="Mycelium · Grupo 5">
+          <Image src={dark ? "/brand/mycelium-mark-dark.svg" : "/brand/mycelium-mark.svg"} width={36} height={36} alt="" unoptimized />
+          <span className="ui-tooltip"><strong>Mycelium</strong><small>Grupo 5 · Ventas</small></span>
+        </Link>
+        <nav className="ui-primary-nav" aria-label="Principal">
+          {NAV.map(({ href, label, icon: Icon }) => {
+            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            return <Link key={href} href={href} className={`ui-rail-link ${active ? "active" : ""}`} aria-label={label} aria-current={active ? "page" : undefined}>
+              <Icon /><span className="ui-tooltip">{label}</span>
+            </Link>;
+          })}
         </nav>
-        <div className="ui-rail-bottom"><Image src="/brand/truffle.jpg" width={38} height={38} className="ui-agent" alt="Truffle, ventas" /><span className="ui-group-avatar" title="Grupo 5">G5</span></div>
+        <div className="ui-team-divider" aria-label="Tu equipo" />
+        <nav className="ui-team-nav" aria-label="Tu equipo">
+          {team.map((item, index) => <Link key={item.name} href={item.href} className={`ui-rail-link ui-team-${index}`} aria-label={item.name}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 12a8 6 0 0 1 16 0zM10 12v6a2 2 0 0 0 4 0v-6" /></svg>
+            {item.badge ? <span className="ui-rail-count">{item.badge}</span> : null}
+            <span className="ui-tooltip"><strong>{item.name}</strong><small>{item.area}</small></span>
+          </Link>)}
+        </nav>
+        <div className="ui-rail-bottom">
+          <Link href="/preguntar" className="ui-rail-link ui-truffle-link" aria-label="Truffle · Ventas">
+            <Image src="/brand/truffle.jpg" width={40} height={40} className="ui-agent" alt="Truffle" unoptimized />
+            <span className="ui-tooltip"><strong>Truffle</strong><small>Tu compañero de ventas</small></span>
+          </Link>
+          <span className="ui-rail-caption" title="Prototipo con datos de ejemplo. Cada respuesta cita su fuente.">G5</span>
+        </div>
       </aside>
+
       <div className="ui-main">
         <header className="ui-header">
-          <Link href="/" className="ui-logo"><Image src="/brand/mycelium-logo.svg" width={141} height={37} alt="Mycelium AI" priority /></Link>
-          <nav className="ui-tabs" aria-label="Principal">{NAV.map(({href,label,icon:Icon}) => <Link key={href} href={href} className={href === "/" && pathname === "/" ? "active" : ""} aria-current={href === "/" && pathname === "/" ? "page" : undefined}><Icon /><span>{label}</span></Link>)}</nav>
-          <div className="ui-header-actions"><button type="button" onClick={() => setSearchOpen(!searchOpen)} aria-label="Buscar o preguntar" aria-expanded={searchOpen} className="ui-icon-button"><IconSearch /></button><Link href="/" aria-label={overdue ? `${overdue} pendientes vencidos` : "Ver pendientes"} className="ui-icon-button"><IconBell />{overdue > 0 && <span className="ui-notification-dot" />}</Link><span className="ui-demo-tag">Demo</span></div>
-          {searchOpen && <form className="ui-search-popover" onSubmit={(e) => {e.preventDefault();if(q.trim())router.push(`/preguntar?q=${encodeURIComponent(q.trim())}`);setQ("");setSearchOpen(false);}}><label htmlFor="ui-search">Cliente o pregunta</label><div><input ref={searchRef} id="ui-search" className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca en el contexto del equipo…" /><button className="btn-cta">Buscar</button></div></form>}
+          <Link href="/" className="ui-mobile-logo"><Image src={dark ? "/brand/mycelium-logo-dark.svg" : "/brand/mycelium-logo.svg"} width={130} height={34} alt="Mycelium AI" unoptimized /></Link>
+          <form className="ui-header-search" onSubmit={event => {
+            event.preventDefault();
+            if (q.trim()) router.push(`/preguntar?q=${encodeURIComponent(q.trim())}`);
+            setQ("");
+          }}>
+            <IconSearch />
+            <input ref={searchRef} value={q} onChange={event => setQ(event.target.value)} placeholder="Busca un cliente o pregunta algo…" aria-label="Buscar o preguntar" />
+            <kbd>Ctrl K</kbd>
+          </form>
+          <div className="ui-header-actions">
+            <Link href="/preguntar" className="ui-ask-button ui-soft-button"><IconSpark /><span>Pregúntale</span></Link>
+            <Link href="/" className="ui-icon-button ui-soft-button" aria-label={overdue ? `${overdue} pendientes vencidos` : "Notificaciones"}>
+              <IconBell />{overdue > 0 && <span className="ui-notification-dot" />}
+            </Link>
+            <ThemeToggle dark={dark} onChange={() => setDark(value => !value)} />
+          </div>
         </header>
         <main>{children}</main>
       </div>

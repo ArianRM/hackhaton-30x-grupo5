@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Shell from "@/components/Shell";
 import "./globals.css";
-import "./forest-floor.css";
+import "./glass-interface.css";
 
 export const metadata: Metadata = {
   title: "Mycelium · Ventas",

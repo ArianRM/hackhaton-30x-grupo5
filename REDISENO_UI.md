@@ -6,9 +6,13 @@ Rama local: `codex/leo-ui-forest-floor`. Base: `31adfe2` de `main`.
 
 Identidad oficial de https://mycelium-ai.co/press: crema `#FBF9F6`, superficies `#F6F2EB`, tinta `#15140F`, musgo `#556746` y acento decorativo `#A8B59A`. Logotipo y Truffle se incluyen desde el kit oficial, sin alterar el símbolo. Tipografía abierta de respaldo: Inter Tight, Inter y JetBrains Mono; las licencias OFL se incluyen junto a los archivos locales.
 
-La interfaz usa navegación superior, un lateral estrecho, listas con separadores y degradados reservados al resumen comercial y a la reunión. El inicio deriva cifras, pendientes, eventos y brechas del mapa existente. Los pendientes se identifican como registros de las fuentes, que deben contrastarse con los correos posteriores.
+La iteración actual conserva la estructura original del equipo: Inicio, Pregúntale, Mapa de información, Onboarding, los tres accesos de Tu equipo, la próxima reunión, cuatro indicadores, los tres casos de uso, Pendientes y Brechas. Se acortaron únicamente textos de apoyo. Las cifras y registros siguen saliendo del mapa existente.
 
-Cambios: `app/src/app/layout.tsx`, `app/src/app/page.tsx`, `app/src/components/Shell.tsx`, nueva capa `app/src/app/forest-floor.css` y recursos en `app/public/brand/`.
+El menú lateral usa iconos con etiquetas visibles al pasar el mouse o enfocar con teclado. El buscador sigue en la cabecera; Pregúntale, campana y selector de tema quedan agrupados a la derecha. Los módulos tienen superficies translúcidas, blur y bordes iluminados. Los controles usan relieve sutil con estado presionado.
+
+El selector claro/oscuro utiliza la animación `LightDark mode.lottie` aportada por el usuario, extraída a `theme-toggle.json`, y el reproductor local Lottie Web 5.13.0 con su licencia MIT. No reproduce en bucle ni guarda la preferencia. Respeta movimiento reducido y tiene un icono de respaldo. Cada tema carga su variante oficial del logo, sin recolorearlo con filtros.
+
+Cambios: `app/src/app/layout.tsx`, `app/src/app/page.tsx`, `app/src/components/Shell.tsx`, `app/src/components/ThemeToggle.tsx`, capa `app/src/app/glass-interface.css` y recursos en `app/public/brand/`. La capa anterior `forest-floor.css` se sustituyó por la nueva.
 
 Se conservan las API, el Agent SDK, los permisos, el perfil existente y los documentos de `brain/`. La demo estática de `mycelium.ruptline.com` es un entregable visual separado: su login y sus cambios son temporales; no representa un despliegue de las API de este repositorio.
 
@@ -19,6 +23,9 @@ Se conservan las API, el Agent SDK, los permisos, el perfil existente y los docu
 - Navegación por `/`, `/mapa`, `/onboarding` y `/preguntar`, en 390, 768 y 1440 px, sin desbordamiento de página.
 - Apertura de fuente en panel lateral y bloqueo de una fuente desconectada por la API existente.
 - Sin errores de JavaScript ni aviso de hidratación en el navegador limpio de la prueba.
+- Temas claro y oscuro, animación completa, movimiento reducido, etiquetas con hover y alineación derecha de los controles: comprobados en navegador.
+- Se verificó la carga efectiva de las imágenes visibles, no solo la ausencia de errores de JavaScript. La demo del hosting devolvía `403` porque su carpeta `assets/` tenía permisos `700`; se corrigió a directorios `755` y archivos `644`.
+- Se comparó la estructura con la base `31adfe2`: cuatro indicadores y tres casos de uso conservados. API, librerías de datos y `brain/` siguen sin diferencias respecto de esa base.
 - La compilación de producción con Turbopack falló al crear un proceso auxiliar de CSS: `node process exited before we could connect to it with exit code: 0`. El origen no se determinó. No se considera validada para despliegue de producción hasta repetir `npm run build` satisfactoriamente en el entorno del equipo.
 
 No se probó una consulta real a Claude ni se enviaron correcciones a la API de feedback.

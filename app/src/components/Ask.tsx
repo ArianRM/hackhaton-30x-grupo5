@@ -199,7 +199,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
                   {["Personas y equipos", "Políticas", "Procesos", "Clientes", "Operaciones", "Finanzas", "Objetivos"].map((t) => <span key={t} className="chip chip-neutral">{t}</span>)}
                 </div>
               ) : (
-              <nav className="mt-6 flex flex-wrap gap-2" aria-label="Casos">
+              <nav className="mt-6 flex flex-wrap gap-2" aria-label="Casos" data-tour="ask-casos">
                 {MODULES.map((m) => (
                   <Link
                     key={m.id}
@@ -213,7 +213,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
                 ))}
               </nav>
               )}
-              <div className="mt-8 grid gap-3">
+              <div className="mt-8 grid gap-3" data-tour="ask-sugerencias">
                 {suggestions.map((s) => (
                   <button key={s} onClick={() => send(s, caso)} className="card-2 p-4 text-left text-[14px] transition hover:border-cta/50">
                     {s}
@@ -245,6 +245,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
             e.preventDefault();
             void send(input, caso);
           }}
+          data-tour="ask-input"
           className="mx-auto flex max-w-3xl items-end gap-3 px-6 py-4"
         >
           <textarea

@@ -5,6 +5,7 @@ import { answersText, areaById, clearDraft, draftFromProfile, joinAns, saveDraft
 import { clearProfile } from "@/lib/profile";
 import { SOURCES, type SourceId } from "@/lib/sources";
 import { useProfile } from "@/lib/useBrain";
+import { setTour, startTour } from "@/lib/tour";
 import { recommendationReason, withPrincipal, WORKSPACE_MODULES } from "@/lib/workspace";
 import ModuleCard from "@/components/ModuleCard";
 import ModuleIcon from "@/components/ModuleIcon";
@@ -33,6 +34,7 @@ export default function Espacio() {
     if (!window.confirm("Se borrarán tu perfil, tus módulos y las fuentes autorizadas, y volverás a la bienvenida. ¿Continuar?")) return;
     clearDraft();
     clearProfile();
+    setTour(null);
     router.push("/onboarding");
   }
 
@@ -107,7 +109,8 @@ export default function Espacio() {
         </div>
       </section>
 
-      <div className="mt-12 border-t border-line pt-6">
+      <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+        <button onClick={() => { startTour(); router.push("/"); }} className="btn-ghost text-[13px]">Ver el tour de nuevo</button>
         <button onClick={restart} className="text-[13px] text-ink-2 underline-offset-4 hover:text-danger hover:underline">Volver a empezar el onboarding desde cero</button>
       </div>
     </div>

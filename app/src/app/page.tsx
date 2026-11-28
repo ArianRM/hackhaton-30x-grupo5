@@ -61,7 +61,7 @@ export default function Home() {
       )}
 
       {ev ? (
-        <Link href={`/preguntar?q=${encodeURIComponent(guided)}&caso=preparar`} className="panel-decide mt-8 block p-6 transition hover:brightness-110">
+        <Link data-tour="home-dia" href={`/preguntar?q=${encodeURIComponent(guided)}&caso=preparar`} className="panel-decide mt-8 block p-6 transition hover:brightness-110">
           <div className="eyebrow text-[11px]">Pregunta del día 1 · {relativeDay(ev.date, map!.today)} a las {ev.time}</div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -72,13 +72,13 @@ export default function Home() {
           </div>
         </Link>
       ) : map ? (
-        <Link href="/preguntar?caso=preparar" className="panel-alt mt-8 block p-6">
+        <Link data-tour="home-dia" href="/preguntar?caso=preparar" className="panel-alt mt-8 block p-6">
           <div className="text-[13px] text-ink-2">No veo reuniones en tu Calendar.</div>
           <div className="serif mt-1 text-[22px]">¿Con qué cliente negocias?</div>
         </Link>
       ) : null}
 
-      <section className="mt-8">
+      <section className="mt-8" data-tour="home-cartera">
         <div className="overflow-x-auto rounded-[16px] border border-line">
           <table className="w-full min-w-[820px] text-[13px]">
             <thead className="text-left text-xs text-ink-2">

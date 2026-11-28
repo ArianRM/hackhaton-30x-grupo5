@@ -12,6 +12,16 @@ El menú lateral usa iconos con etiquetas visibles al pasar el mouse o enfocar c
 
 El selector claro/oscuro utiliza la animación `LightDark mode.lottie` aportada por el usuario, extraída a `theme-toggle.json`, y el reproductor local Lottie Web 5.13.0 con su licencia MIT. No reproduce en bucle ni guarda la preferencia. Respeta movimiento reducido y tiene un icono de respaldo. Cada tema carga su variante oficial del logo, sin recolorearlo con filtros.
 
+### Detalles de interacción actuales
+
+- Pregúntale usa un degradado verde de la paleta. Al activarlo, el texto se oculta, el icono gira y el control se comprime a una esfera; después navega al chat y aterriza **a la derecha, dentro de la pastilla de entrada**. El acceso de la cabecera se oculta durante la vista de chat.
+- El campo tiene un resplandor difuminado que gira lentamente mientras está inactivo. Al enfocarlo o empezar a escribir, el resplandor se detiene y se desvanece. El botón permanece a la derecha; nunca ocupa el centro del campo.
+- El selector de tema queda sin caja cuadrada, con área circular de 44 px y un dibujo de menor tamaño. El sol es `#A8B59A` y la luna `#F6F2EB`, con transición de color. Solo se recolorea la animación; los logos oficiales no se alteran.
+- El fondo usa capas difuminadas con recorridos de 42 y 53 segundos, de muy poca amplitud. El tema nocturno usa una base cálida `#171510`.
+- Movimiento reducido elimina el vuelo y la respiración del fondo y presenta el control directamente en el campo. La navegación sigue funcionando si la animación se interrumpe o no encuentra destino.
+
+La presentación del campo se cambió en `Ask.tsx`; la consulta, el formato de solicitud, los permisos y la lectura de fuentes siguen con la lógica del equipo. `askMotion.ts` y `kinetic-details.css` contienen únicamente interacción visual. El envío se comprobó interceptando la API con una respuesta simulada, sin consumir un modelo real.
+
 Cambios: `app/src/app/layout.tsx`, `app/src/app/page.tsx`, `app/src/components/Shell.tsx`, `app/src/components/ThemeToggle.tsx`, capa `app/src/app/glass-interface.css` y recursos en `app/public/brand/`. La capa anterior `forest-floor.css` se sustituyó por la nueva.
 
 Se conservan las API, el Agent SDK, los permisos, el perfil existente y los documentos de `brain/`. La demo estática de `mycelium.ruptline.com` es un entregable visual separado: su login y sus cambios son temporales; no representa un despliegue de las API de este repositorio.

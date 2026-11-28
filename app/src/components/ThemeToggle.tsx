@@ -63,7 +63,7 @@ export default function ThemeToggle({ dark, onChange }: { dark: boolean; onChang
   }, []);
 
   return (
-    <button type="button" className="ui-theme-toggle ui-soft-button" onClick={onChange}
+    <button type="button" className="ui-theme-toggle" onClick={onChange}
       aria-label={dark ? "Activar modo claro" : "Activar modo oscuro"}
       aria-pressed={dark} data-ready={ready} title={dark ? "Modo claro" : "Modo oscuro"}>
       <span className="ui-theme-animation" ref={container} aria-hidden="true" />

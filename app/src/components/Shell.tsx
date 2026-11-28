@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { IconBell, IconFlag, IconHome, IconMap, IconSearch, IconSpark } from "./icons";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import ThemeToggle from "./ThemeToggle";
+import { flyAskToComposer } from "./askMotion";
 
 const NAV = [
   { href: "/", label: "Inicio", icon: IconHome },
@@ -87,7 +88,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <kbd>Ctrl K</kbd>
           </form>
           <div className="ui-header-actions">
-            <Link href="/preguntar" className="ui-ask-button ui-soft-button"><IconSpark /><span>Pregúntale</span></Link>
+            <Link href="/preguntar" className="ui-ask-button ui-soft-button" data-chat-open={pathname === "/preguntar"}
+              aria-hidden={pathname === "/preguntar"} tabIndex={pathname === "/preguntar" ? -1 : undefined}
+              onClick={event => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                void flyAskToComposer(event.currentTarget, () => router.push("/preguntar"));
+              }}><IconSpark /><span>Pregúntale</span></Link>
             <Link href="/" className="ui-icon-button ui-soft-button" aria-label={overdue ? `${overdue} pendientes vencidos` : "Notificaciones"}>
               <IconBell />{overdue > 0 && <span className="ui-notification-dot" />}
             </Link>

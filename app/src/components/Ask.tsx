@@ -9,7 +9,7 @@ import type { ChatEvent } from "@/lib/agent";
 import { SOURCES, sourceForPath } from "@/lib/sources";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import SourceDrawer from "./SourceDrawer";
-import { IconCopy, IconDownload, IconMail, IconThumbDown, IconThumbUp } from "./icons";
+import { IconCopy, IconDownload, IconMail, IconThumbDown, IconThumbUp, IconSpark } from "./icons";
 
 type Caso = "prospectar" | "estado" | "preparar";
 
@@ -52,6 +52,8 @@ export default function Ask() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [engaged, setEngaged] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState<string | null>(null);
   const sessionId = useRef<string | undefined>(undefined);
   const abortRef = useRef<AbortController | null>(null);
@@ -166,8 +168,8 @@ export default function Ask() {
   })();
 
   return (
-    <div className="flex h-[calc(100dvh-57px)] flex-col">
-      <div className="flex-1 overflow-y-auto">
+    <div className="ui-chat-page flex flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl px-6 py-8">
           {ready && !profile?.completedAt && (
             <div className="card-2 mb-6 flex items-center justify-between gap-3 p-4 text-[13px]">
@@ -213,15 +215,20 @@ export default function Ask() {
         </div>
       </div>
 
-      <div className="border-t border-line bg-base/80 backdrop-blur">
+      <div className="ui-chat-input-area">
         <form
+          data-ask-composer
+          data-engaged={engaged || input.length > 0 || messages.length > 0}
+          onFocusCapture={event => { if (event.target instanceof HTMLTextAreaElement) setEngaged(true); }}
+          onPointerDown={event => { if (event.target === event.currentTarget) inputRef.current?.focus(); }}
           onSubmit={(e) => {
             e.preventDefault();
             void send(input, caso);
           }}
-          className="mx-auto flex max-w-3xl items-end gap-3 px-6 py-4"
+          className="ask-composer"
         >
           <textarea
+            ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -231,17 +238,19 @@ export default function Ask() {
               }
             }}
             rows={1}
-            placeholder="Pregunta por un cliente, una reunión o una oportunidad…"
+            placeholder={engaged ? "Pregunta por un cliente, una reunión o una oportunidad…" : "Escribe tu pregunta…"}
             aria-label="Tu pregunta"
-            className="field max-h-40 flex-1 resize-none px-4 py-3 text-[14px]"
+            className="ask-composer-input"
           />
           {messages.length > 0 && (
-            <button type="button" onClick={reset} className="btn-ghost text-[13px]">
+            <button type="button" onClick={reset} className="ask-reset btn-ghost text-[13px]">
               Nueva
             </button>
           )}
-          <button type="submit" disabled={busy || !input.trim()} className="btn-cta text-[13px]">
-            {busy ? "Pensando…" : "Enviar"}
+          <button type={input.trim() ? "submit" : "button"} disabled={busy}
+            onClick={() => { if (!input.trim()) inputRef.current?.focus(); }}
+            className="ask-dock" data-ask-dock aria-label={busy ? "Pensando…" : input.trim() ? "Enviar pregunta" : "Escribir una pregunta"}>
+            <IconSpark />
           </button>
         </form>
       </div>

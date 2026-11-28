@@ -11,6 +11,7 @@ import {
   RESOURCE_ACCEPT,
   isEditableResource,
   resourceExtension,
+  resourceTag,
   type Resource,
   type ResourceDetails,
 } from "@/lib/resource-formats";
@@ -133,7 +134,7 @@ export default function Recursos() {
   return (
     <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
       <h1 className="serif text-[40px] leading-tight sm:text-5xl">Recursos</h1>
-      <p className="mt-2 text-ink-2">El asistente puede consultar los archivos relevantes para una pregunta y citarlos en el chat.</p>
+      <p className="mt-2 text-ink-2">Los módulos con chat pueden consultar y citar estos archivos cuando sean relevantes para la conversación.</p>
       <section className="card mt-7 p-4 sm:p-6" aria-label="Subir archivos">
         {batch ? (
           <ResourceUploadForm
@@ -231,9 +232,9 @@ export default function Recursos() {
                       <>
                         <p className="mt-0.5 text-xs wrap-anywhere text-ink-2">
                           {resource.details.documentType}
-                          {resource.details.category && <> <span aria-hidden="true">·</span> {resource.details.category}</>}
                           {resource.details.title !== resource.name && <> <span aria-hidden="true">·</span> {resource.name}</>}
                         </p>
+                        <span className="chip chip-neutral mt-1 max-w-full wrap-anywhere whitespace-normal empty:hidden">{resourceTag(resource.details)}</span>
                         <p className="mt-1 text-sm wrap-anywhere whitespace-pre-line text-ink-2">{resource.details.description}</p>
                       </>
                     )}

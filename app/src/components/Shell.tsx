@@ -8,7 +8,7 @@ import { IconBrain, IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch,
 import OnboardingGate from "./OnboardingGate";
 import Tour from "./Tour";
 import ModuleIcon from "./ModuleIcon";
-import { WORKSPACE_MODULES, withPrincipal } from "@/lib/workspace";
+import { WORKSPACE_MODULES, type WorkspaceModule } from "@/lib/workspace";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import { MODULES } from "@/lib/modules";
 
@@ -21,6 +21,25 @@ const NAV: NavItem[] = [
   { href: "/recursos", label: "Recursos", icon: IconFile },
   { href: "/espacio", label: "Mi espacio", icon: IconFlag },
 ];
+
+const OTHER_MODULES: Pick<WorkspaceModule, "name" | "tag" | "icon" | "color">[] = [
+  { name: "Myko", tag: "La voz de Mycelium", icon: "spark", color: "var(--decide)" },
+  { name: "Celia", tag: "Jefa de gabinete", icon: "brain", color: "var(--accent-eyebrow)" },
+  { name: "Reishi", tag: "Finanzas", icon: "coins", color: "var(--status-warn)" },
+  { name: "Spore", tag: "Marketing", icon: "megaphone", color: "var(--alt)" },
+  { name: "Muscaria", tag: "Legal", icon: "file", color: "var(--goal-3)" },
+  { name: "Morel", tag: "Investigación", icon: "brain", color: "var(--accent-eyebrow)" },
+  { name: "Mane", tag: "Datos", icon: "map", color: "var(--goal-2)" },
+  { name: "Cordy", tag: "Tecnología", icon: "cube", color: "var(--accent-eyebrow)" },
+  { name: "Shiitake", tag: "Personas", icon: "people", color: "var(--goal-1)" },
+  { name: "Chanterelle", tag: "Marca", icon: "megaphone", color: "var(--alt)" },
+  { name: "Enoki", tag: "Comunidad", icon: "headset", color: "var(--status-ok)" },
+  { name: "Bolete", tag: "Operaciones", icon: "truck", color: "var(--laura)" },
+  { name: "Inkcap", tag: "Escritura", icon: "file", color: "var(--goal-2)" },
+  { name: "Maitake", tag: "Coach de vida", icon: "people", color: "var(--goal-1)" },
+  { name: "Chaga", tag: "Salud", icon: "people", color: "var(--status-ok)" },
+];
+const VISIBLE_OTHER_MODULES = 3;
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -49,11 +68,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   };
   const team = MODULES.map((m) => ({ name: m.star ? `${m.name} ★` : m.name, area: m.mira, color: m.color, badge: badges[m.id], href: `/preguntar?caso=${m.id}` }));
   const nombre = profile?.nombre?.trim() || "Sofía";
-  // Profiles from before module selection keep every module.
-  const active = profile?.modulos ? withPrincipal(profile.modulos) : WORKSPACE_MODULES.map((m) => m.id);
   // Cerebro, Recursos and the map come with Mycelium: always in the menu.
   const nav = NAV;
-  const previews = WORKSPACE_MODULES.filter((m) => m.status === "vista-previa" && active.includes(m.id));
   const truffle = WORKSPACE_MODULES.find((m) => m.principal);
   const openCases = team.reduce((n, t) => n + (t.badge ?? 0), 0);
 
@@ -120,18 +136,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                 )}
               </div>
             )}
-            {previews.map((m) => (
-              <Link key={m.id} href="/espacio" title={m.utilidad} className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-ink-2 hover:bg-white/[0.04] hover:text-ink">
-                <ModuleIcon icon={m.icon} color={m.color} size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px]">{m.name}</span>
-                  <span className="block truncate text-xs">{m.tag}</span>
-                </span>
-                <span className="text-[10px] uppercase tracking-wide">Pronto</span>
-              </Link>
-            ))}
           </div>
         </div>
+
+        <OtherModules />
 
         <p className="mt-auto pt-6 px-3 text-[11px] leading-relaxed text-ink-2">Prototipo con datos de ejemplo. Truffle cita la fuente de cada dato y nunca envía nada sin tu aprobación.</p>
       </aside>
@@ -169,6 +177,35 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <main className="flex-1">{children}</main>
       </div>
     </div>
+  );
+}
+
+function OtherModules() {
+  const rows = OTHER_MODULES.map(({ name, tag, icon, color }) => (
+    <li key={name}>
+      <Link href="/espacio" className="flex items-center gap-3 rounded-[10px] px-3 py-1.5 text-ink-2 hover:bg-white/[0.04] hover:text-ink">
+        <ModuleIcon icon={icon} color={color} size="sm" />
+        <span className="min-w-0">
+          <span className="block text-[13px]">{name}</span>
+          <span className="block text-xs text-ink-2">{tag}</span>
+        </span>
+      </Link>
+    </li>
+  ));
+  const more = rows.slice(VISIBLE_OTHER_MODULES);
+
+  return (
+    <section className="mt-8" aria-labelledby="other-modules-title">
+      <h2 id="other-modules-title" className="px-3 text-xs text-ink-2">Otros módulos</h2>
+      <ul className="mt-2 space-y-1">{rows.slice(0, VISIBLE_OTHER_MODULES)}</ul>
+      <details className="group mt-1">
+        <summary className="cursor-pointer rounded-[10px] px-3 py-2 text-xs text-ink-2 hover:bg-white/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-cta">
+          <span className="group-open:hidden">Ver {more.length} módulos más</span>
+          <span className="hidden group-open:inline">Ver menos</span>
+        </summary>
+        <ul className="mt-1 space-y-1">{more}</ul>
+      </details>
+    </section>
   );
 }
 

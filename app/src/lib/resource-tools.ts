@@ -1,6 +1,6 @@
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
-import { RESOURCE_CATEGORIES, type Resource, type ResourceCategory } from "./resource-formats";
+import { resourceTag, type Resource } from "./resource-formats";
 import { readResourceForAgent, ResourceExtractionError } from "./resource-extraction";
 import { listResources } from "./resources";
 
@@ -21,7 +21,7 @@ function resourceInfo(resource: Resource) {
     id: resource.id,
     titulo: resource.details?.title ?? resource.name,
     archivo: resource.name,
-    categoria: resource.details?.category,
+    etiqueta: resourceTag(resource.details),
     descripcion: resource.details?.description,
     tipo: resource.details?.documentType,
     enlace: `/api/recursos/${resource.id}`,
@@ -36,26 +36,29 @@ function failure(message: string) {
   return { ...result({ error: message }), isError: true };
 }
 
-export function createResourceServer(signal: AbortSignal, preferred?: ResourceCategory) {
+export function createResourceServer(signal: AbortSignal) {
   const documents = new Map<string, ReturnType<typeof readResourceForAgent>>();
 
-  const search = tool("buscar", "Busca archivos de Recursos por título, nombre, categoría o descripción, sin abrir su contenido. Úsalo si hacen falta datos de documentos cargados.", {
-    consulta: z.string().trim().max(240).optional().describe("Nombre o palabras clave del documento, cliente o tema"),
-    categoria: z.enum(RESOURCE_CATEGORIES).optional().describe("Filtra por esta categoría cuando la pregunta se refiere a ella"),
-  }, async ({ consulta, categoria }) => {
-    const terms = new Set((normalize(consulta ?? "").match(/[\p{L}\p{N}]{2,}/gu) ?? []).filter((word) => !COMMON_WORDS.has(word)));
+  const search = tool("buscar", "Busca archivos de Recursos por título, nombre, etiqueta o descripción. Úsalo para encontrar documentos pertinentes al contexto de la conversación.", {
+    consulta: z.string().trim().max(240).optional().describe("Título, etiqueta o palabras clave del cliente, tema o documento"),
+  }, async ({ consulta }) => {
+    const words = normalize(consulta ?? "").match(/[\p{L}\p{N}]{2,}/gu) ?? [];
+    const terms = [...new Set(words.filter((word) => !COMMON_WORDS.has(word)))];
     try {
       const matches = (await listResources())
-        .filter((item) => !categoria || item.details?.category === categoria)
         .map((item) => {
           const title = normalize(`${item.name} ${item.details?.title ?? ""}`);
-          const details = normalize(`${item.details?.description ?? ""} ${item.details?.category ?? ""} ${item.details?.documentType ?? ""}`);
-          const score = [...terms].reduce((total, word) => total + (title.includes(word) ? 3 : details.includes(word) ? 1 : 0), 0);
-          const priority = preferred && item.details?.category === preferred ? 1 : 0;
-          return { item, score, priority };
+          const tag = normalize(resourceTag(item.details) ?? "");
+          const details = normalize(`${item.details?.description ?? ""} ${item.details?.documentType ?? ""}`);
+          const score = terms.reduce((total, word) => {
+            if (title.includes(word)) return total + 3;
+            if (tag.includes(word)) return total + 2;
+            return total + (details.includes(word) ? 1 : 0);
+          }, 0);
+          return { item, score };
         })
-        .filter(({ score }) => !terms.size || score > 0)
-        .sort((a, b) => b.score - a.score || b.priority - a.priority);
+        .filter(({ score }) => !terms.length || score > 0)
+        .sort((a, b) => b.score - a.score);
       return result({ recursos: matches.slice(0, 8).map(({ item }) => resourceInfo(item)), total: matches.length });
     } catch {
       return failure("No se pudo consultar el listado de Recursos.");

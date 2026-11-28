@@ -5,6 +5,7 @@ import { Children, isValidElement, useEffect, useRef, useState, type ReactNode }
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import Link from "next/link";
+import Image from "next/image";
 import type { ChatEvent } from "@/lib/agent";
 import { SOURCES, sourceForPath } from "@/lib/sources";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
@@ -184,7 +185,7 @@ export default function Ask() {
           const node = event.currentTarget;
           followConversation.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
         }}>
-        <div className="mx-auto max-w-3xl px-6 py-8">
+        <div className="ui-conversation-content mx-auto max-w-3xl px-6 py-8">
           {ready && !profile?.completedAt && (
             <div className="card-2 mb-6 flex items-center justify-between gap-3 p-4 text-[13px]">
               <span className="text-ink-2">Aún no hiciste el onboarding: uso todas las fuentes de ejemplo.</span>
@@ -199,28 +200,34 @@ export default function Ask() {
           )}
 
           {messages.length === 0 ? (
-            <div className="pt-6">
-              <div className="eyebrow">{caso ? CASE_INFO[caso].eyebrow : "02 · Pregúntale"}</div>
-              <h1 className="serif mt-2 text-[36px] leading-tight">{caso ? CASE_INFO[caso].title : "¿En qué te ayudo hoy?"}</h1>
-              <p className="mt-2 text-ink-2">Cada respuesta cita su fuente. Si falta un dato, te lo digo en lugar de inventarlo.</p>
-              <div className="mt-8 grid gap-3">
+            <div className="ui-truffle-welcome">
+              <div className="ui-truffle-portrait"><Image src="/brand/truffle.jpg" width={96} height={96} alt="Truffle, tu compañero de ventas" unoptimized loading="eager" /></div>
+              <div className="eyebrow">{caso ? CASE_INFO[caso].eyebrow : "Soy Truffle"}</div>
+              <h1 className="serif mt-2 text-[36px] leading-tight">{caso ? CASE_INFO[caso].title : "¿Qué hacemos avanzar hoy?"}</h1>
+              <p className="mt-2 text-ink-2">Pregúntame por tus clientes o elige por dónde empezamos.</p>
+              <div className="ui-chat-suggestions">
                 {suggestions.map((s) => (
-                  <button key={s} onClick={() => send(s, caso)} className="card-2 p-4 text-left text-[14px] transition hover:border-cta/50">
-                    {s}
+                  <button key={s} onClick={() => send(s, caso)} className="ui-chat-suggestion">
+                    <IconSpark /><span>{s}</span>
                   </button>
                 ))}
                 {!map && <div className="h-14 animate-pulse rounded-[10px] bg-white/5" />}
               </div>
             </div>
           ) : (
-            <div className="space-y-8">
+            <div className="ui-message-list space-y-8" role="log" aria-label="Conversación con Truffle" aria-live="polite" aria-relevant="additions text">
               {messages.map((m, i) =>
                 m.role === "user" ? (
-                  <div key={i} className="flex justify-end">
-                    <div className="max-w-[85%] rounded-[16px] rounded-br-[6px] bg-surface-2 px-4 py-2.5 text-[14px]">{m.text}</div>
+                  <div key={i} className="ui-user-message flex justify-end">
+                    <div className="ui-user-bubble max-w-[85%] rounded-[16px] rounded-br-[6px] bg-surface-2 px-4 py-2.5 text-[14px]"><span className="sr-only">Tú: </span>{m.text}</div>
                   </div>
                 ) : (
-                  <Answer key={i} m={m} onOpen={setOpen} onFeedback={(ok, note) => sendFeedback(i, ok, note)} onBad={() => updateAt(i, (x) => ({ ...x, feedback: "bad" }))} />
+                  <div key={i} className="ui-truffle-message">
+                    <Image src="/brand/truffle.jpg" width={40} height={40} alt="Truffle" className="ui-truffle-avatar" unoptimized />
+                    <div className="ui-truffle-answer"><div className="ui-message-author">Truffle</div>
+                      <Answer m={m} onOpen={setOpen} onFeedback={(ok, note) => sendFeedback(i, ok, note)} onBad={() => updateAt(i, (x) => ({ ...x, feedback: "bad" }))} />
+                    </div>
+                  </div>
                 ),
               )}
               <div ref={bottomRef} />
@@ -252,7 +259,7 @@ export default function Ask() {
               }
             }}
             rows={1}
-            placeholder={engaged ? "Pregunta por un cliente, una reunión o una oportunidad…" : "Escribe tu pregunta…"}
+            placeholder={engaged ? "Pregunta por un cliente…" : "Escribe tu pregunta…"}
             aria-label="Tu pregunta"
             className="ask-composer-input"
           />

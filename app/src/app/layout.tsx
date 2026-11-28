@@ -4,6 +4,7 @@ import "./globals.css";
 import "./glass-interface.css";
 import "./kinetic-details.css";
 import "./performance-layout.css";
+import "./truffle-chat.css";
 
 export const metadata: Metadata = {
   title: "Mycelium · Ventas",

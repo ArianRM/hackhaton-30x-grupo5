@@ -45,9 +45,9 @@ function ShellContent({ children }: { children: React.ReactNode }) {
 
   const overdue = map?.pending.filter(p => p.overdue).length ?? 0;
   const team = [
-    { name: "Prospección", area: "Encuentra oportunidades", badge: map?.counts.oportunidadesAbiertas, href: "/preguntar?caso=prospectar" },
-    { name: "Seguimiento", area: "Qué quedó pendiente", badge: map?.counts.pendientesAbiertos, href: "/preguntar?caso=estado" },
-    { name: "Preparación", area: "Tu próxima reunión", badge: map?.events.filter(e => e.date >= map.today).length, href: "/preguntar?caso=preparar" },
+    { name: "Prospección", area: "Encuentra oportunidades", icon: "opportunity-radar.svg", badge: map?.counts.oportunidadesAbiertas, href: "/preguntar?caso=prospectar" },
+    { name: "Seguimiento", area: "Qué quedó pendiente", icon: "customer-360.svg", badge: map?.counts.pendientesAbiertos, href: "/preguntar?caso=estado" },
+    { name: "Preparación", area: "Tu próxima reunión", icon: "meeting-intelligence.svg", badge: map?.events.filter(e => e.date >= map.today).length, href: "/preguntar?caso=preparar" },
   ];
 
   return (
@@ -66,18 +66,18 @@ function ShellContent({ children }: { children: React.ReactNode }) {
           })}
         </nav>
         <div className="ui-team-divider" aria-label="Tu equipo" />
-        <nav className="ui-team-nav" aria-label="Tu equipo">
+        <nav className="ui-team-nav ui-sales-pill" aria-label="Tu equipo">
           {team.map((item, index) => <Link key={item.name} href={item.href} className={`ui-rail-link ui-team-${index}`} aria-label={item.name}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 12a8 6 0 0 1 16 0zM10 12v6a2 2 0 0 0 4 0v-6" /></svg>
+            <Image src={`/brand/${item.icon}`} width={32} height={32} alt="" className="ui-sales-icon" unoptimized />
             {item.badge ? <span className="ui-rail-count">{item.badge}</span> : null}
             <span className="ui-tooltip"><strong>{item.name}</strong><small>{item.area}</small></span>
           </Link>)}
-        </nav>
-        <div className="ui-rail-bottom">
           <Link href="/preguntar" className="ui-rail-link ui-truffle-link" aria-label="Truffle · Ventas">
             <Image src="/brand/truffle.jpg" width={40} height={40} className="ui-agent" alt="Truffle" unoptimized />
             <span className="ui-tooltip"><strong>Truffle</strong><small>Tu compañero de ventas</small></span>
           </Link>
+        </nav>
+        <div className="ui-rail-bottom">
           <span className="ui-rail-caption" title="Prototipo con datos de ejemplo. Cada respuesta cita su fuente.">G5</span>
         </div>
       </aside>

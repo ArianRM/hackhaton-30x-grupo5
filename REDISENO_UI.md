@@ -38,6 +38,14 @@ Vercel CLI 68.0.0 está instalada y autenticada como `dgleonardogomez-8578`. Se 
 
 ## Publicación y backend compartido
 
+### Iconos y conversación con Truffle
+
+Se incorporaron los SVG proporcionados por el usuario sin modificar sus trazos ni colores: `opportunity-radar.svg` para Prospección, `customer-360.svg` para Seguimiento y `meeting-intelligence.svg` para Preparación. Los tres accesos y Truffle · Ventas comparten una pastilla vertical en escritorio y horizontal en móvil. La pastilla usa el negro de la identidad en modo claro y blanco cálido en modo oscuro; conserva destinos, contadores y etiquetas al pasar el cursor.
+
+El chat vacío presenta a Truffle centrado, con bienvenida y sugerencias basadas en las fuentes conectadas. Al comenzar una conversación, la bienvenida deja lugar a los mensajes del usuario a la derecha y a las respuestas de Truffle con avatar y nombre a la izquierda. Reiniciar devuelve la bienvenida. Se conservan el envío, las visualizaciones, las citas, exportación, feedback y el campo fijo.
+
+Validación: compilación de producción correcta y pruebas en navegador a 1440, 768, 390 y 360 px. Verificados ambos temas, SVG cargados, bienvenida, posición de los mensajes, citas/acciones, reinicio y estado de error. Las respuestas se simularon para estas pruebas visuales; no se modificaron datos del backend del equipo.
+
 Publicado en **https://mycelium-ventas-ui.vercel.app**, proyecto separado `mycelium-ventas-ui` de Ruptline, raíz `app/`. El usuario confirmó reutilizar **https://hackhaton-30x-grupo5.vercel.app** como backend. La variable de servidor `TEAM_API_ORIGIN` activa una reescritura de `/api/:path*` antes de las rutas locales, conservando consultas, métodos y cuerpos. Sin esa variable el repositorio mantiene sus API locales originales. No se copiaron claves de Anthropic ni se creó otro almacenamiento.
 
 Los cambios de interfaz viven en esta rama; las API y los datos se comparten con el equipo. Subir recursos o enviar correcciones desde esta publicación actúa sobre ese backend compartido. Las pruebas realizadas no cargaron archivos ni enviaron correcciones al servidor del equipo.

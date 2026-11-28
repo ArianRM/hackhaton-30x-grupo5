@@ -1,0 +1,29 @@
+/* The four sales shortcuts share one capsule; the primary menu keeps its layout. */
+.ui-sales-pill{display:flex;flex-direction:column;align-items:center;gap:9px;padding:10px 6px;width:60px;border-radius:999px;background:#15140F;box-shadow:inset 0 1px 0 #ffffff18,0 5px 16px #15140f0d;flex-shrink:0}
+:root[data-theme=dark] .ui-sales-pill{background:#F6F2EB;box-shadow:inset 0 1px 0 #fff,0 5px 16px #0002}
+.ui-sales-pill .ui-rail-link{width:46px;height:46px;border:0;background:transparent;box-shadow:none;color:#F6F2EB;flex-shrink:0}
+.ui-sales-pill .ui-rail-link:hover,.ui-sales-pill .ui-rail-link:focus-visible{background:#ffffff16}
+:root[data-theme=dark] .ui-sales-pill .ui-rail-link{color:#15140F}
+:root[data-theme=dark] .ui-sales-pill .ui-rail-link:hover,:root[data-theme=dark] .ui-sales-pill .ui-rail-link:focus-visible{background:#15140f0b}
+.ui-sales-pill .ui-sales-icon{width:32px;height:32px;object-fit:contain}
+.ui-sales-pill .ui-agent{width:36px;height:36px;border-radius:50%;outline:1px solid #ffffff25}
+.ui-sales-pill .ui-rail-count{background:#F6F2EB;color:#15140F;box-shadow:0 0 0 2px #15140F}
+:root[data-theme=dark] .ui-sales-pill .ui-rail-count{background:#15140F;color:#F6F2EB;box-shadow:0 0 0 2px #F6F2EB}
+.ui-truffle-welcome{text-align:center;padding:20px 0 4px}
+.ui-truffle-portrait{display:grid;place-items:center;width:104px;height:104px;margin:0 auto 23px;border-radius:50%;background:var(--surface-1);box-shadow:0 0 0 7px #a8b59a0b,0 8px 24px #15140f07}
+.ui-truffle-portrait img{width:96px;height:96px;border-radius:50%;object-fit:cover;transform:rotate(-4deg)}
+.ui-truffle-welcome h1{font-size:clamp(28px,3.5vw,40px);text-wrap:balance}
+.ui-truffle-welcome>p{font-size:15px;line-height:1.7}
+.ui-chat-suggestions{display:grid;margin:36px auto 0;text-align:left}
+.ui-chat-suggestion{display:flex;align-items:center;gap:17px;min-height:64px;padding:18px 10px;border-bottom:1px solid var(--border);font-size:14px;line-height:1.7;color:var(--text-secondary);transition:color .2s,background .2s}
+.ui-chat-suggestion:hover,.ui-chat-suggestion:focus-visible{color:var(--text-primary);background:#a8b59a0a}
+.ui-chat-suggestion svg{width:19px;height:19px;flex-shrink:0;color:var(--accent-eyebrow)}
+.ui-message-list{padding-top:12px}
+.ui-user-bubble{background:var(--surface-2);border:1px solid var(--border);border-radius:23px 23px 6px 23px;padding:13px 19px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.ui-truffle-message{display:flex;align-items:flex-start;gap:14px;margin-right:28px}
+.ui-truffle-avatar{width:40px;height:40px;flex-shrink:0;border-radius:50%;object-fit:cover;box-shadow:0 0 0 4px #a8b59a10}
+.ui-truffle-answer{min-width:0;flex:1;padding-top:3px;overflow-wrap:anywhere}
+.ui-message-author{font-size:12px;line-height:1.5;font-weight:600;color:var(--text-secondary);margin-bottom:10px}
+.ui-truffle-answer .md>p:first-child{margin-top:0}
+@media(min-width:601px) and (max-height:800px){.ui-rail{gap:10px;padding-top:16px;padding-bottom:12px}.ui-primary-nav{gap:4px}.ui-rail-link{height:42px}.ui-sales-pill{gap:4px;padding-top:7px;padding-bottom:7px}.ui-sales-pill .ui-rail-link{height:40px}.ui-truffle-welcome{padding-top:4px}.ui-truffle-portrait{width:84px;height:84px;margin-bottom:15px}.ui-truffle-portrait img{width:78px;height:78px}.ui-chat-suggestions{margin-top:23px}}
+@media(max-width:600px){.ui-sales-pill{flex-direction:row;gap:2px;padding:4px;width:auto}.ui-sales-pill .ui-rail-link{width:30px;height:34px}.ui-sales-pill .ui-sales-icon{width:26px;height:26px}.ui-sales-pill .ui-agent{width:27px;height:27px}.ui-team-divider{display:none}.ui-rail{gap:4px;padding:8px}.ui-primary-nav{gap:2px}.ui-rail>.ui-rail-bottom{display:none}.ui-truffle-welcome{padding-top:6px}.ui-truffle-portrait{width:80px;height:80px;margin-bottom:19px}.ui-truffle-portrait img{width:74px;height:74px}.ui-chat-suggestions{margin-top:25px}.ui-chat-suggestion{gap:12px;padding:14px 3px;font-size:13px}.ui-truffle-message{gap:10px;margin-right:0}.ui-truffle-avatar{width:32px;height:32px}.ui-user-bubble{max-width:90%;font-size:13px;padding:11px 15px}}

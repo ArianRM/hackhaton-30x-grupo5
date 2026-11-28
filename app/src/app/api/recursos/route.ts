@@ -5,7 +5,7 @@ import { resourceStorageError, resourceStorageMode } from "@/lib/resource-access
 import { resourceCloudError } from "@/lib/resource-cloud";
 
 const TOO_LARGE = { error: `El archivo supera el límite de ${MAX_RESOURCE_MB} MB.` };
-const INVALID_DETAILS = { error: "Completa el título, el tipo, la descripción y la categoría del documento." };
+const INVALID_DETAILS = { error: "Completa el título, el tipo, la descripción y la etiqueta del documento." };
 
 export async function GET() {
   await connection();

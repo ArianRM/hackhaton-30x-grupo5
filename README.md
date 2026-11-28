@@ -40,7 +40,7 @@ Para distinguirlos: si la pantalla muestra oportunidades, es Rescatar; si muestr
   - Cada chip de fuente muestra canal + fecha y abre el original con el fragmento citado resaltado.
 - **Clientes** (`/clientes`, `/clientes/<cliente>`): vista Customer 360 por cliente. Incluye avance, responsable actual y anteriores, si depende de Laura, historial con fuentes, acuerdos (con traspasos), estado de la cuenta, mensajes aprobados, y brechas, faltas y candados.
 - **Mapa** (`/mapa`): fuentes, grafo interactivo, tabla de documentos (los restringidos aparecen con candado) y brechas.
-- **Recursos** (`/recursos`): permite cargar documentos con título, categoría y descripción. Truffle usa esa ficha para localizar archivos y abre los que aportan evidencia a la pregunta; la categoría se filtra según el caso (Rescatar → Prospección, Retomar → Seguimiento, Preparar → Preparación). Las citas de Recursos enlazan al archivo original.
+- **Recursos** (`/recursos`): permite cargar documentos con título, tipo, descripción y una etiqueta libre. Los módulos con chat comparten el mismo catálogo y buscan por nombre, tema o etiqueta según el contexto de la conversación. Las citas de Recursos enlazan al archivo original.
 
 ## Componentes que se repiten
 

@@ -8,9 +8,9 @@ export const RESOURCE_VERSION_HEADER = "X-Resource-Version";
 export const CLOUD_EDIT_LIMIT_MESSAGE = "En Vercel, el editor puede guardar hasta 4 MB de texto. Puedes subir los archivos más grandes desde Recursos.";
 export const RESOURCE_TITLE_LIMIT = 120;
 export const RESOURCE_DESCRIPTION_LIMIT = 500;
+export const RESOURCE_TAG_LIMIT = 80;
 export const RESOURCE_DOCUMENT_TYPES = ["Propuesta", "Catálogo", "Minuta", "Informe", "Guía", "Otro"] as const;
-export const RESOURCE_CATEGORIES = ["Prospección", "Seguimiento", "Preparación"] as const;
-export const RESOURCE_CATEGORY_BY_CASE = { rescatar: "Prospección", retomar: "Seguimiento", preparar: "Preparación" } as const;
+export const RESOURCE_TAG_SUGGESTIONS = ["Prospección", "Seguimiento", "Preparación"] as const;
 const RESOURCE_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const DOWNLOAD_PREFIX = "/api/recursos/";
 
@@ -45,10 +45,8 @@ export type Resource = {
   name: string;
   size: number;
   uploadedAt: string;
-  details?: ResourceDescription & { category?: ResourceCategory };
+  details?: ResourceDescription & { tag?: string; category?: string };
 };
-
-export type ResourceCategory = (typeof RESOURCE_CATEGORIES)[number];
 
 type ResourceDescription = {
   title: string;
@@ -56,7 +54,12 @@ type ResourceDescription = {
   description: string;
 };
 
-export type ResourceDetails = ResourceDescription & { category: ResourceCategory };
+export type ResourceDetails = ResourceDescription & { tag: string };
+
+export function resourceTag(details: Resource["details"]) {
+  const tag = details?.tag ?? details?.category;
+  return typeof tag === "string" ? tag.trim() || undefined : undefined;
+}
 
 export function parseResourceDetails(input: unknown): ResourceDetails | null {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
@@ -64,10 +67,12 @@ export function parseResourceDetails(input: unknown): ResourceDetails | null {
   const title = typeof fields.title === "string" ? fields.title.trim() : "";
   const description = typeof fields.description === "string" ? fields.description.trim() : "";
   const documentType = RESOURCE_DOCUMENT_TYPES.find((type) => type === fields.documentType);
-  const category = RESOURCE_CATEGORIES.find((option) => option === fields.category);
-  if (!title || title.length > RESOURCE_TITLE_LIMIT || !description || description.length > RESOURCE_DESCRIPTION_LIMIT || !documentType || !category) {
+  const rawTag = fields.tag ?? fields.category;
+  const tag = typeof rawTag === "string" ? rawTag.trim() : "";
+  if (!title || title.length > RESOURCE_TITLE_LIMIT || !description || description.length > RESOURCE_DESCRIPTION_LIMIT || !documentType ||
+      !tag || tag.length > RESOURCE_TAG_LIMIT || /\p{Cc}/u.test(tag)) {
     return null;
   }
 
-  return { title, documentType, description, category };
+  return { title, documentType, description, tag };
 }

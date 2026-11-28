@@ -51,8 +51,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const nombre = profile?.nombre?.trim() || "Sofía";
   // The top-left card is seen in every demo: a placeholder name (e.g. "cccccc") falls back to the sample seller.
   const nombreVisible = /[aeiouáéíóú]/i.test(nombre) && !/^(.)\1+$/i.test(nombre) ? nombre : "Sofía Ramírez";
-  // Profiles from before module selection keep every module.
-  const active = profile?.modulos ? withPrincipal(profile.modulos) : WORKSPACE_MODULES.map((m) => m.id);
   // Cerebro, Recursos and the map come with Mycelium: always in the menu.
   const nav = NAV;
   const truffle = WORKSPACE_MODULES.find((m) => m.principal);

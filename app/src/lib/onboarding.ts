@@ -37,7 +37,6 @@ export const AREAS: AreaDef[] = [
       funciones: ["Reuniones con clientes", "Enviar cotizaciones", "Seguir acuerdos", "Responder WhatsApp de clientes", "Actualizar el pipeline"],
       objetivos: ["Cerrar más ventas", "No perder acuerdos", "Negociar sin depender de otra persona", "Reactivar clientes"],
       herramientas: ["WhatsApp", "Gmail", "Google Drive", "Google Calendar", "Grabador de llamadas", "Slack", "Reishi", "HubSpot", "Excel"],
-      interacciones: ["Clientes", "Operaciones", "Finanzas", "Marketing", "Mi jefatura"],
       optimizar: ["Llegar a las negociaciones con el briefing listo", "Dar seguimiento a lo que acordó otra persona", "Reactivar cotizaciones sin cierre", "Escribir seguimientos"],
       expectativa: ["Prepararme antes de cada reunión", "Saber qué se acordó con cada cliente", "Encontrar oportunidades olvidadas"],
     },

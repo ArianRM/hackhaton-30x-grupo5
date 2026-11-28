@@ -149,7 +149,7 @@ export default function Home() {
         {MODULES.map((m) => (
           <Link key={m.id} href={`/preguntar?caso=${m.id}`} className={`card flex flex-col p-5 transition hover:border-cta/50 ${m.star ? "ring-1 ring-cta/30" : ""}`}>
             <div className="flex items-center gap-2">
-              <span className="chip chip-neutral w-fit" style={{ color: m.color }}>{m.mira}</span>
+              <span className="chip chip-neutral w-fit" style={{ color: m.color }}>Caso {Number(m.n)} · {m.mira}</span>
               {m.star && <span className="chip chip-decide">★ Estrella</span>}
             </div>
             <div className="serif mt-3 text-[24px]">{m.name}</div>
@@ -158,7 +158,7 @@ export default function Home() {
           </Link>
         ))}
       </div>
-      <p className="mt-3 text-xs text-ink-2">Si la pantalla muestra oportunidades, es Rescatar; si muestra acuerdos, Retomar; si muestra una reunión, Preparar.</p>
+      <p className="mt-3 text-xs text-ink-2">Si la pantalla muestra una reunión, es Briefing de cliente; si muestra acuerdos, Seguimiento de compromisos; si muestra oportunidades, Reactivación de cuentas.</p>
 
       {map && map.gaps.length > 0 && (
         <section className="card mt-8 p-5">

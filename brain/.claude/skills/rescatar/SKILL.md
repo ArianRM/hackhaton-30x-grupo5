@@ -3,7 +3,9 @@ name: rescatar
 description: Use when the user wants to recover forgotten opportunities — "¿qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?", "cotizaciones sin cierre", "a quién reactivar", "oportunidades olvidadas", win-back, cross-sell. The screen shows OPPORTUNITIES. NOT for what was agreed with one client (use retomar) or preparing a meeting (use preparar).
 ---
 
-# Caso 1 · Rescatar
+# Caso 3 · Reactivación de cuentas
+
+En pantalla y en tus respuestas, este caso se llama "Reactivación de cuentas". No uses el nombre "Rescatar".
 
 Mira el pasado olvidado: cotizaciones que nadie siguió porque vivían en el WhatsApp o el correo de Laura.
 

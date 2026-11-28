@@ -62,7 +62,7 @@ export function Tarjetas({ b }: B<"tarjetas">) {
               <Src f={t.fuente} cita={t.cita} />
               {!sinContacto && !reactivada && ask && (
                 <button onClick={() => ask(`Prepara el mensaje para reactivar a ${t.cliente}.`)} className="btn-ghost ml-auto inline-flex items-center gap-1.5 text-[13px]">
-                  Preparar mensaje <IconArrowRight className="h-4 w-4" />
+                  Redactar mensaje <IconArrowRight className="h-4 w-4" />
                 </button>
               )}
             </div>

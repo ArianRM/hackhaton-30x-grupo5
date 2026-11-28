@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isResourceDownload } from "@/lib/resource-formats";
 import { sourceForPath } from "@/lib/sources";
 import { parseViz, type Estado, type EstadoPaso, type VizBlock } from "@/lib/viz";
 import { IconCopy } from "./icons";
@@ -19,6 +20,9 @@ const KPI_TXT: Record<Estado, string> = { ok: "Bien", warn: "Atención", danger:
 
 function Src({ f, onOpen }: { f?: string; onOpen: Open }) {
   if (!f) return null;
+  if (isResourceDownload(f)) {
+    return <a href={f} download className="chip chip-neutral hover:text-ink">Descargar recurso</a>;
+  }
   const s = sourceForPath(f);
   return (
     <button onClick={() => onOpen(f)} title={f} className="chip chip-neutral hover:text-ink">

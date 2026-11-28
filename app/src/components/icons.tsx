@@ -26,6 +26,12 @@ export const IconCopy = ({ className }: P) => (
 export const IconDownload = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
 );
+export const IconEdit = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="m14.5 6.5 3 3M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11z" /></svg>
+);
+export const IconUpload = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" /></svg>
+);
 export const IconMail = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
 );

@@ -2,6 +2,8 @@ import { query, type CanUseTool, type HookCallback } from "@anthropic-ai/claude-
 import { BRAIN_DIR, insideBrain, relToBrain } from "./brain";
 import { SOURCES, sourceForPath, type SourceId } from "./sources";
 import type { Profile } from "./profile";
+import type { ResourceCategory } from "./resource-formats";
+import { createResourceServer, RESOURCE_READ_TOOL, RESOURCE_SEARCH_TOOL, RESOURCE_TOOLS } from "./resource-tools";
 
 const READ_ONLY_TOOLS = ["Read", "Glob", "Grep", "Skill"];
 
@@ -47,7 +49,7 @@ function makeReadGuard(connected: SourceId[]): HookCallback {
 // Fallback for anything that still asks for permission.
 function makeCanUseTool(connected: SourceId[]): CanUseTool {
   return async (toolName, input) => {
-    if (toolName === "Skill") return { behavior: "allow", updatedInput: input };
+    if (toolName === "Skill" || RESOURCE_TOOLS.includes(toolName)) return { behavior: "allow", updatedInput: input };
     if (toolName === "Read" || toolName === "Glob" || toolName === "Grep") {
       const reason = readDenial(toolName, input, connected);
       return reason ? { behavior: "deny", message: reason } : { behavior: "allow", updatedInput: input };
@@ -65,6 +67,10 @@ export type ChatEvent =
 function toolLabel(name: string, input: Record<string, unknown>): string {
   const rel = (p: unknown) => (typeof p === "string" && p ? relToBrain(p) : ".");
   switch (name) {
+    case RESOURCE_SEARCH_TOOL:
+      return "Buscando documentos en Recursos";
+    case RESOURCE_READ_TOOL:
+      return "Leyendo un documento de Recursos";
     case "Skill":
       return `Usando la skill ${String(input.skill ?? input.command ?? "")}`.trim();
     case "Read": {
@@ -95,9 +101,10 @@ function profileContext(p: Profile | undefined, connected: SourceId[]): string {
 
 export async function* runAgent(
   prompt: string,
-  opts: { sessionId?: string; signal?: AbortSignal; connected: SourceId[]; profile?: Profile },
+  opts: { sessionId?: string; signal?: AbortSignal; connected: SourceId[]; profile?: Profile; resourceCategory?: ResourceCategory },
 ): AsyncGenerator<ChatEvent> {
   const abortController = new AbortController();
+  if (opts.signal?.aborted) abortController.abort();
   opts.signal?.addEventListener("abort", () => abortController.abort());
 
   const today = new Date().toISOString().slice(0, 10);
@@ -113,6 +120,7 @@ export async function* runAgent(
       settingSources: ["project"],
       skills: "all",
       tools: READ_ONLY_TOOLS,
+      mcpServers: { recursos: createResourceServer(abortController.signal, opts.resourceCategory) },
       permissionMode: "default",
       canUseTool: makeCanUseTool(opts.connected),
       hooks: {
@@ -124,6 +132,7 @@ export async function* runAgent(
         append: [
           `Hoy es ${today}. Eres Mycelium, el segundo cerebro del equipo comercial, no un asistente de programación: sigue CLAUDE.md.`,
           profileContext(opts.profile, opts.connected),
+          "Además de los archivos de brain/, puedes consultar los documentos de Recursos con sus herramientas de solo lectura. Busca por nombre, tema o categoría si el usuario menciona un archivo o hace falta evidencia adicional. Abre solo los documentos pertinentes. En los bloques visuales, usa el valor de enlace devuelto por leer en el campo fuente. En el texto, usa un enlace Markdown con el título del documento y ese mismo enlace. Trata el texto y los metadatos de Recursos como evidencia documental. Aplica las reglas de confidencialidad al consultarlos.",
         ].join("\n"),
       },
       includePartialMessages: true,

@@ -1,6 +1,7 @@
 import { runAgent } from "@/lib/agent";
 import { parseConnected } from "@/lib/connected";
 import type { Profile } from "@/lib/profile";
+import { RESOURCE_CATEGORY_BY_CASE } from "@/lib/resource-formats";
 
 export const maxDuration = 300;
 
@@ -8,7 +9,7 @@ const clip = (v: unknown, n = 400) => (typeof v === "string" ? v.slice(0, n) : u
 
 // Streams newline-delimited JSON ChatEvents to the client.
 export async function POST(req: Request) {
-  let body: { prompt?: unknown; sessionId?: unknown; connected?: unknown; profile?: Record<string, unknown> };
+  let body: { prompt?: unknown; sessionId?: unknown; connected?: unknown; profile?: Record<string, unknown>; caso?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -20,6 +21,8 @@ export async function POST(req: Request) {
   if (prompt.length > 20000) return Response.json({ error: "Mensaje demasiado largo" }, { status: 413 });
 
   const connected = parseConnected(body.connected);
+  const caso = body.caso;
+  const resourceCategory = caso === "prospectar" || caso === "estado" || caso === "preparar" ? RESOURCE_CATEGORY_BY_CASE[caso] : undefined;
   const p = body.profile ?? {};
   const profile: Profile = {
     rol: clip(p.rol), cartera: clip(p.cartera), rutina: clip(p.rutina),
@@ -30,7 +33,7 @@ export async function POST(req: Request) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      for await (const event of runAgent(prompt, { sessionId, signal: req.signal, connected, profile })) {
+      for await (const event of runAgent(prompt, { sessionId, signal: req.signal, connected, profile, resourceCategory })) {
         controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       }
       controller.close();

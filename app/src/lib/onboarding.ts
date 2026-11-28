@@ -10,7 +10,7 @@ export type Ruta = "nuevo" | "actual";
 export type Answers = Record<string, string[]>;
 
 type Suggestions = Partial<Record<
-  "puesto" | "equipo" | "responsabilidades" | "funciones" | "objetivos" | "herramientas" | "interacciones" | "optimizar" | "expectativa",
+  "puesto" | "equipo" | "responsabilidades" | "funciones" | "objetivos" | "herramientas" | "optimizar" | "expectativa",
   string[]
 >>;
 
@@ -23,7 +23,6 @@ const COMMON: Required<Suggestions> = {
   funciones: ["Reuniones", "Responder correos y mensajes", "Revisar documentos", "Actualizar planillas"],
   objetivos: ["Ordenar mi información", "Ahorrar tiempo en tareas repetitivas", "No perder pendientes", "Tomar mejores decisiones"],
   herramientas: ["Gmail", "Google Drive", "Google Calendar", "WhatsApp", "Slack", "Excel", "Teams", "Notion"],
-  interacciones: ["Ventas", "Finanzas", "Operaciones", "Marketing", "Mi jefatura", "Clientes", "Proveedores"],
   optimizar: ["Buscar información dispersa", "Escribir correos y respuestas", "Preparar reuniones", "Hacer resúmenes", "Hacer seguimiento"],
   expectativa: ["Encontrar información rápido", "Prepararme antes de reunirme", "Que no se me pase nada", "Automatizar lo repetitivo"],
 };
@@ -172,7 +171,6 @@ export const STEPS_NUEVO: Step[] = [
   { id: "funciones", field: "funciones", multi: true, title: () => "¿Qué harás en tu día a día?", why: "Con esto sé qué mostrarte primero.", options: sug("funciones"), placeholder: "Otra tarea…" },
   { id: "objetivos", field: "objetivos", multi: true, title: (a) => `${nombreDe(a) || "Y"}, ¿cuáles son tus principales objetivos?`, why: "Serán la vara con la que mido si Mycelium te sirve.", options: sug("objetivos"), placeholder: "Tu objetivo…" },
   { id: "herramientas", field: "herramientas", multi: true, title: () => "¿Qué herramientas o sistemas vas a usar?", why: "Las que Truffle sabe leer se proponen como fuentes. Tú decides cuáles autorizas.", options: sug("herramientas"), placeholder: "Otra herramienta…" },
-  { id: "interacciones", field: "interacciones", multi: true, title: () => "¿Con qué áreas o personas trabajarás más?", why: "Así entiendo de quién depende tu trabajo.", options: sug("interacciones"), placeholder: "Un área o persona…" },
   { id: "optimizar", field: "optimizar", multi: true, title: () => "¿Qué te gustaría optimizar o automatizar?", why: "Es lo primero que voy a intentar resolverte.", options: sug("optimizar"), placeholder: "Otra tarea…" },
 ];
 
@@ -242,7 +240,10 @@ export function useDraft() {
     if (raw === null) return null;
     if (!raw) return EMPTY_DRAFT;
     try {
-      return { ...EMPTY_DRAFT, ...(JSON.parse(raw) as Draft) };
+      const saved = JSON.parse(raw) as Draft;
+      const respuestas = { ...saved?.respuestas };
+      delete respuestas.interacciones;
+      return { ...EMPTY_DRAFT, ...saved, respuestas };
     } catch {
       return EMPTY_DRAFT;
     }

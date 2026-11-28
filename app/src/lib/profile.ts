@@ -15,7 +15,6 @@ export type Profile = {
   responsabilidades?: string;
   funciones?: string;
   objetivos?: string;
-  interacciones?: string;
   optimizar?: string;
   expectativa?: string;
   /** Workspace modules the user activated (ids from lib/workspace.ts). Truffle is always on. */
@@ -41,8 +40,20 @@ export function loadProfileRaw(): string | null {
 export function loadProfile(): Profile | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Profile) : null;
+    return parseProfile(loadProfileRaw());
+  } catch {
+    return null;
+  }
+}
+
+export function parseProfile(raw: string | null): Profile | null {
+  if (!raw) return null;
+  try {
+    const profile = JSON.parse(raw) as Profile & { interacciones?: unknown };
+    if (!profile || typeof profile !== "object" || Array.isArray(profile)) return null;
+    delete profile.interacciones;
+    delete profile.respuestas?.interacciones;
+    return profile;
   } catch {
     return null;
   }

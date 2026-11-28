@@ -8,7 +8,7 @@ import { IconBrain, IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch,
 import OnboardingGate from "./OnboardingGate";
 import Tour from "./Tour";
 import ModuleIcon from "./ModuleIcon";
-import { WORKSPACE_MODULES, withPrincipal } from "@/lib/workspace";
+import { WORKSPACE_MODULES } from "@/lib/workspace";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import { MODULES } from "@/lib/modules";
 
@@ -55,7 +55,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const active = profile?.modulos ? withPrincipal(profile.modulos) : WORKSPACE_MODULES.map((m) => m.id);
   // Cerebro, Recursos and the map come with Mycelium: always in the menu.
   const nav = NAV;
-  const previews = WORKSPACE_MODULES.filter((m) => m.status === "vista-previa" && active.includes(m.id));
   const truffle = WORKSPACE_MODULES.find((m) => m.principal);
   const openCases = team.reduce((n, t) => n + (t.badge ?? 0), 0);
 
@@ -80,10 +79,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </Suspense>
 
         <div className="mt-8">
-          <div className="flex items-center justify-between px-3 text-xs text-ink-2">
-            <span>Módulos</span>
-            <Link href="/espacio" className="hover:text-ink">Editar</Link>
-          </div>
+          <div className="px-3 text-xs text-ink-2">Módulos</div>
           <div className="mt-2 space-y-1">
             {truffle && (
               <div>
@@ -122,16 +118,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                 )}
               </div>
             )}
-            {previews.map((m) => (
-              <Link key={m.id} href="/espacio" title={m.utilidad} className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-ink-2 hover:bg-white/[0.04] hover:text-ink">
-                <ModuleIcon icon={m.icon} color={m.color} size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px]">{m.name}</span>
-                  <span className="block truncate text-xs">{m.tag}</span>
-                </span>
-                <span className="text-[10px] uppercase tracking-wide">Pronto</span>
-              </Link>
-            ))}
           </div>
         </div>
 

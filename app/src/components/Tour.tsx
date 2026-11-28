@@ -87,8 +87,9 @@ export default function Tour() {
     return () => window.removeEventListener("keydown", onKey);
   }, [running, index, steps.length, set]);
 
-  // Invitation after onboarding when the user went straight to a recommendation.
-  if (state?.status === "offered" && !pathname.startsWith("/onboarding")) {
+  // Offered after onboarding, and also to anyone already set up who has never seen it (profiles from before the tour).
+  const offered = state?.status === "offered" || (!state && !!profile?.completedAt);
+  if (offered && !pathname.startsWith("/onboarding")) {
     return (
       <div className="ob-in fixed bottom-5 right-5 z-[70] w-[min(360px,calc(100vw-2.5rem))] rounded-[16px] border border-line bg-surface-1 p-5 shadow-2xl" role="dialog" aria-label="Tour de Mycelium">
         <div className="text-[12px] uppercase tracking-wider text-eyebrow">Tour guiado</div>

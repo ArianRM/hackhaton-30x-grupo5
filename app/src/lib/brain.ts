@@ -200,11 +200,12 @@ export async function buildMap(access: Access, today = todayIso()): Promise<Brai
     else if (d.tipo === "correo") key = `${d.fecha} · ${str(d.fm.asunto)}`;
     else if (d.tipo === "cotizacion") key = `${d.fecha} · ${str(d.fm.estado)}`;
     else if (d.tipo === "audio") key = `${d.fecha} · transcripción`;
+    else if (d.tipo === "organizacion") key = `actualizado ${str(d.fm.actualizado)}`;
     rows.push({
       file: d.file,
-      source: d.src?.name ?? "Mi cartera",
+      source: d.src?.name ?? (d.tipo === "organizacion" ? "Organización" : "Mi cartera"),
       sourceId: d.src?.id ?? "memoria",
-      entity: d.cliente ? `${label} · ${d.cliente}` : label,
+      entity: d.tipo === "organizacion" ? str(d.fm.titulo) || label : d.cliente ? `${label} · ${d.cliente}` : label,
       key,
     });
   }

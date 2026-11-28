@@ -34,6 +34,7 @@ Para distinguirlos: si la pantalla muestra oportunidades, es Rescatar; si muestr
   - El progreso se guarda en cada paso. Áreas y preguntas viven en `app/src/lib/onboarding.ts`; los módulos, en `app/src/lib/workspace.ts`.
 - **Mi espacio** (`/espacio`): el perfil construido, los módulos activos (Truffle siempre activo, el resto se puede cambiar) y las fuentes que Truffle puede leer.
 - **Mi cartera** (`/`): "¿En qué está cada cliente?". Una fila por cliente con etapa, último avance (con chip de fuente), próximo paso y "¿Depende de Laura?". Debajo están los tres casos y lo que no encontré.
+- **Cerebro** (`/cerebro`): preguntas sobre toda la organización y de cualquier área (personas, políticas, procesos, objetivos, clientes, operaciones, finanzas). Usa las mismas fuentes y permisos que Truffle, más `brain/organizacion/`, y cita cada dato. Está incluido para todos.
 - **Truffle** (`/preguntar`): el chat.
   - Responde con bloques visuales.
   - Cada chip de fuente muestra canal + fecha y abre el original con el fragmento citado resaltado.
@@ -76,6 +77,7 @@ app/    Next.js 16 (App Router, Tailwind v4)
 brain/  Los datos y el razonamiento
   CLAUDE.md                 reglas de Truffle
   catalogo.md, calendario.md
+  organizacion/             equipo, políticas, procesos y objetivos (los usa el Cerebro)
   whatsapp/                 chats y audios transcritos de Laura (no-autorizados/ no se lee)
   gmail/, drive/, llamadas/, slack/
   reishi/resumen.md         estado de cuenta (todos); reishi/detalle/ solo Finanzas

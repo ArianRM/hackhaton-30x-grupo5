@@ -11,7 +11,7 @@ const clip = (v: unknown, n = 400) => (typeof v === "string" ? v.slice(0, n) : u
 
 // Streams newline-delimited JSON ChatEvents to the client.
 export async function POST(req: Request) {
-  let body: { prompt?: unknown; sessionId?: unknown; connected?: unknown; profile?: Record<string, unknown>; caso?: unknown };
+  let body: { prompt?: unknown; sessionId?: unknown; connected?: unknown; profile?: Record<string, unknown>; caso?: unknown; modo?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -26,7 +26,8 @@ export async function POST(req: Request) {
   const connected = parseConnected(body.connected);
   const p = body.profile ?? {};
   const access = { connected, finanzas: p.finanzas === true };
-  const caso = parseCaso(typeof body.caso === "string" ? body.caso : null);
+  const modo = body.modo === "cerebro" ? "cerebro" : "truffle";
+  const caso = modo === "cerebro" ? undefined : parseCaso(typeof body.caso === "string" ? body.caso : null);
   const resourceCategory = caso && caso !== "traspaso" ? RESOURCE_CATEGORY_BY_CASE[caso] : undefined;
   const profile: Profile = {
     nombre: clip(p.nombre, 60), finanzas: access.finanzas,
@@ -43,7 +44,7 @@ export async function POST(req: Request) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      for await (const event of runAgent(prompt, { sessionId, signal: req.signal, access, profile, resourceCategory, resourcesAllowed })) {
+      for await (const event of runAgent(prompt, { sessionId, signal: req.signal, access, profile, resourceCategory, resourcesAllowed, modo })) {
         const reply = event.type === "done"
           ? { ...event, sessionId: signResourceChatSession(event.sessionId, resourcesAllowed) }
           : event;

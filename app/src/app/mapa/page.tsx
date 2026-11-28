@@ -50,7 +50,7 @@ export default function Mapa() {
             ))}
           </div>
           <p className="mt-3 text-xs text-ink-2">
-            Para cambiar qué fuentes se leen, <Link href="/onboarding" className="underline underline-offset-4">vuelve al onboarding</Link>.
+            Para cambiar qué fuentes se leen, <Link href="/espacio" className="underline underline-offset-4">ve a Mi espacio</Link>.
           </p>
 
           <div className="mt-8 flex items-center justify-between gap-3">

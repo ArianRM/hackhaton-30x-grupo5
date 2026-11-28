@@ -124,10 +124,21 @@ async function profileContext(p: Profile | undefined, access: Access): Promise<s
     const chats = await unauthorizedChats();
     if (chats.length) lines.push(`Chats de WhatsApp NO autorizados por Laura (existen, pero no puedes leerlos; si importan, muestra un candado "Hay conversación que no puedo leer"): ${chats.join(", ")}.`);
   }
+  // Context built in the first-run onboarding. Use it to choose examples, tone and what to suggest first.
+  if (p?.ruta) lines.push(p.ruta === "nuevo" ? `${nombre} es nueva/o en la empresa: explica quién es quién y no des por sabido el historial.` : `${nombre} ya trabajaba en la empresa: ve directo al punto.`);
+  if (p?.area) lines.push(`Área declarada: ${p.area}${p.equipo ? `, equipo ${p.equipo}` : ""}.`);
+  if (p?.responsabilidades) lines.push(`Responsabilidades: ${p.responsabilidades}.`);
+  if (p?.funciones) lines.push(`Funciones del día a día: ${p.funciones}.`);
+  if (p?.objetivos) lines.push(`Objetivos: ${p.objetivos}.`);
+  if (p?.interacciones) lines.push(`Trabaja con: ${p.interacciones}.`);
+  if (p?.optimizar) lines.push(`Quiere optimizar: ${p.optimizar}. Cuando aplique, ofrece ayuda con eso.`);
+  if (p?.expectativa) lines.push(`Espera de Mycelium: ${p.expectativa}.`);
+  if (p?.herramientas) lines.push(`Herramientas que usa: ${p.herramientas}.`);
+  if (p?.modulos?.length) lines.push(`Módulos activos en su espacio: ${p.modulos.join(", ")}.`);
   if (p?.cartera) lines.push(`Su cartera: ${p.cartera}.`);
   if (p?.rutina) lines.push(`Lo que más tiempo le quita: ${p.rutina}.`);
   if (p?.reglas) lines.push(`Información que NO debe consultarse ni mostrarse: ${p.reglas}. Respétalo aunque esté en los archivos.`);
-  if (p?.exito) lines.push(`Su meta a 30 días: ${p.exito}.`);
+  if (p?.exito && p.exito !== p.objetivos && p.exito !== p.expectativa) lines.push(`Su meta a 30 días: ${p.exito}.`);
   return lines.join("\n");
 }
 

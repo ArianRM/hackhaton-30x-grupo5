@@ -6,6 +6,20 @@ export type Profile = {
   /** Works in Finanzas: may see payment detail (reishi/detalle). */
   finanzas?: boolean;
   rol?: string;
+  /** "nuevo" = just joined the company; "actual" = already works there, new to Mycelium. */
+  ruta?: "nuevo" | "actual";
+  area?: string;
+  equipo?: string;
+  responsabilidades?: string;
+  funciones?: string;
+  objetivos?: string;
+  interacciones?: string;
+  optimizar?: string;
+  expectativa?: string;
+  /** Workspace modules the user activated (ids from lib/workspace.ts). Truffle is always on. */
+  modulos?: string[];
+  /** Raw onboarding answers, so the flow can be reopened and edited. */
+  respuestas?: Record<string, string[]>;
   cartera?: string;
   rutina?: string;
   herramientas?: string;

@@ -155,3 +155,19 @@ mark.cita { background: color-mix(in srgb, var(--laura) 30%, transparent); color
 /* Visual blocks inside answers keep their own layout, not the Markdown list styles. */
 .md .viz ul, .md .viz ol { list-style: none; padding-left: 0; }
 .md .viz li + li { margin-top: 0; }
+
+/* First-run onboarding */
+@keyframes ob-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes ob-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes ob-draw { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
+.ob-in { animation: ob-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.ob-in-2 { animation: ob-in 0.45s 0.08s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.ob-in-3 { animation: ob-in 0.45s 0.16s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.ob-node { animation: ob-pulse 3.2s ease-in-out infinite; }
+.ob-line { stroke-dasharray: 400; animation: ob-draw 2.4s ease-out both; }
+.ob-option { transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.15s; }
+.ob-option:active { transform: scale(0.98); }
+.ob-option[aria-pressed="true"] { border-color: var(--cta-bg); background: color-mix(in srgb, var(--cta-bg) 14%, transparent); color: var(--text-primary); }
+@media (prefers-reduced-motion: reduce) {
+  .ob-in, .ob-in-2, .ob-in-3, .ob-node, .ob-line { animation: none; }
+}

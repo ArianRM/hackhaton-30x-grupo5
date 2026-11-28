@@ -59,3 +59,21 @@ export const IconArrowRight = ({ className }: P) => (
 export const IconCheck = ({ className }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
 );
+export const IconCoins = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><ellipse cx="9" cy="7" rx="6" ry="2.5" /><path d="M3 7v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7M9 13.5v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4c0-1.4-2.7-2.5-6-2.5" /></svg>
+);
+export const IconTruck = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></svg>
+);
+export const IconMegaphone = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M4 10v4h3l8 4V6L7 10zM18 9.5a3.5 3.5 0 0 1 0 5M8 14l1 5h2.5" /></svg>
+);
+export const IconHeadset = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1zM17 19c0 1.5-2 2-5 2" /></svg>
+);
+export const IconCube = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" /></svg>
+);
+export const IconArrowLeft = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+);

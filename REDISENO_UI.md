@@ -40,6 +40,8 @@ Vercel CLI 68.0.0 está instalada y autenticada como `dgleonardogomez-8578`. Se 
 
 ### Iconos y conversación con Truffle
 
+La navegación se refinó después: cada acceso comercial tiene una superficie circular propia y mayor separación vertical. En móvil, los seis módulos generales están en el desplegable «Menú» de la cabecera; la barra inferior contiene únicamente los cuatro accesos comerciales con sus nombres visibles. El desplegable indica la ruta actual, cierra al navegar, al pulsar Escape y al tocar fuera. La barra respeta el área segura inferior y el campo de chat queda por encima. Comprobado en 320, 360 y 390 px y escritorio de altura reducida, en ambos temas.
+
 Se incorporaron los SVG proporcionados por el usuario sin modificar sus trazos ni colores: `opportunity-radar.svg` para Prospección, `customer-360.svg` para Seguimiento y `meeting-intelligence.svg` para Preparación. Los tres accesos y Truffle · Ventas comparten una pastilla vertical en escritorio y horizontal en móvil. La pastilla usa el negro de la identidad en modo claro y blanco cálido en modo oscuro; conserva destinos, contadores y etiquetas al pasar el cursor.
 
 El chat vacío presenta a Truffle centrado, con bienvenida y sugerencias basadas en las fuentes conectadas. Al comenzar una conversación, la bienvenida deja lugar a los mensajes del usuario a la derecha y a las respuestas de Truffle con avatar y nombre a la izquierda. Reiniciar devuelve la bienvenida. Se conservan el envío, las visualizaciones, las citas, exportación, feedback y el campo fijo.

@@ -30,7 +30,23 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   const map = useBrainMap(profile?.connected);
   const [q, setQ] = useState("");
   const [dark, setDark] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!mobileMenuRef.current?.contains(event.target as Node)) setMobileMenuOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setMobileMenuOpen(false); mobileMenuButtonRef.current?.focus(); }
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", dismiss); document.removeEventListener("keydown", escape); };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -68,12 +84,14 @@ function ShellContent({ children }: { children: React.ReactNode }) {
         <div className="ui-team-divider" aria-label="Tu equipo" />
         <nav className="ui-team-nav ui-sales-pill" aria-label="Tu equipo">
           {team.map((item, index) => <Link key={item.name} href={item.href} className={`ui-rail-link ui-team-${index}`} aria-label={item.name}>
-            <Image src={`/brand/${item.icon}`} width={32} height={32} alt="" className="ui-sales-icon" unoptimized />
+            <span className="ui-sales-disc"><Image src={`/brand/${item.icon}`} width={32} height={32} alt="" className="ui-sales-icon" unoptimized /></span>
+            <span className="ui-sales-label">{item.name}</span>
             {item.badge ? <span className="ui-rail-count">{item.badge}</span> : null}
             <span className="ui-tooltip"><strong>{item.name}</strong><small>{item.area}</small></span>
           </Link>)}
           <Link href="/preguntar" className="ui-rail-link ui-truffle-link" aria-label="Truffle · Ventas">
-            <Image src="/brand/truffle.jpg" width={40} height={40} className="ui-agent" alt="Truffle" unoptimized />
+            <span className="ui-sales-disc"><Image src="/brand/truffle.jpg" width={40} height={40} className="ui-agent" alt="Truffle" unoptimized /></span>
+            <span className="ui-sales-label">Truffle</span>
             <span className="ui-tooltip"><strong>Truffle</strong><small>Tu compañero de ventas</small></span>
           </Link>
         </nav>
@@ -85,6 +103,18 @@ function ShellContent({ children }: { children: React.ReactNode }) {
       <div className="ui-main">
         <header className="ui-header">
           <Link href="/" className="ui-mobile-logo"><Image src={dark ? "/brand/mycelium-logo-dark.svg" : "/brand/mycelium-logo.svg"} width={130} height={34} alt="Mycelium AI" unoptimized /></Link>
+          <div className="ui-mobile-navigation" ref={mobileMenuRef}>
+            <button ref={mobileMenuButtonRef} type="button" className="ui-mobile-menu-button" aria-label="Menú principal" aria-expanded={mobileMenuOpen} aria-controls="mobile-primary-navigation" onClick={() => setMobileMenuOpen(value => !value)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d={mobileMenuOpen ? "m6 6 12 12M6 18 18 6" : "M5 7h14M5 12h14M5 17h14"} /></svg>
+              <span>Menú</span>
+            </button>
+            {mobileMenuOpen && <nav id="mobile-primary-navigation" className="ui-mobile-menu-panel" aria-label="Navegación principal móvil">
+              {NAV.map(({ href, label, icon: Icon }) => {
+                const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+                return <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={() => setMobileMenuOpen(false)}><Icon /><span>{label}</span></Link>;
+              })}
+            </nav>}
+          </div>
           <form className="ui-header-search" onSubmit={event => {
             event.preventDefault();
             if (q.trim()) router.push(`/preguntar?q=${encodeURIComponent(q.trim())}`);

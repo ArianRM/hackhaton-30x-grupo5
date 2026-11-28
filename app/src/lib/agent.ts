@@ -126,6 +126,7 @@ async function profileContext(p: Profile | undefined, access: Access): Promise<s
   }
   // Context built in the first-run onboarding. Use it to choose examples, tone and what to suggest first.
   if (p?.ruta) lines.push(p.ruta === "nuevo" ? `${nombre} es nueva/o en la empresa: explica quién es quién y no des por sabido el historial.` : `${nombre} ya trabajaba en la empresa: ve directo al punto.`);
+  if (p?.situacion && /^s[ií]|reempla|cubro|asumo/i.test(p.situacion)) lines.push(`Está asumiendo funciones de otra persona (${p.situacion}): prioriza recuperar antecedentes, acuerdos y pendientes autorizados.`);
   if (p?.area) lines.push(`Área declarada: ${p.area}${p.equipo ? `, equipo ${p.equipo}` : ""}.`);
   if (p?.responsabilidades) lines.push(`Responsabilidades: ${p.responsabilidades}.`);
   if (p?.funciones) lines.push(`Funciones del día a día: ${p.funciones}.`);

@@ -4,9 +4,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { IconFile } from "./icons";
 import {
   parseResourceDetails,
-  RESOURCE_CATEGORIES,
   RESOURCE_DESCRIPTION_LIMIT,
   RESOURCE_DOCUMENT_TYPES,
+  RESOURCE_TAG_LIMIT,
+  RESOURCE_TAG_SUGGESTIONS,
   RESOURCE_TITLE_LIMIT,
   type ResourceDetails,
 } from "@/lib/resource-formats";
@@ -71,14 +72,14 @@ export default function ResourceUploadForm({ file, position, total, uploading, p
         </div>
         <div className="sm:col-span-2">
           <label htmlFor="resource-description" className="font-medium">Descripción y cuándo consultarlo</label>
-          <textarea id="resource-description" name="description" className={`${fieldClass} min-h-20 resize-y`} rows={3} maxLength={RESOURCE_DESCRIPTION_LIMIT} placeholder="Ej. Contiene el alcance y precio de la propuesta. Sirve para preparar una reunión de seguimiento." required />
+          <textarea id="resource-description" name="description" className={`${fieldClass} min-h-20 resize-y`} rows={3} maxLength={RESOURCE_DESCRIPTION_LIMIT} placeholder="Ej. Incluye las políticas de viáticos y los documentos necesarios para pedir un reembolso." required />
         </div>
         <div>
-          <label htmlFor="resource-category" className="font-medium">Categoría</label>
-          <select id="resource-category" name="category" className={fieldClass} defaultValue="" required>
-            <option value="" disabled>Selecciona una categoría</option>
-            {RESOURCE_CATEGORIES.map((category) => <option key={category}>{category}</option>)}
-          </select>
+          <label htmlFor="resource-tag" className="font-medium">Etiqueta</label>
+          <input id="resource-tag" name="tag" className={fieldClass} list="resource-tag-suggestions" maxLength={RESOURCE_TAG_LIMIT} placeholder="Ej. Viáticos" required />
+          <datalist id="resource-tag-suggestions">
+            {RESOURCE_TAG_SUGGESTIONS.map((tag) => <option key={tag} value={tag} />)}
+          </datalist>
         </div>
       </fieldset>
 

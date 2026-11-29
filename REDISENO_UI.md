@@ -126,3 +126,12 @@ El resumen del onboarding reúne perfil, módulos, fuentes, permisos y recomenda
 Cada módulo y etapa tiene un SVG semántico propio. El comienzo del onboarding presenta «Tu perfil» sin imagen ni firma de un asesor. Los personajes aparecen al elegir área; Truffle sigue siendo el nombre del módulo comercial.
 
 Los ocho avatares locales se sirven en WebP de 160 × 160: 30,506 bytes en conjunto, frente a 1,336,994 bytes de los JPEG originales (reducción aproximada del 97.7%). Se precargan tras el primer segundo del onboarding; se mantienen los originales para otros usos. El chat y la navegación también usan la miniatura ligera de Truffle.
+
+
+## Sincronización con el equipo · 28 de noviembre de 2026
+
+La rama de diseño integra `origin/main` hasta `18911f0` mediante un merge, conservando la relación de historial para próximas actualizaciones. La lógica en `app/src/lib`, las API y `brain/` coincide con esa versión del equipo.
+
+Se incorporan la eliminación de «Trabaja con» del onboarding y su limpieza en perfiles anteriores; los nombres Briefing de cliente, Seguimiento de compromisos y Reactivación de cuentas; la nueva página Mis clientes con filtros y redirección desde /clientes; Mi espacio simplificado; el tour actualizado; las etiquetas libres y los mensajes de respuestas vacías en Recursos; y el briefing precargado de Casa Verde. Las miniaturas, los temas, la cápsula de ventas, las animaciones y el tablero final unificado se conservan. La página Mis clientes usa la estructura funcional del equipo con las superficies Forest Floor.
+
+Validación: compilación de producción y ESLint; ambas rutas completas del onboarding, reanudación del borrador, tour, chat simulado y tablero en cinco tamaños. La prueba de Recursos intercepta la carga y las respuestas para no escribir archivos en el backend compartido. La demo precargada se comprueba sin llamar a un modelo de IA.

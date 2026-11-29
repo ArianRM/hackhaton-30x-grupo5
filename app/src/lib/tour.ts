@@ -1,4 +1,4 @@
-// Guided tour that starts after onboarding. It is built around the 3 use cases (Rescatar, Retomar, Preparar):
+// Guided tour that starts after onboarding. It is built around the 3 use cases (Briefing de cliente, Seguimiento de compromisos, Reactivación de cuentas):
 // for each one, what to ask and what to do with the answer, on the real screen.
 // Steps follow the modules the user activated. A step whose element is not on screen shows as a centered card.
 
@@ -24,7 +24,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "hola",
     title: "Te muestro cómo sacarle provecho a Mycelium",
-    body: "Lo más valioso son los 3 casos de Truffle: Rescatar, Retomar y Preparar. Te muestro cada uno en su pantalla: qué preguntar, qué vas a recibir y qué hacer con eso.",
+    body: "Lo más valioso son los 3 casos de Truffle: Briefing de cliente, Seguimiento de compromisos y Reactivación de cuentas. Te muestro cada uno en su pantalla: qué preguntar, qué vas a recibir y qué hacer con eso.",
     how: ["Son unos minutos", "Puedes salir con Esc y repetirlo desde Mi espacio"],
   },
   {
@@ -34,26 +34,26 @@ export const TOUR_STEPS: TourStep[] = [
     module: "truffle",
     title: "Los 3 casos de uso",
     body: "Cada caso responde a una situación distinta. Para saber cuál usar, mira qué necesitas ver:",
-    how: ["Oportunidades que se quedaron atrás → Rescatar", "Acuerdos con un cliente y qué falta → Retomar", "Una reunión que se acerca → Preparar"],
+    how: ["Una reunión que se acerca → Briefing de cliente", "Acuerdos con un cliente y qué falta → Seguimiento de compromisos", "Oportunidades que no cerraron → Reactivación de cuentas"],
   },
 
   {
-    id: "rescatar-1",
-    route: "/preguntar?caso=rescatar",
+    id: "preparar-1",
+    route: "/preguntar?caso=preparar",
     target: "ask-sugerencias",
     module: "truffle",
-    title: "Caso 1 · Rescatar · Qué preguntar",
-    body: "Para recuperar cotizaciones que nadie siguió porque vivían en el WhatsApp o el correo de otra persona.",
-    how: ["Toca «¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?»", "Si no hay resultados, pide ampliar a 12 meses", "Úsalo una vez por semana, por ejemplo el lunes"],
+    title: "Caso 1 · Briefing de cliente ★ · Qué preguntar",
+    body: "Para la noche antes de negociar. Truffle toma la reunión de tu Calendar.",
+    how: ["Toca «Mañana negocio con Casa Verde. ¿Qué necesito saber?»", "Úsalo el día antes de cada reunión importante"],
   },
   {
-    id: "rescatar-2",
-    route: "/preguntar?caso=rescatar",
+    id: "preparar-2",
+    route: "/preguntar?caso=preparar",
     target: "ask-input",
     module: "truffle",
-    title: "Caso 1 · Rescatar · Qué hacer con la respuesta",
-    body: "Recibes una tarjeta por cliente, ordenadas por prioridad, con la fuente de cada dato.",
-    how: ["Lee qué pidió, por qué se paró y por qué escribir hoy", "Escribe «Prepárame el mensaje para <cliente>»", "Revisa el borrador y toca Aprobar y enviar: la oportunidad pasa a Reactivada", "Si no hay contacto, Truffle te lo dice y no inventa uno"],
+    title: "Caso 1 · Briefing de cliente ★ · Qué hacer con la respuesta",
+    body: "Recibes la ficha de la reunión: lo que pidió el cliente, el precio, el estado de la cuenta, el historial y preguntas para la reunión.",
+    how: ["Busca la brecha: un dato que solo está en un audio o un chat («encontré · falta · recomiendo»)", "El detalle de pagos tiene candado si no eres de Finanzas", "Confirma con «¿Esto es correcto?» o corrígela: Truffle lo recuerda"],
   },
 
   {
@@ -61,7 +61,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/preguntar?caso=retomar",
     target: "ask-sugerencias",
     module: "truffle",
-    title: "Caso 2 · Retomar · Qué preguntar",
+    title: "Caso 2 · Seguimiento de compromisos · Qué preguntar",
     body: "Para saber qué le prometió otra persona a un cliente, qué se cumplió y qué falta, sin tener que preguntarle.",
     how: ["Toca la pregunta de un cliente, por ejemplo «¿Qué le prometió Laura a Café Altura y qué falta?»", "Úsalo apenas recibes una cuenta o antes de escribirle a un cliente"],
   },
@@ -70,37 +70,37 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/preguntar?caso=retomar",
     target: "ask-input",
     module: "truffle",
-    title: "Caso 2 · Retomar · Qué hacer con la respuesta",
+    title: "Caso 2 · Seguimiento de compromisos · Qué hacer con la respuesta",
     body: "Ves los acuerdos con su estado (Vencido, Vigente o Cumplido), con los vencidos primero.",
     how: ["Toca un chip de fuente para ver dónde se acordó", "Truffle prepara una respuesta que reconoce el atraso: edítala si quieres", "Al tocar Aprobar y enviar, el pendiente pasa a tu nombre con nueva fecha y queda registrado el traspaso"],
   },
 
   {
-    id: "preparar-1",
-    route: "/preguntar?caso=preparar",
+    id: "rescatar-1",
+    route: "/preguntar?caso=rescatar",
     target: "ask-sugerencias",
     module: "truffle",
-    title: "Caso 3 · Preparar ★ · Qué preguntar",
-    body: "Para la noche antes de negociar. Truffle toma la reunión de tu Calendar.",
-    how: ["Toca la reunión, por ejemplo «Mañana negocio con Casa Verde. ¿Qué necesito saber?»", "Úsalo el día antes de cada reunión importante"],
+    title: "Caso 3 · Reactivación de cuentas · Qué preguntar",
+    body: "Para recuperar cotizaciones que nadie siguió porque vivían en el WhatsApp o el correo de otra persona.",
+    how: ["Toca «¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?»", "Si no hay resultados, pide ampliar a 12 meses", "Úsalo una vez por semana, por ejemplo el lunes"],
   },
   {
-    id: "preparar-2",
-    route: "/preguntar?caso=preparar",
+    id: "rescatar-2",
+    route: "/preguntar?caso=rescatar",
     target: "ask-input",
     module: "truffle",
-    title: "Caso 3 · Preparar ★ · Qué hacer con la respuesta",
-    body: "Recibes la ficha de la reunión: lo que pidió el cliente, el precio, el estado de la cuenta, el historial y preguntas para la reunión.",
-    how: ["Busca la brecha: un dato que solo está en un audio o un chat («encontré · falta · recomiendo»)", "El detalle de pagos tiene candado si no eres de Finanzas", "Confirma con «¿Esto es correcto?» o corrígela: Truffle lo recuerda"],
+    title: "Caso 3 · Reactivación de cuentas · Qué hacer con la respuesta",
+    body: "Recibes una tarjeta por cliente, ordenadas por prioridad, con la fuente de cada dato.",
+    how: ["Lee qué pidió, por qué se paró y por qué escribir hoy", "Escribe «Prepárame el mensaje para <cliente>»", "Revisa el borrador y toca Aprobar y enviar: la oportunidad pasa a Reactivada", "Si no hay contacto, Truffle te lo dice y no inventa uno"],
   },
 
   {
     id: "cartera",
     route: "/",
     target: "home-cartera",
-    title: "Los casos también empiezan en Mi cartera",
-    body: "Cada mañana, aquí ves en qué está cada cliente. La pregunta del día te lleva directo al caso que toca.",
-    how: ["En durazno, lo que todavía depende de otra persona: un buen candidato para Retomar"],
+    title: "Los casos también empiezan en Mis clientes",
+    body: "Cada mañana ves tu próxima reunión y tus clientes, con los que requieren atención primero. Toca uno para ver su detalle.",
+    how: ["«Depende de Laura» o un acuerdo vencido: un buen candidato para Seguimiento de compromisos"],
   },
   {
     id: "incluido",
@@ -113,8 +113,8 @@ export const TOUR_STEPS: TourStep[] = [
     id: "fin",
     route: "/",
     title: "Listo. Empieza por el caso estrella",
-    body: "Prepara tu próxima reunión con Truffle y verás todo lo que Mycelium junta por ti. Puedes repetir este tour desde Mi espacio.",
-    action: { label: "Preparar mi próxima reunión", href: "/preguntar?caso=preparar" },
+    body: "Pide el briefing de tu próxima reunión a Truffle y verás todo lo que Mycelium junta por ti. Puedes repetir este tour desde Mi espacio.",
+    action: { label: "Ver el briefing de mi próxima reunión", href: "/preguntar?caso=preparar" },
   },
 ];
 

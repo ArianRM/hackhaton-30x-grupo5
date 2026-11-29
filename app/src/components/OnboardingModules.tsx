@@ -14,7 +14,7 @@ export default function OnboardingModules({ draft, set }: { draft: Draft; set(pa
   return <section className="ob-modules-board">
     <div className="ob-section-heading"><button className="ob-back" onClick={()=>set({fase:"preguntas"})}><IconArrowLeft />Atrás</button><span className="ob-multiple-hint"><DoubleCheck />Puedes elegir varios módulos</span></div>
     <header className="ob-section-title"><h1>{draft.respuestas.nombre?.[0] ? `${draft.respuestas.nombre[0]}, arma` : "Arma"} tu espacio de trabajo</h1><p>Truffle ya está contigo. Elige qué más quieres sumar a tu día.</p></header>
-    <div className="ob-principal-banner"><Image src="/brand/avatars/truffle.webp" width={48} height={48} alt="Truffle" unoptimized /><div><strong>Truffle</strong><span>Prepara reuniones, retoma acuerdos y rescata oportunidades.</span></div><span><IconCheck />Siempre activo</span></div>
+    <div className="ob-principal-banner"><Image src="/brand/avatars/truffle.webp" width={48} height={48} alt="Truffle" unoptimized /><div><strong>Truffle</strong><span>Briefings de clientes, seguimiento de compromisos y reactivación de cuentas.</span></div><span><IconCheck />Siempre activo</span></div>
     <div className="ob-included-features">{BASE_FEATURES.map(f=><span key={f.id} title={f.utilidad}><ModuleIcon icon={f.icon} color={f.color} size="sm" />{f.name}<IconCheck /></span>)}</div>
     <h2 className="ob-modules-title">Elige tus módulos</h2>
     <div className="ob-module-grid">{modules.map(m=><button key={m.id} onClick={()=>toggle(m.id)} aria-pressed={selected.includes(m.id)} data-recommended={!!reasons[m.id]} className="ob-module-tile" title={`${m.problema}\n${m.utilidad}\n${reasons[m.id]??''}`}>

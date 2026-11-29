@@ -18,9 +18,10 @@ const same = (a: string, b: string) => norm(a) === norm(b);
 const when = (iso: string) => `${shortDate(iso.slice(0, 10))}, ${iso.slice(11, 16)}`;
 
 async function postEstado(body: Record<string, unknown>): Promise<Shared> {
-  const r = await fetch("/api/estado", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const v = await r.json();
-  if (!r.ok) throw new Error(v.error ?? "No pude guardar");
+  const r = await fetch("/api/estado", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  // The server can answer with an empty body when it fails (e.g. on Vercel): show a clear message, not a JSON error.
+  const v = r ? ((await r.json().catch(() => null)) as (Shared & { error?: string }) | null) : null;
+  if (!r || !r.ok || !v) throw new Error(v?.error ?? "No pude guardar el cambio. Inténtalo de nuevo en unos segundos.");
   notifyDataChanged();
   return v as Shared;
 }
@@ -62,7 +63,7 @@ export function Tarjetas({ b }: B<"tarjetas">) {
               <Src f={t.fuente} cita={t.cita} />
               {!sinContacto && !reactivada && ask && (
                 <button onClick={() => ask(`Prepara el mensaje para reactivar a ${t.cliente}.`)} className="btn-ghost ml-auto inline-flex items-center gap-1.5 text-[13px]">
-                  Preparar mensaje <IconArrowRight className="h-4 w-4" />
+                  Redactar mensaje <IconArrowRight className="h-4 w-4" />
                 </button>
               )}
             </div>

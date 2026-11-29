@@ -1,5 +1,5 @@
 // Mycelium workspace modules: the ones each person chooses (Truffle is the principal one and always on).
-// Add a module here and it shows up in onboarding, "Mi espacio" and the sidebar.
+// Optional modules are selectable during onboarding.
 // Cerebro, Recursos and the information map are not modules: they come with Mycelium for everyone (BASE_FEATURES).
 
 export type ModuleIcon = "brain" | "spark" | "file" | "map" | "coins" | "truck" | "people" | "megaphone" | "headset" | "cube";

@@ -10,10 +10,11 @@ import "./sales-navigation.css";
 import "./particle-welcome.css";
 import "./onboarding-studio.css";
 import "./onboarding-console.css";
+import "./clients-home.css";
 
 export const metadata: Metadata = {
   title: "Mycelium · Ventas",
-  description: "Mycelium Ventas: la memoria compartida del equipo comercial. Rescatar, retomar y preparar, con la fuente de cada dato.",
+  description: "Mycelium Ventas: la memoria compartida del equipo comercial. Briefing de cliente, seguimiento de compromisos y reactivación de cuentas, con la fuente de cada dato.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

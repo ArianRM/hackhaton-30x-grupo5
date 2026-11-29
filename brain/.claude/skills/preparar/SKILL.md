@@ -3,7 +3,9 @@ name: preparar
 description: Use when the user has an upcoming meeting or negotiation with a client and wants to arrive with no gaps — "mañana negocio con X, ¿qué necesito saber?", "pregúntame por mi reunión de mañana", "prepárame la reunión", "ficha de reunión", "tengo reunión con X". The screen shows ONE MEETING. Builds a 7-block brief crossing Sales, Operations and Finance. NOT for listing what was agreed (use retomar) or finding forgotten quotes (use rescatar).
 ---
 
-# Caso 3 · Preparar ★
+# Caso 1 · Briefing de cliente ★
+
+En pantalla y en tus respuestas, este caso se llama "Briefing de cliente". No uses el nombre "Preparar".
 
 Momento: la noche antes de la reunión. Sofía llega sin huecos aunque todo lo hablara Laura.
 

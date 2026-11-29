@@ -17,6 +17,7 @@ import Viz from "./Viz";
 import { citedPaths, vizToMarkdown } from "@/lib/viz";
 import { CASE_INFO, ESTIMATE_MIN, guessCaso, MODULES, parseCaso, type Caso } from "@/lib/modules";
 import { IconCopy, IconDownload, IconMail, IconThumbDown, IconThumbUp, IconSpark } from "./icons";
+import { DEMO_BRIEFING_QUESTION, DEMO_STEPS, demoBriefing, isDemoBriefing } from "@/lib/demo";
 
 type Message = {
   role: "user" | "assistant";
@@ -100,6 +101,20 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
     const controller = new AbortController();
     abortRef.current = controller;
     const started = performance.now();
+
+    // Star case: the Casa Verde briefing is preloaded so the demo always shows a complete answer.
+    if (!cerebro && (c === "preparar" || c === undefined) && isDemoBriefing(text)) {
+      for (const step of DEMO_STEPS) {
+        await new Promise((r) => setTimeout(r, 350));
+        if (controller.signal.aborted) break;
+        updateLast((m) => ({ ...m, steps: [...m.steps, step] }));
+      }
+      if (!controller.signal.aborted) updateLast((m) => ({ ...m, caso: "preparar", text: demoBriefing(!!profile?.finanzas), durationMs: performance.now() - started }));
+      updateLast((m) => ({ ...m, pending: false }));
+      setBusy(false);
+      abortRef.current = null;
+      return;
+    }
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -159,16 +174,22 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
   // Suggestions for the selected case, built from the user's own data.
   const suggestions: string[] = (() => {
     if (cerebro) return CEREBRO_SUGGESTIONS;
+    if (!map && caso === "preparar") return [DEMO_BRIEFING_QUESTION];
     if (!map) return [];
     const clientes = map.rows.filter((r) => r.sourceId === "memoria" && r.entity.startsWith("Cliente · ")).map((r) => r.entity.replace(/^Cliente · /, ""));
     const tomorrow = new Date(Date.parse(map.today) + 86_400_000).toISOString().slice(0, 10);
     const meetings = map.events.filter((e) => e.date >= map.today);
     const withPending = [...new Set(map.pending.map((p) => p.empresa))];
-    const preparar = meetings.length
-      ? meetings.slice(0, 3).map((e) => (e.date === tomorrow ? `Mañana negocio con ${e.empresa}. ¿Qué necesito saber?` : `Tengo reunión con ${e.empresa} el ${e.date} a las ${e.time}. ¿Qué necesito saber?`))
-      : ["No veo reuniones en tu Calendar. ¿Con qué cliente negocias?"];
+    // The Casa Verde briefing always comes first: it is preloaded for the demo.
+    const preparar = [
+      DEMO_BRIEFING_QUESTION,
+      ...meetings.filter((e) => e.empresa !== "Casa Verde").slice(0, 2).map((e) => (e.date === tomorrow ? `Mañana negocio con ${e.empresa}. ¿Qué necesito saber?` : `Tengo reunión con ${e.empresa} el ${e.date} a las ${e.time}. ¿Qué necesito saber?`)),
+    ];
     if (caso === "preparar") return preparar;
-    if (caso === "retomar") return withPending.slice(0, 3).map((c) => `¿Qué le prometió Laura a ${c} y qué falta?`);
+    if (caso === "retomar") {
+      const fromData = withPending.slice(0, 2).map((c) => `¿Qué le prometió Laura a ${c} y qué falta?`);
+      return fromData.length ? fromData : ["¿Qué le prometió Laura a Café Altura y qué falta?", "¿Qué acuerdos con Casa Verde siguen pendientes?"];
+    }
     if (caso === "rescatar") return ["¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?", "¿Y en los últimos 12 meses?"];
     if (caso === "traspaso") return clientes.slice(0, 4).map((e) => `Me pasaron ${e}. Hazme el resumen de traspaso.`);
     return [preparar[0], withPending[0] ? `¿Qué le prometió Laura a ${withPending[0]} y qué falta?` : "", "¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?"].filter(Boolean);

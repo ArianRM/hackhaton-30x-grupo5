@@ -3,7 +3,9 @@ name: retomar
 description: Use when the user needs to know what someone else (usually Laura) agreed with a client and what is still missing — "¿qué le prometió Laura a X y qué falta?", "¿y lo que quedamos con Laura?", "ver acuerdos", "qué quedó pendiente con X", "el cliente pregunta por lo acordado". The screen shows AGREEMENTS. NOT for preparing a meeting brief (use preparar) or finding unclosed quotes (use rescatar).
 ---
 
-# Caso 2 · Retomar
+# Caso 2 · Seguimiento de compromisos
+
+En pantalla y en tus respuestas, este caso se llama "Seguimiento de compromisos". No uses el nombre "Retomar".
 
 Momento: un cliente escribe "¿y lo que quedamos con Laura?" y Sofía no estuvo en esa conversación.
 

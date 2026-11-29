@@ -11,12 +11,12 @@ type CloudRow = {
   id: string;
   name: string;
   size: number;
-  details: ResourceDetails;
+  details: NonNullable<Resource["details"]>;
   object_path: string;
   uploaded_at: string | null;
 };
 
-type Upload = Pick<CloudRow, "id" | "name" | "size" | "details">;
+type Upload = Pick<CloudRow, "id" | "name" | "size"> & { details: ResourceDetails };
 
 export class ResourceCloudError extends Error {
   constructor(message: string, readonly status: number = 502) {

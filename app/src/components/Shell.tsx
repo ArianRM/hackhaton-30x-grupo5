@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
-import { IconBrain, IconBell, IconFile, IconFlag, IconHome, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
+import { IconBrain, IconBell, IconFile, IconFlag, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
 import OnboardingGate from "./OnboardingGate";
 import Tour from "./Tour";
 import { MODULES } from "@/lib/modules";
@@ -14,9 +14,9 @@ import ThemeToggle from "./ThemeToggle";
 import { useTheme } from "./ThemeProvider";
 import { flyAskToComposer } from "./askMotion";
 
-const NAV = [
-  { href: "/", label: "Mi cartera", icon: IconHome },
-  { href: "/clientes", label: "Clientes", icon: IconUsers },
+type NavItem = { href: string; label: string; icon: (p: { className?: string }) => React.ReactNode };
+const NAV: NavItem[] = [
+  { href: "/", label: "Mis clientes", icon: IconUsers },
   { href: "/cerebro", label: "Cerebro", icon: IconBrain },
   { href: "/mapa", label: "Mapa de información", icon: IconMap },
   { href: "/recursos", label: "Recursos", icon: IconFile },
@@ -66,7 +66,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   const overdue = map?.pending.filter(p => p.overdue).length ?? 0;
   const badges: Record<string, number | undefined> = { rescatar: map?.rows.filter(row => row.entity.startsWith("Cotización") && row.key.includes("sin-respuesta")).length, retomar: map?.counts.pendientesAbiertos, preparar: map?.events.filter(e => e.date >= map.today).length };
   const caseIcons: Record<string, string> = { rescatar: "opportunity-radar.svg", retomar: "customer-360.svg", preparar: "meeting-intelligence.svg" };
-  const team = MODULES.map(item => ({name:item.name,area:item.mira,icon:caseIcons[item.id],badge:badges[item.id],href:`/preguntar?caso=${item.id}`}));
+  const team = MODULES.map(item => ({name:item.name,mobileName:({preparar:"Briefing",retomar:"Seguimiento",rescatar:"Reactivación"} as Record<string,string>)[item.id],area:item.mira,icon:caseIcons[item.id],badge:badges[item.id],href:`/preguntar?caso=${item.id}`}));
 
   return (
     <div className={`ui-shell ${pathname === "/preguntar" || pathname === "/cerebro" ? "is-chat" : ""}`}>
@@ -89,7 +89,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
         <nav className="ui-team-nav ui-sales-pill" aria-label="Tu equipo">
           {team.map((item, index) => <Link key={item.name} href={item.href} className={`ui-rail-link ui-team-${index}`} aria-label={item.name}>
             <span className="ui-sales-disc"><Image src={`/brand/${item.icon}`} width={32} height={32} alt="" className="ui-sales-icon" unoptimized /></span>
-            <span className="ui-sales-label">{item.name}</span>
+            <span className="ui-sales-label">{item.mobileName}</span>
             {item.badge ? <span className="ui-rail-count">{item.badge}</span> : null}
             <span className="ui-tooltip"><strong>{item.name}</strong><small>{item.area}</small></span>
           </Link>)}

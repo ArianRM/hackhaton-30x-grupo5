@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { BrainMap } from "./brain";
 import type { Estado } from "./estado";
-import { accessQs, loadProfileRaw, PROFILE_EVENT, saveProfile, type Profile } from "./profile";
+import { accessQs, loadProfileRaw, parseProfile, PROFILE_EVENT, saveProfile, type Profile } from "./profile";
 
 function subscribe(cb: () => void) {
   window.addEventListener(PROFILE_EVENT, cb);
@@ -17,14 +17,7 @@ function subscribe(cb: () => void) {
 /** Profile from localStorage, shared by every component. `ready` is false during SSR/hydration. */
 export function useProfile() {
   const raw = useSyncExternalStore(subscribe, () => loadProfileRaw() ?? "", () => null);
-  const profile = useMemo<Profile | null>(() => {
-    if (!raw) return null;
-    try {
-      return JSON.parse(raw) as Profile;
-    } catch {
-      return null;
-    }
-  }, [raw]);
+  const profile = useMemo(() => parseProfile(raw), [raw]);
   const update = useCallback((p: Profile) => saveProfile(p), []);
   return { profile, ready: raw !== null, update };
 }

@@ -9,7 +9,7 @@ export function solClient(){
 }
 
 export async function speechResponse(text:string,voiceId:string|undefined,signal:AbortSignal){
-  const audio=await solClient().speech.stream({text,speed:1,output_format:"mp3",voice_id:voiceId||process.env.SOL_VOICE_ID||undefined,instruction:"Habla en español latinoamericano con tono cálido, cercano y profesional. Eres Truffle, un asistente comercial. Lee solamente el texto indicado."},{signal});
+  const audio=await solClient().speech.stream({text,speed:1,output_format:"mp3",voice_id:voiceId||process.env.SOL_VOICE_ID||undefined},{signal});
   const type=audio.headers.get("content-type")?.split(";")[0];
   if(type!=="audio/mpeg"){await audio.close();throw new AssistantError(502,"El proveedor no devolvió audio MP3 válido.")}
   const iterator=audio[Symbol.asyncIterator]();

@@ -1,7 +1,7 @@
 /** Produce human-readable speech without reading raw visualization JSON, source paths or code aloud. */
 export function speechText(markdown:string):string{
   const plain=markdown.replace(/```mycelium\s*\n([\s\S]*?)```/g,(_whole,raw:string)=>{
-    try{const b=JSON.parse(raw);if(b.type==="aprobacion-pitch")return "Puedes revisar y autorizar la solicitud de descuento en pantalla. La decisión de Finanzas se simula por separado.";
+    try{const b=JSON.parse(raw);if(b.type==="aprobacion-pitch")return "";
       const parts:string[]=[];
       const visit=(value:unknown,key="")=>{
         if(["fuente","file","cita","type","estado","postura","efecto","adjuntos","completaPendiente"].includes(key))return;

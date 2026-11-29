@@ -4,6 +4,10 @@ import { Sol } from "buildsol";
 import { GoogleGenAI } from "@google/genai";
 import { mkdir, writeFile } from "node:fs/promises";
 
+if(process.env.RUN_CONVERSATION_CHECKS==="1"){
+  await import("./check-conversation-providers.mjs");
+  process.exit(0);
+}
 if(process.env.RUN_PRIVATE_PROVIDER_CHECKS!=="1")process.exit(0);
 const report={accessCodeValid:(process.env.ASSISTANT_ACCESS_CODE?.length??0)>=16};
 const failure=e=>({ok:false,status:typeof e?.status==="number"?e.status:null,kind:e?.name==="AbortError"?"timeout":"provider_error"});

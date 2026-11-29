@@ -43,6 +43,7 @@ export function pitchAnswer(text:string,caso:Caso|undefined,connected:SourceId[]
 
 /** These three entry questions keep the deterministic pitch; follow-ups go to the private assistant. */
 export function isPreparedPitchQuestion(text:string):boolean{
+  if(/\b(?:otra[s]?|ideas?|alternativas?|contin[uú]a|siguiente|m[aá]s)\b/i.test(text))return false;
   return (/casa verde/i.test(text)&&/(reuni[oó]|reunirme|negoci|briefing|necesito saber|debo saber|prepar|ficha)/i.test(text))
     || (/caf[eé] altura/i.test(text)&&/(pendiente|prometi[oó]|qu[eé] falta|qu[eé] qued[oó])/i.test(text))
     || /(qu[eé] (?:clientes|oportunidades)|oportunidades puedo|cotizaci[oó]n.*(?:no cerr|sin respuesta)|clientes.*no cerramos)/i.test(text)

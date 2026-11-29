@@ -6,6 +6,7 @@ export class AssistantError extends Error {
 }
 const COOKIE="mycelium_assistant";
 const HOUR=3600_000;
+const SESSION_MS=30*24*HOUR;
 const buckets=new Map<string,{used:number;until:number}>();
 export function configuredAccess(){return (process.env.ASSISTANT_ACCESS_CODE?.length??0)>=16}
 function signingKey(){return createHash("sha256").update(process.env.ASSISTANT_SESSION_SECRET||`${process.env.ASSISTANT_ACCESS_CODE}\0${process.env.SOL_API_KEY||process.env.GEMINI_API_KEY||""}`).digest()}
@@ -41,9 +42,13 @@ export function unlock(req:Request,code:string){
   const ip=req.headers.get("x-forwarded-for")?.split(",")[0].trim()||"local";
   consume(`unlock:${ip}`,1,6,10*60_000);
   if(!equals(code,process.env.ASSISTANT_ACCESS_CODE!))throw new AssistantError(401,"El código no es correcto.");
-  const payload=Buffer.from(JSON.stringify({id:randomUUID(),exp:Date.now()+HOUR})).toString("base64url");
-  return `${COOKIE}=${payload}.${signature(payload)}; Path=/truffle-api; HttpOnly; SameSite=Strict; Max-Age=3600${new URL(req.url).protocol==="https:"?"; Secure":""}`;
+  return sessionCookie(req,randomUUID());
 }
+function sessionCookie(req:Request,id:string){
+  const payload=Buffer.from(JSON.stringify({id,exp:Date.now()+SESSION_MS})).toString("base64url");
+  return `${COOKIE}=${payload}.${signature(payload)}; Path=/truffle-api; HttpOnly; SameSite=Strict; Max-Age=${SESSION_MS/1000}${new URL(req.url).protocol==="https:"?"; Secure":""}`;
+}
+export function renewSession(req:Request){const id=session(req);return id?sessionCookie(req,id):undefined}
 export const clearSessionCookie=`${COOKIE}=; Path=/truffle-api; HttpOnly; SameSite=Strict; Max-Age=0`;
 export async function readJson(req:Request,max=16_000):Promise<unknown>{
   const reader=req.body?.getReader();if(!reader)throw new AssistantError(400,"Falta el contenido.");

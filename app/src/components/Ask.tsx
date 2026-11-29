@@ -19,12 +19,14 @@ import { citedPaths, vizToMarkdown } from "@/lib/viz";
 import { CASE_INFO, ESTIMATE_MIN, guessCaso, MODULES, parseCaso, type Caso } from "@/lib/modules";
 import { IconCopy, IconDownload, IconMail, IconThumbDown, IconThumbUp, IconSpark } from "./icons";
 import TruffleVoice from "./TruffleVoice";
+import { speechText } from "@/lib/truffle-speech";
 import { readPitchState } from "@/lib/pitch-store";
 import { pitchAnswer, isPreparedPitchQuestion } from "@/lib/pitch-content";
 import { DEMO_BRIEFING_QUESTION, DEMO_STEPS, demoBriefing, isDemoBriefing } from "@/lib/demo";
 
 type Message = {
   id?:string;
+  respondWithVoice?:boolean;
   role: "user" | "assistant";
   text: string;
   steps: string[];
@@ -58,6 +60,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [voiceActive,setVoiceActive]=useState(false);
   const [engaged, setEngaged] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState<{ file: string; cita?: string } | null>(null);
@@ -97,7 +100,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
     setMessages((prev) => prev.map((m, j) => (j === i ? fn(m) : m)));
   }
 
-  async function send(prompt: string, forced?: Caso) {
+  async function send(prompt: string, forced?: Caso, source:"text"|"voice"="text") {
     const text = prompt.trim();
     if (!text || busy || sendPendingRef.current) return;
     sendPendingRef.current=true;
@@ -105,7 +108,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
     const c = cerebro ? undefined : forced ?? guessCaso(text);
     setInput("");
     setBusy(true);
-    setMessages((prev) => [...prev, { role: "user", text, steps: [] }, { id:crypto.randomUUID(), role: "assistant", text: "", steps: [], pending: true, question: text, caso: c }]);
+    setMessages((prev) => [...prev, { role: "user", text, steps: [], respondWithVoice:source==="voice" }, { id:crypto.randomUUID(), respondWithVoice:source==="voice", role: "assistant", text: "", steps: [], pending: true, question: text, caso: c }]);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -113,14 +116,21 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
 
     if(PITCH_DEMO){
       try{
-        if(isPreparedPitchQuestion(text))updateLast(m=>({...m,caso:c,text:pitchAnswer(text,c,connected,!!profile?.finanzas),steps:["Recorrido del pitch · Datos de ejemplo"],pending:false,durationMs:performance.now()-started}));
-        else{
-          const response=await fetch("/truffle-api/question",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({prompt:text,connected,approval:readPitchState().approval.status,history:messages.filter(m=>m.role==="user").slice(-3).map(m=>({role:m.role,text:m.text.slice(0,1500)}))})});
-          const data=await response.json().catch(()=>({}));
-          if(!response.ok){if(response.status===401)window.dispatchEvent(new Event("mycelium:assistant-unlock"));throw new Error(data.error||"No pude preparar la respuesta adicional.")}
-          if(!controller.signal.aborted)updateLast(m=>({...m,caso:c,text:data.text,steps:["Truffle · respuestas de prueba con fuentes autorizadas"],durationMs:performance.now()-started}));
+        if(isPreparedPitchQuestion(text)){
+          const parts=pitchAnswer(text,c,connected,!!profile?.finanzas).split("\n\n");let shown="";
+          for(const part of parts){controller.signal.throwIfAborted();shown+=(shown?"\n\n":"")+part;updateLast(m=>({...m,caso:c,text:shown,steps:["Recorrido del pitch · Datos de ejemplo"]}));await new Promise(resolve=>setTimeout(resolve,85))}
         }
-      }catch(error){if(!controller.signal.aborted){setInput(text);updateLast(m=>({...m,error:error instanceof Error?error.message:"No pude responder esta pregunta."}))}}
+        else{
+          const response=await fetch("/truffle-api/question",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({prompt:text,connected,approval:readPitchState().approval.status,history:messages.filter(m=>!m.error&&!m.pending).slice(-6).map(m=>({role:m.role,text:(m.role==="assistant"?speechText(m.text.replace(/\n\nFuentes:[\s\S]*$/,"")):m.text).slice(0,1500)}))})});
+          if(!response.ok){const data=await response.json().catch(()=>({}));if(response.status===401)window.dispatchEvent(new Event("mycelium:assistant-unlock"));throw new Error(data.error||"No pude preparar la respuesta adicional.")}
+          if(!response.body)throw new Error("No llegó la respuesta del asistente.");
+          const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",complete=false;
+          const consume=(line:string)=>{if(!line.trim())return;const event=JSON.parse(line) as {type:string;text?:string;message?:string};if(event.type==="replace")updateLast(m=>({...m,text:event.text??"",steps:["Truffle · conversación del caso con fuentes autorizadas"]}));else if(event.type==="error")throw new Error(event.message||"La respuesta se interrumpió.");else if(event.type==="done")complete=true};
+          try{for(;;){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});const lines=buffer.split("\n");buffer=lines.pop()??"";for(const line of lines)consume(line)}buffer+=decoder.decode();if(buffer.trim())consume(buffer);if(!complete)throw new Error("La respuesta se interrumpió antes de terminar.")}
+          finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+
+        }
+      }catch(error){if(!controller.signal.aborted){setInput(text);updateLast(m=>({...m,text:"",error:error instanceof Error?error.message:"No pude responder esta pregunta."}))}}
       finally{if(abortRef.current===controller){updateLast(m=>({...m,pending:false}));setBusy(false);sendPendingRef.current=false;abortRef.current=null}}
       return;
     }
@@ -311,12 +321,13 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
           onPointerDown={event => { if (event.target === event.currentTarget) inputRef.current?.focus(); }}
           onSubmit={(e) => {
             e.preventDefault();
-            void send(input, caso);
+            if(!voiceActive)void send(input, caso);
           }}
           className="ask-composer"
         >
-          <TruffleVoice busy={busy} answer={messages.at(-1)?.role==="assistant"&&!messages.at(-1)?.pending&&!messages.at(-1)?.error&&messages.at(-1)?.text?{id:messages.at(-1)!.id??String(messages.length),text:messages.at(-1)!.text}:undefined} onTranscript={text=>{setInput(previous=>previous.trim()?`${previous} ${text}`:text);setEngaged(true);inputRef.current?.focus()}}/>
+          <TruffleVoice busy={busy} draftText={input} onListeningChange={setVoiceActive} answer={messages.at(-1)?.role==="assistant"&&!messages.at(-1)?.pending&&!messages.at(-1)?.error&&messages.at(-1)?.text?{id:messages.at(-1)!.id??String(messages.length),text:messages.at(-1)!.text,voice:!!messages.at(-1)!.respondWithVoice}:undefined} onInterim={text=>{setInput(text);setEngaged(true)}} onFinal={text=>{setVoiceActive(false);void send(text,caso,"voice")}}/>
           <textarea
+            readOnly={voiceActive}
             maxLength={PITCH_DEMO?1800:20000}
             ref={inputRef}
             value={input}
@@ -324,7 +335,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                void send(input, caso);
+                if(!voiceActive)void send(input, caso);
               }
             }}
             rows={1}
@@ -337,7 +348,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
               Nueva
             </button>
           )}
-          <button type={input.trim() ? "submit" : "button"} disabled={busy}
+          <button type={input.trim() ? "submit" : "button"} disabled={busy||voiceActive}
             onClick={() => { if (!input.trim()) inputRef.current?.focus(); }}
             className="ask-dock" data-ask-dock aria-label={busy ? "Pensando…" : input.trim() ? "Enviar pregunta" : "Escribir una pregunta"}>
             <IconSpark />

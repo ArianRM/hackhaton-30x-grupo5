@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { answerCase } from "@/lib/gemini-case";
 import { solClient, speechResponse } from "@/lib/sol-client";
-import { AssistantError, assistantFailure, authorize, clearSessionCookie, configuredAccess, consume, privateJson, readJson, sameOrigin, session, unlock } from "@/lib/assistant-security";
+import { AssistantError, assistantFailure, authorize, clearSessionCookie, configuredAccess, consume, privateJson, readJson, sameOrigin, session, unlock, renewSession } from "@/lib/assistant-security";
 
 export const maxDuration=60;
 type Context={params:Promise<{action:string}>};
@@ -12,7 +12,7 @@ function valid<T>(schema:z.ZodType<T>,input:unknown):T{const result=schema.safeP
 export async function GET(req:Request,{params}:Context){
   try{
     sameOrigin(req);const {action}=await params;
-    if(action==="status")return privateJson({authenticated:!!session(req),configured:configuredAccess(),voice:configuredAccess()&&!!process.env.SOL_API_KEY,chat:configuredAccess()&&!!process.env.GEMINI_API_KEY});
+    if(action==="status"){const cookie=renewSession(req);return privateJson({authenticated:!!session(req),configured:configuredAccess(),voice:configuredAccess()&&!!process.env.SOL_API_KEY,chat:configuredAccess()&&!!process.env.GEMINI_API_KEY},200,cookie?{"Set-Cookie":cookie}:{})}
     if(action!=="voices")return privateJson({error:"No encontrado"},404);
     const id=authorize(req);consume(`${id}:catalog`,1,15);
     const {voices}=await solClient().voices.list();
@@ -29,7 +29,25 @@ export async function POST(req:Request,{params}:Context){
     const id=authorize(req);consume("assistant:global",1,60,60_000);
     if(action==="question"){
       const input=valid(querySchema,await readJson(req,18000));consume(`${id}:question`,1,24);
-      return privateJson(await answerCase(input,req.signal));
+      const abort=new AbortController();req.signal.addEventListener("abort",()=>abort.abort(),{once:true});
+      const encoder=new TextEncoder();
+      const stream=new ReadableStream<Uint8Array>({
+        async start(controller){
+          const emit=(event:unknown)=>{if(!abort.signal.aborted)controller.enqueue(encoder.encode(JSON.stringify(event)+"\n"))};
+          try{emit({type:"start"});const answer=await answerCase(input,abort.signal,text=>emit({type:"replace",text}));emit({type:"replace",text:answer.text});emit({type:"done"})}
+          catch(error){if(!abort.signal.aborted){const failure=await assistantFailure(error).json();emit({type:"error",message:failure.error})}}
+          finally{if(!abort.signal.aborted)controller.close()}
+        },
+        cancel(){abort.abort()},
+      });
+      return new Response(stream,{headers:{"Content-Type":"application/x-ndjson; charset=utf-8","Cache-Control":"private, no-store, no-transform","X-Accel-Buffering":"no","X-Content-Type-Options":"nosniff"}});
+    }
+    if(action==="live"){
+      consume(`${id}:transcription`,1,6);
+      const live=await solClient().live.createSession({model:"sol-transcribe-v1",language:"es"},{signal:req.signal});
+      const url=new URL(live.url);
+      if(url.protocol!=="wss:"||url.username||url.password||live.audio_format?.sample_rate!==16000||live.audio_format?.encoding!=="pcm_s16le"||live.audio_format?.channels!==1)throw new AssistantError(502,"La sesión de voz no es compatible.");
+      return privateJson({url:live.url,token:live.token,maxSeconds:Math.min(45,live.max_seconds)});
     }
     if(action==="speech"){
       const input=valid(z.object({text:z.string().trim().min(1).refine(v=>Array.from(v).length<=2800),voiceId:z.string().trim().min(1).max(128).optional()}).strict(),await readJson(req,13000));

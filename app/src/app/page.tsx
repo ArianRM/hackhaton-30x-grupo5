@@ -1,5 +1,7 @@
 "use client";
 
+import { PITCH_DEMO } from "@/lib/pitch-config";
+import { PitchApprovalSummary } from "@/components/PitchApproval";
 import Link from "next/link";
 import { useState } from "react";
 import type { ClientDossier } from "@/lib/clients";
@@ -78,6 +80,12 @@ export default function MisClientes() {
       ) : (
         <p className="mt-2 animate-pulse text-ink-2">Leyendo tus fuentes…</p>
       )}
+
+      {clients?.some(c=>c.slug==="casa-verde")&&<PitchApprovalSummary/>}
+      {PITCH_DEMO&&clients&&<div className="pitch-value-strip">
+        {profile?.connected.includes("whatsapp")&&<Link href="/preguntar?caso=retomar&q=Qu%C3%A9%20qued%C3%B3%20pendiente%20con%20Caf%C3%A9%20Altura"><small>Para hoy · Café Altura</small><strong>Retoma la ficha técnica pendiente</strong><span>Seguimiento de compromisos →</span></Link>}
+        {profile?.connected.includes("drive")&&<Link href="/preguntar?caso=rescatar&q=Qu%C3%A9%20oportunidades%20puedo%20recuperar"><small>Valor por capturar</small><strong>2 oportunidades para tu pipeline</strong><span>Hostal La Ceiba y Panadería Trigal →</span></Link>}
+      </div>}
 
       {ev && (
         <Link data-tour="home-dia" href={`/preguntar?q=${encodeURIComponent(guided)}&caso=preparar`} className="ui-next-meeting panel-decide mt-8 flex flex-wrap items-center justify-between gap-4 p-5 transition hover:brightness-110">

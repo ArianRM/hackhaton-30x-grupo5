@@ -1,5 +1,7 @@
 "use client";
 
+import { PitchApprovalSummary } from "@/components/PitchApproval";
+import { PREDECESSOR, DEFAULT_EMPLOYEE } from "@/lib/pitch-config";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -39,7 +41,7 @@ export default function ClientView() {
   const viewer = profile ?? (ready ? { connected: SOURCES.map((s) => s.id) } : undefined);
   const c = useClients<ClientDossier>(viewer, cliente);
   const [open, setOpen] = useState<string | null>(null);
-  const nombre = profile?.nombre?.trim() || "Sofía";
+  const nombre = profile?.nombre?.trim() || DEFAULT_EMPLOYEE;
 
   if (c === undefined) return <div className="ui-client-detail mx-auto max-w-6xl px-6 py-10"><div className="h-48 animate-pulse rounded-[16px] bg-white/[0.03]" /></div>;
   if (c === null) {
@@ -67,6 +69,7 @@ export default function ClientView() {
     <div className="ui-client-detail mx-auto max-w-6xl px-6 py-10">
       <Link href="/" className="ui-client-back text-xs text-ink-2 hover:text-ink"><IconArrowLeft/>Mis clientes</Link>
 
+      {c.slug==="casa-verde"&&<PitchApprovalSummary/>}
       {/* Header */}
       <header className="ui-client-hero mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -74,7 +77,7 @@ export default function ClientView() {
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="serif text-[40px] leading-tight">{c.empresa}</h1>
             <span className={`chip ${est.cls}`}>{est.label}</span>
-            {c.dependeDeLaura ? <span className="chip chip-laura">Depende de Laura</span> : <span className="chip chip-decide">{nombre} decide</span>}
+            {c.dependeDeLaura ? <span className="chip chip-laura">Depende de {PREDECESSOR}</span> : <span className="chip chip-decide">{nombre} decide</span>}
           </div>
           {c.descripcion && <p className="mt-1 max-w-2xl text-ink-2">{c.descripcion}</p>}
         </div>
@@ -85,7 +88,7 @@ export default function ClientView() {
             </Link>
           )}
           {abiertos.length > 0 && (
-            <Link href={ask(`¿Qué le prometió Laura a ${c.empresa} y qué falta?`, "retomar")} className={`${c.proximoEvento ? "btn-ghost" : "btn-cta"} text-[13px]`}>
+            <Link href={ask(`¿Qué le prometió ${PREDECESSOR} a ${c.empresa} y qué falta?`, "retomar")} className={`${c.proximoEvento ? "btn-ghost" : "btn-cta"} text-[13px]`}>
               <OnboardingGlyph kind="funciones"/>Ver acuerdos
             </Link>
           )}
@@ -257,6 +260,7 @@ export default function ClientView() {
                   <li key={e.id} className="text-[13px]">
                     <div className="text-xs text-ink-2">{e.por} → {e.para || c.empresa} · {e.canal} · {shortDate(e.fecha.slice(0, 10))}</div>
                     <div className="mt-1 whitespace-pre-line leading-snug">{e.texto}</div>
+                    {e.adjuntos?.length&&<div className="pitch-evidence">{e.adjuntos.map(f=><span key={f}>{src(f)}</span>)}</div>}
                   </li>
                 ))}
               </ul>

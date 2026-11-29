@@ -1,6 +1,7 @@
 // Shared team state that the whole team sees: approved messages, reactivated opportunities,
 // reassigned commitments and confirmed briefs. Stored in brain/memoria/estado.json so that
 // the handoff is visible to everyone (and readable by the agent).
+import { PITCH_DEMO } from "./pitch-config";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { BRAIN_DIR } from "./paths";
@@ -16,6 +17,7 @@ export type Enviado = {
   fecha: string; // ISO datetime
   por: string;
   efecto: Efecto;
+  adjuntos?:string[];
 };
 
 export type Reasignado = {
@@ -41,6 +43,7 @@ const FILE = path.join(BRAIN_DIR, "memoria", "estado.json");
 const EMPTY: Estado = { enviados: [], reactivados: {}, reasignados: [], fichas: [] };
 
 export async function readEstado(): Promise<Estado> {
+  if(PITCH_DEMO)return structuredClone(EMPTY);
   try {
     const v = JSON.parse(await fs.readFile(FILE, "utf8")) as Partial<Estado>;
     return {
@@ -58,6 +61,7 @@ export async function readEstado(): Promise<Estado> {
 let queue: Promise<unknown> = Promise.resolve();
 
 export function updateEstado(fn: (e: Estado) => void): Promise<Estado> {
+  if(PITCH_DEMO)return Promise.reject(new Error("El estado de la demo se guarda solo en el navegador."));
   const run = queue.then(async () => {
     const e = await readEstado();
     fn(e);

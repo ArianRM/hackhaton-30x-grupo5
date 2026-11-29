@@ -150,7 +150,7 @@ const REEMPLAZO: Step = {
   id: "reemplazo", field: "situacion",
   title: () => "¿Estás reemplazando a alguien en este puesto?",
   why: "Si es así, te ayudo primero a recuperar los antecedentes, acuerdos y pendientes que dejó, siempre que estén autorizados.",
-  options: () => [REEMPLAZO_SI, "No, el puesto es nuevo o ya era mío"], placeholder: "Por ejemplo: cubro a Laura mientras está de vacaciones",
+  options: () => [REEMPLAZO_SI, "No, el puesto es nuevo o ya era mío"], placeholder: "Por ejemplo: recibo la cartera de alguien que ya no está en la empresa",
 };
 /** True when the user takes over someone else's work. */
 export const reemplaza = (a: Answers) => firstAnswer(a, "reemplazo") === REEMPLAZO_SI || /reempla|cubro|asumo|otra persona/i.test(firstAnswer(a, "reemplazo")) || /otra persona/i.test(firstAnswer(a, "cartera"));

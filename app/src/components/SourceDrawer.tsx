@@ -44,7 +44,7 @@ const components: Components = {
 
 /** Side panel with the original document behind a citation: channel + date, and the quoted fragment highlighted. */
 export default function SourceDrawer({ file, cita, access, onClose }: { file: string | null; cita?: string; access: string | undefined; onClose: () => void }) {
-  const [loaded, setLoaded] = useState<{ file: string; content?: string; error?: string } | null>(null);
+  const [loaded, setLoaded] = useState<{ file: string; access:string; content?: string; error?: string } | null>(null);
 
   useEffect(() => {
     if (!file || access === undefined) return;
@@ -52,9 +52,9 @@ export default function SourceDrawer({ file, cita, access, onClose }: { file: st
     fetch(`/api/fuente?path=${encodeURIComponent(file)}&${access}`)
       .then(async (r) => {
         const v = (await r.json().catch(() => ({}))) as { content?: string; error?: string };
-        if (alive) setLoaded(r.ok && v.content !== undefined ? { file, content: v.content } : { file, error: v.error ?? "Esta fuente no está disponible." });
+        if (alive) setLoaded(r.ok && v.content !== undefined ? { file, access, content: v.content } : { file, access, error: v.error ?? "Esta fuente no está disponible." });
       })
-      .catch(() => alive && setLoaded({ file, error: "No pude abrir la fuente." }));
+      .catch(() => alive && setLoaded({ file, access, error: "No pude abrir la fuente." }));
     return () => {
       alive = false;
     };
@@ -67,7 +67,7 @@ export default function SourceDrawer({ file, cita, access, onClose }: { file: st
   }, [onClose]);
 
   if (!file) return null;
-  const current = loaded?.file === file ? loaded : null;
+  const current = loaded?.file === file && loaded?.access === access ? loaded : null;
   const content = current?.content;
   const error = current?.error ?? "";
   const src = sourceForPath(file);

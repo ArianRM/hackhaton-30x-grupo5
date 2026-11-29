@@ -7,6 +7,7 @@ export type Estado = "ok" | "warn" | "danger" | "neutral";
 export type EstadoPaso = "hecho" | "abierto" | "vencido" | "cambiado" | "futuro";
 
 export type VizBlock =
+  | { type: "aprobacion-pitch" }
   | { type: "resumen"; titulo: string; subtitulo?: string; kpis: { label: string; valor: string; estado?: Estado; fuente?: string; cita?: string }[] }
   | { type: "flujo"; titulo?: string; pasos: { texto: string; estado: EstadoPaso; quien?: string; fecha?: string; fuente?: string; cita?: string }[] }
   | { type: "linea-tiempo"; titulo?: string; items: { fecha: string; tipo?: string; texto: string; fuente?: string; cita?: string }[] }
@@ -23,7 +24,7 @@ export type VizBlock =
   | { type: "brecha"; titulo?: string; encontre: Fuente[]; falta: string; recomiendo: string }
   | { type: "candado"; titulo?: string; valor: string; detalle?: string; fuente?: string }
   | { type: "areas"; titulo?: string; items: { area: string; texto: string; quien?: string; fuente?: string; cita?: string; candado?: string }[] }
-  | { type: "borrador"; cliente: string; para: string; canal: string; texto: string; efecto?: "reactivar" | "reasignar" | "ninguno"; pendiente?: string; due?: string; contexto?: string }
+  | { type: "borrador"; cliente: string; para: string; canal: string; texto: string; efecto?: "reactivar" | "reasignar" | "ninguno"; pendiente?: string; due?: string; contexto?: string; adjuntos?:string[]; completaPendiente?:boolean }
   | { type: "confirmar"; cliente: string; pregunta?: string };
 
 export type Fuente = { texto: string; fuente?: string; cita?: string };
@@ -108,7 +109,9 @@ function blockToMarkdown(b: VizBlock): string {
     case "areas":
       return h(b.titulo) + b.items.map((a) => `- **${a.area}:** ${a.texto}${a.quien ? ` (${a.quien})` : ""}${a.candado ? ` — ${a.candado}` : ""}${src(a.fuente)}`).join("\n");
     case "borrador":
-      return `### Borrador para ${b.para} (${b.canal})\n${b.texto}`;
+      return `### Borrador para ${b.para} (${b.canal})\n${b.texto}`+(b.adjuntos?.length?"\n\nReferencias adjuntas: "+b.adjuntos.map(sourceMarkdown).join(", "):"");
+    case "aprobacion-pitch":
+      return "### Solicitud de descuento · Demo\nCasa Verde: $16.500/kg por 120 kg al mes (5,71%). Requiere autorización de Martín (Finanzas). Consulta el estado en la plataforma; esta copia no certifica su aprobación.\n";
     case "confirmar":
       return "";
   }

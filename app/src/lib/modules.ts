@@ -1,3 +1,4 @@
+import { PREDECESSOR } from "@/lib/pitch-config";
 // The three cases from the flow boards, plus the handoff mode.
 // Visible names: 1 Briefing de cliente (id preparar), 2 Seguimiento de compromisos (id retomar), 3 Reactivación de cuentas (id rescatar).
 // The ids stay as they are so existing links (?caso=preparar) keep working.
@@ -35,8 +36,8 @@ export const MODULES: ModuleDef[] = [
     n: "02",
     name: "Seguimiento de compromisos",
     mira: "Acuerdos y pendientes",
-    desc: "Qué prometió Laura a un cliente, qué se cumplió y qué falta, con la respuesta lista para aprobar.",
-    question: "¿Qué le prometió Laura a Café Altura y qué falta?",
+    desc: `Qué prometió ${PREDECESSOR} a un cliente, qué se cumplió y qué falta, con la respuesta lista para aprobar.`,
+    question: `¿Qué le prometió ${PREDECESSOR} a Café Altura y qué falta?`,
     short: "Acuerdos y pendientes",
     color: "var(--goal-2)",
   },

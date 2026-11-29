@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { PITCH_DEMO } from "./pitch-config";
+import { usePitchState } from "./pitch-store";
 import type { BrainMap } from "./brain";
 import type { Estado } from "./estado";
 import { accessQs, loadProfileRaw, parseProfile, PROFILE_EVENT, saveProfile, type Profile } from "./profile";
@@ -59,7 +61,15 @@ export function useAccessFetch<T>(path: string, profile: Profile | null | undefi
 }
 
 export function useBrainMap(profile: Profile | null | undefined) {
-  return useAccessFetch<BrainMap>("/api/mapa", profile) ?? null;
+  const map=useAccessFetch<BrainMap>("/api/mapa", profile) ?? null;
+  const {completed}=usePitchState();
+  return useMemo(()=>{
+    if(!PITCH_DEMO||!map||!completed?.length)return map;
+    const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const pending=map.pending.filter(p=>!completed.some(done=>done.cliente===p.empresa&&done.pendiente&&norm(p.text).includes(norm(done.pendiente))));
+    const gaps=map.gaps.filter(g=>!completed.some(done=>done.pendiente&&g.text.includes(done.cliente)&&norm(g.text).includes(norm(done.pendiente))));
+    return {...map,pending,gaps,counts:{...map.counts,pendientesAbiertos:pending.length}};
+  },[map,completed]);
 }
 
 export function formatDate(iso: string) {
@@ -76,10 +86,12 @@ export function relativeDay(iso: string, today: string) {
 
 /** Shared team state (approved messages, reactivations, reassignments). Re-fetches on DATA_EVENT. */
 export function useEstado(): Estado | null {
+  const pitch=usePitchState();
   const version = useDataVersion();
   const [estado, setEstado] = useState<Estado | null>(null);
   useEffect(() => {
     let alive = true;
+    if(PITCH_DEMO)return;
     fetch("/api/estado")
       .then((r) => (r.ok ? (r.json() as Promise<Estado>) : null))
       .then((v) => alive && v && setEstado(v))
@@ -88,5 +100,5 @@ export function useEstado(): Estado | null {
       alive = false;
     };
   }, [version]);
-  return estado;
+  return PITCH_DEMO ? pitch.team : estado;
 }

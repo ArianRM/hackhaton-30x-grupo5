@@ -3,6 +3,7 @@ import path from "node:path";
 
 // Optional UI deployment: keep the team's API as the single backend.
 // Without this variable the complete repository still runs locally as before.
+const pitchDemo = process.env.NEXT_PUBLIC_PITCH_DEMO === "1";
 const teamApiOrigin = process.env.TEAM_API_ORIGIN?.trim().replace(/\/$/, "");
 if (teamApiOrigin) {
   const backend = new URL(teamApiOrigin);
@@ -17,7 +18,7 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   outputFileTracingRoot: path.join(process.cwd(), ".."),
   outputFileTracingIncludes: {
-    "/api/**/*": ["../brain/**/*", "../brain/.claude/**/*"],
+    "/api/**/*": ["../brain/**/*", "../brain/.claude/**/*", "../brain-pitch/**/*"],
   },
   cacheComponents: true,
   partialPrefetching: true,
@@ -25,7 +26,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@anthropic-ai/claude-agent-sdk"],
   async rewrites() {
     return {
-      beforeFiles: teamApiOrigin ? [{ source: "/api/:path*", destination: `${teamApiOrigin}/api/:path*` }] : [],
+      beforeFiles: teamApiOrigin ? (pitchDemo
+        ? [{ source: "/api/recursos/:path*", destination: `${teamApiOrigin}/api/recursos/:path*` }]
+        : [{ source: "/api/:path*", destination: `${teamApiOrigin}/api/:path*` }]) : [],
       afterFiles: [],
       fallback: [],
     };

@@ -1,5 +1,6 @@
 "use client";
 
+import { PREDECESSOR, DEFAULT_EMPLOYEE, PITCH_DEMO } from "@/lib/pitch-config";
 import { useSearchParams } from "next/navigation";
 import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
@@ -17,6 +18,7 @@ import Viz from "./Viz";
 import { citedPaths, vizToMarkdown } from "@/lib/viz";
 import { CASE_INFO, ESTIMATE_MIN, guessCaso, MODULES, parseCaso, type Caso } from "@/lib/modules";
 import { IconCopy, IconDownload, IconMail, IconThumbDown, IconThumbUp, IconSpark } from "./icons";
+import { pitchAnswer } from "@/lib/pitch-content";
 import { DEMO_BRIEFING_QUESTION, DEMO_STEPS, demoBriefing, isDemoBriefing } from "@/lib/demo";
 
 type Message = {
@@ -66,7 +68,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
   const connected = profile?.connected ?? SOURCES.map((s) => s.id);
   const missing = SOURCES.filter((s) => !connected.includes(s.id));
   const access = accessQs(profile ?? { connected });
-  const nombre = profile?.nombre?.trim() || "Sofía";
+  const nombre = profile?.nombre?.trim() || DEFAULT_EMPLOYEE;
   const onOpen = (file: string, cita?: string) => setOpen({ file, cita });
 
   useEffect(() => {
@@ -104,6 +106,10 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
     abortRef.current = controller;
     const started = performance.now();
 
+    if(PITCH_DEMO){
+      updateLast(m=>({...m,caso:c,text:pitchAnswer(text,c,connected,!!profile?.finanzas),steps:["Recorrido del pitch · Datos de ejemplo"],pending:false,durationMs:performance.now()-started}));
+      setBusy(false);abortRef.current=null;return;
+    }
     // Star case: the Casa Verde briefing is preloaded so the demo always shows a complete answer.
     if (!cerebro && (c === "preparar" || c === undefined) && isDemoBriefing(text)) {
       for (const step of DEMO_STEPS) {
@@ -165,7 +171,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
 
   async function sendFeedback(i: number, ok: boolean, note = "") {
     const m = messages[i];
-    await fetch("/api/feedback", {
+    if (!PITCH_DEMO) await fetch("/api/feedback", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ok, text: note, context: m.question ?? "" }),
@@ -189,12 +195,12 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
     ];
     if (caso === "preparar") return preparar;
     if (caso === "retomar") {
-      const fromData = withPending.slice(0, 2).map((c) => `¿Qué le prometió Laura a ${c} y qué falta?`);
-      return fromData.length ? fromData : ["¿Qué le prometió Laura a Café Altura y qué falta?", "¿Qué acuerdos con Casa Verde siguen pendientes?"];
+      const fromData = withPending.slice(0, 2).map((c) => `¿Qué le prometió ${PREDECESSOR} a ${c} y qué falta?`);
+      return fromData.length ? fromData : [`¿Qué le prometió ${PREDECESSOR} a Café Altura y qué falta?`, "¿Qué acuerdos con Casa Verde siguen pendientes?"];
     }
     if (caso === "rescatar") return ["¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?", "¿Y en los últimos 12 meses?"];
     if (caso === "traspaso") return clientes.slice(0, 4).map((e) => `Me pasaron ${e}. Hazme el resumen de traspaso.`);
-    return [preparar[0], withPending[0] ? `¿Qué le prometió Laura a ${withPending[0]} y qué falta?` : "", "¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?"].filter(Boolean);
+    return [preparar[0], withPending[0] ? `¿Qué le prometió ${PREDECESSOR} a ${withPending[0]} y qué falta?` : "", "¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?"].filter(Boolean);
   })();
 
   return (
@@ -452,7 +458,7 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
             </div>
           )}
           {m.feedback === "ok" && <p className="text-xs text-ok">Gracias, lo tendré en cuenta.</p>}
-          {m.feedback === "sent" && <p className="text-xs text-ok">Corrección guardada en la memoria. La aplicaré en las próximas respuestas.</p>}
+          {m.feedback === "sent" && <p className="text-xs text-ok">{PITCH_DEMO ? "Comentario de demo recibido en esta conversación; no se guardó en el backend del equipo." : "Corrección guardada en la memoria. La aplicaré en las próximas respuestas."}</p>}
         </div>
       )}
     </div>

@@ -169,3 +169,10 @@ La geometría es una red orgánica tridimensional determinada por las relaciones
 Los puntos conservan jerarquía por tamaño y los tonos de la marca, sin contornos. La proyección, escala y opacidad distinguen profundidad; las etiquetas evitan superposiciones priorizando clientes y el elemento seleccionado. Se conservan filtros, búsqueda, alertas, fuentes originales y permisos. En móvil la guía y brechas se compactan en dos botones y el encuadre reserva espacio para la navegación inferior.
 
 La bienvenida del agente se adapta mediante consultas de altura del contenedor del historial. En vistas compactas el avatar se alinea con el título y los accesos conservan sus nombres accesibles. El compositor sigue fijo y el historial comienza arriba cuando todavía no hay mensajes, evitando el recorte inicial del personaje. El chat con respuestas conserva el seguimiento del final de la conversación.
+
+
+## Pitch comercial coherente
+
+`/demo` prepara explícitamente el perfil de Laura y reinicia el recorrido. La copia `brain-pitch/` alinea personajes, cantidades, fechas y política comercial sin alterar `brain/`. La activación `NEXT_PUBLIC_PITCH_DEMO=1` conserva las lecturas de Recursos en el backend del equipo y usa los datos locales para el recorrido.
+
+La solicitud a Martín usa superficies glass y tonos de la marca. Exige autorización del empleado antes de habilitar una decisión simulada de Finanzas, muestra sus fuentes y conserva el resultado en la cartera y en el navegador. Incluye rechazo, edición, recarga y reinicio. La ficha técnica de Café Altura es un documento ficticio consultable, adjunto al envío simulado; al autorizarlo se completa el pendiente local. Ver `DEMO_PITCH.md`.

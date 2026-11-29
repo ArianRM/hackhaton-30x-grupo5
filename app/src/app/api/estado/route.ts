@@ -1,3 +1,4 @@
+import { PITCH_DEMO } from "@/lib/pitch-config";
 import { readEstado, updateEstado, type Efecto } from "@/lib/estado";
 
 // Shared team state (brain/memoria/estado.json). "Aprobar y enviar" is simulated:
@@ -11,6 +12,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  if(PITCH_DEMO)return Response.json({error:"Modo demo: usa el recorrido guiado; no se realizan envíos ni cambios al backend."},{status:405});
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const cliente = clip(b.cliente, 120);
   const por = clip(b.por, 60) || "Sofía";

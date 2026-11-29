@@ -9,7 +9,7 @@ export default function OnboardingGate() {
   const pathname = usePathname();
   const router = useRouter();
   const { profile, ready } = useProfile();
-  const pending = ready && !profile?.completedAt && !pathname.startsWith("/onboarding");
+  const pending = ready && !profile?.completedAt && !pathname.startsWith("/onboarding") && pathname!=="/demo";
   useEffect(() => {
     if (pending) router.replace("/onboarding");
   }, [pending, router]);

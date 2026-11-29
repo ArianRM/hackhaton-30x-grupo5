@@ -69,7 +69,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   const team = MODULES.map(item => ({name:item.name,mobileName:({preparar:"Briefing",retomar:"Seguimiento",rescatar:"Reactivación"} as Record<string,string>)[item.id],area:item.mira,icon:caseIcons[item.id],badge:badges[item.id],href:`/preguntar?caso=${item.id}`}));
 
   return (
-    <div className={`ui-shell ${pathname === "/preguntar" || pathname === "/cerebro" ? "is-chat" : ""}`}>
+    <div className={`ui-shell ${pathname === "/mapa" ? "is-map" : ""} ${pathname === "/preguntar" || pathname === "/cerebro" ? "is-chat" : ""}`}>
       <OnboardingGate />
       <Tour />
       <aside className="ui-rail" aria-label="Menú principal" inert={pathname.startsWith("/onboarding")}>

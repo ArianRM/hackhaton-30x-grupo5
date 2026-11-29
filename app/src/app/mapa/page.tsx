@@ -9,7 +9,7 @@ import { accessQs, type Profile } from "@/lib/profile";
 import MapTable from "@/components/MapTable";
 import SourceDrawer from "@/components/SourceDrawer";
 import { StepIcon } from "@/components/OnboardingVisuals";
-import { IconCheck, IconClose } from "@/components/icons";
+import { IconCheck, IconClose, IconMap, IconFlag } from "@/components/icons";
 
 export default function Mapa() {
   const { profile, ready } = useProfile();
@@ -17,6 +17,8 @@ export default function Mapa() {
   const [open, setOpen] = useState<string | null>(null);
   const [mode, setMode] = useState<"grafo" | "tabla">("grafo");
   const graph = useGraph(profile);
+  const [selection,setSelection]=useState<string|null>(null);
+  const [expanded,setExpanded]=useState<"help"|"gaps"|null>(null);
 
   if (!ready) return null;
   if (!profile?.completedAt) {
@@ -29,59 +31,47 @@ export default function Mapa() {
   }
 
   return (
-    <div className="ui-map-workspace mx-auto max-w-6xl px-6 py-10">
-      <div className="eyebrow">Mapa de información</div>
-      <h1 className="serif mt-2 text-[40px] leading-tight">Dónde vive cada dato</h1>
-      <p className="mt-2 text-ink-2">Cada respuesta sale de estos documentos. Haz clic en una entidad para ver el original.</p>
-
-      {!map ? (
-        <p className="mt-8 animate-pulse text-ink-2">Escaneando…</p>
-      ) : (
-        <>
-          <ul className="ui-map-sources" aria-label="Fuentes del mapa">
-            {map.sources.map(s=><li key={s.id} data-connected={s.connected} title={`${s.name} · ${s.realWorld} · ${s.connected?'Conectada':'Sin conectar'}`}>
-              <span className="ui-map-source-icon"><StepIcon id="herramientas" option={s.name}/></span>
-              <span className="ui-map-source-copy"><strong>{s.name}</strong><small>{s.connected?`${s.documents} ${s.documents===1?'documento':'documentos'}`:'— documentos'}</small></span>
-              <span className="ui-map-source-state">{s.connected?<IconCheck/>:<IconClose/>}<span className="sr-only">{s.connected?'Conectada':'Sin conectar'}</span></span>
+    <div className="ui-map-workspace ui-map-spatial" data-mode={mode}>
+      <header className="ui-map-intro">
+        <div className="eyebrow">Mapa de información</div>
+        <h1>Dónde vive cada dato</h1>
+        <p>Cada respuesta sale de estos documentos. Haz clic en una entidad para ver el original.</p>
+      </header>
+      <div className="ui-map-view-switch" role="group" aria-label="Vista">
+        {(["grafo","tabla"] as const).map(m=><button key={m} onClick={()=>setMode(m)} aria-pressed={mode===m}>{m==="grafo"?"Espacio 3D":"Tabla"}</button>)}
+      </div>
+      {!map?<p className="ui-map-loading">Escaneando…</p>:<>
+        <nav className="ui-map-source-dock" aria-label="Fuentes del mapa">
+          <ul className="ui-map-sources">
+            {map.sources.map(s=><li key={s.id} data-connected={s.connected}>
+              <button className="ui-map-source-button" onClick={()=>{setMode("grafo");setSelection(`src:${s.id}`)}} aria-label={`${s.name}: ${s.connected?'Conectada':'Sin conectar'}, ${s.documents} documentos`}>
+                <span className="ui-map-source-icon"><StepIcon id="herramientas" option={s.name}/></span>
+                <span className="ui-map-source-state">{s.connected?<IconCheck/>:<IconClose/>}</span>
+              </button>
+              <div className="ui-map-source-tooltip"><strong>{s.name}</strong><span>{s.realWorld}</span><small>{s.connected?`${s.documents} documentos disponibles`:'Fuente sin conectar'}</small><Link href="/espacio">Revisar permisos →</Link></div>
             </li>)}
           </ul>
-          <p className="mt-3 text-xs text-ink-2">
-            Para cambiar qué fuentes se leen, <Link href="/espacio" className="underline underline-offset-4">ve a Mi espacio</Link>.
-          </p>
-
-          <div className="ui-map-view-heading mt-8 flex items-center justify-between gap-3">
-            <h2 className="serif text-[24px]">{mode === "grafo" ? "Cómo se conecta todo" : "Documentos"}</h2>
-            <div className="ui-map-view-switch flex rounded-[10px] border border-line p-0.5 text-[13px]" role="group" aria-label="Vista">
-              {(["grafo", "tabla"] as const).map((m) => (
-                <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m} className={`rounded-[8px] px-3 py-1.5 capitalize ${mode === m ? "bg-white/[0.08] text-ink" : "text-ink-2 hover:text-ink"}`}>
-                  {m}
-                </button>
-              ))}
-            </div>
-          </div>
-          {mode === "grafo" && (
-            <div className="mt-4">
-              {graph ? <KnowledgeGraph graph={graph} onOpenFile={setOpen} /> : <div className="h-[520px] animate-pulse rounded-[16px] bg-white/[0.03]" />}
-            </div>
-          )}
-
-          <div className="mt-6 grid gap-6 lg:grid-cols-[2fr_1fr]">
-            {mode === "tabla" ? <MapTable rows={map.rows} onOpen={setOpen} /> : <GraphHelp />}
-            <section className="ui-map-gaps card h-fit p-5">
-              <h2 className="serif text-[22px]">Brechas y candados</h2>
-              <ul className="mt-3 space-y-2">
-                {map.gaps.map((g, i) => (
-                  <li key={i} className="flex gap-2 text-[13px]">
-                    <span className={`chip shrink-0 ${g.kind === "candado" ? "chip-neutral" : g.kind === "brecha" ? "chip-laura" : "chip-alt"}`}>{g.kind === "candado" ? "Candado" : g.kind === "brecha" ? "Brecha" : "Falta"}</span>
-                    <span>{g.text}</span>
-                  </li>
-                ))}
-                {map.gaps.length === 0 && <li className="text-[13px] text-ink-2">Sin brechas detectadas.</li>}
-              </ul>
-            </section>
-          </div>
-        </>
-      )}
+        </nav>
+        {mode==="grafo"?(graph?<KnowledgeGraph graph={graph} onOpenFile={setOpen} selected={selection} onSelect={setSelection}/>:<p className="ui-map-loading">Preparando conexiones…</p>):<section className="ui-map-table"><MapTable rows={map.rows} onOpen={setOpen}/></section>}
+        <div className="ui-map-notes">
+          <section className="ui-map-help card">
+            <h2><IconMap/>Cómo leer el grafo</h2>
+            <p>El tamaño y el color indican la jerarquía.</p>
+            <p>Selecciona un punto para ver sus conexiones.</p>
+            <p>Arrastra para girar el espacio en 3D.</p>
+            <button onClick={()=>setExpanded("help")}>Ver guía completa →</button>
+          </section>
+          <section className="ui-map-gaps card">
+            <h2><IconFlag/>Brechas y candados</h2>
+            <ul>{map.gaps.slice(0,2).map((g,i)=><li key={i}><span className={`chip ${g.kind==="candado"?"chip-neutral":g.kind==="brecha"?"chip-laura":"chip-alt"}`}>{g.kind==="candado"?"Candado":g.kind==="brecha"?"Brecha":"Falta"}</span><span>{g.text}</span></li>)}</ul>
+            <button onClick={()=>setExpanded("gaps")}>{map.gaps.length?`${map.gaps.length} avisos · Ver todos →`:"Sin brechas detectadas"}</button>
+          </section>
+        </div>
+        {expanded&&<div className="ui-map-modal" onClick={()=>setExpanded(null)}><section role="dialog" aria-modal="true" aria-label={expanded==="help"?"Guía del mapa":"Brechas y candados"} tabIndex={-1} ref={el=>el?.focus()} onKeyDown={e=>{if(e.key==="Escape")setExpanded(null);if(e.key==="Tab"){const buttons=e.currentTarget.querySelectorAll<HTMLElement>('button,a[href]');if(!buttons.length)return;const first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===e.currentTarget)){e.preventDefault();last.focus()}else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===e.currentTarget)){e.preventDefault();first.focus()}}}} onClick={e=>e.stopPropagation()} className="card">
+          <button onClick={()=>setExpanded(null)} aria-label="Cerrar guía"><IconClose/></button>
+          {expanded==="help"?<GraphHelp/>:<><h2>Brechas y candados</h2><ul>{map.gaps.map((g,i)=><li key={i}><strong>{g.kind==="candado"?"Candado":g.kind==="brecha"?"Brecha":"Falta"}</strong> · {g.text}</li>)}</ul></>}
+        </section></div>}
+      </>}
 
       <SourceDrawer file={open} access={accessQs(profile)} onClose={() => setOpen(null)} />
     </div>
@@ -97,8 +87,8 @@ function GraphHelp() {
     <section className="ui-map-help card h-fit p-5 text-[13px]">
       <h2 className="serif text-[22px]">Cómo leer el grafo</h2>
       <ul className="mt-3 space-y-2 text-ink-2">
-        <li><span className="text-ink">Clientes</span> al centro; a su alrededor sus documentos, contactos y responsables.</li>
-        <li><span className="text-ink">Fuentes</span> afuera: cada documento se une a la fuente de la que sale. Un punto de fuente tenue no está conectado.</li>
+        <li><span className="text-ink">Clientes</span> agrupados con sus documentos, contactos y responsables.</li>
+        <li><span className="text-ink">Fuentes</span> compartidas: cada documento se une a la fuente de la que sale. Un punto de fuente tenue no está conectado.</li>
         <li>La <span className="text-ink">línea punteada</span> une a un cliente con quien lo llevaba antes.</li>
         <li>El número junto al nombre de un cliente es su cantidad de <span className="text-ink">alertas</span>.</li>
         <li>Pasa el cursor para resaltar conexiones; haz clic para ver el detalle y abrir el documento.</li>

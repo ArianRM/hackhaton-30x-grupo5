@@ -160,11 +160,12 @@ La ficha distribuye historial, acuerdos, cuenta, contactos y cotizaciones median
 Se verifican los cuatro clientes del ejemplo, filtros, hover, fuentes, enlaces a casos, temas y ausencia de desbordamiento en escritorio, tableta y móvil. Las cuatro etapas se comprueban con respuestas locales interceptadas; no se escriben datos en el backend compartido.
 
 
-## Mapa compacto: neumorfismo y glass
+## Mapa de conexiones en 3D
 
-Las siete fuentes se presentan como pastillas de icono, contador y check (cuatro por fila en escritorio y dos en móvil). El estado «Conectada» conserva su texto accesible, sin una burbuja visual. Los documentos y permisos siguen viniendo del mismo backend.
+El mapa ocupa el espacio de trabajo sin tarjeta exterior ni scroll de página. El título y los filtros quedan arriba a la izquierda; las siete fuentes se muestran en una pastilla glass vertical a la derecha con información al hover o foco. Los módulos compactos de guía y brechas abren el contenido completo sin perder datos; la tabla y los paneles de detalle tienen su propio desplazamiento cuando hace falta.
 
-El grafo usa puntos planos sin contornos, de mayor a menor tamaño: clientes, fuentes, equipo, contactos y documentos. Los tonos son exclusivamente de la marca (musgo, salvia, niebla, arena y tinta/crema según el tema). Los datos, conexiones y alertas originales se conservan; la cantidad de alertas acompaña el nombre del cliente. El buscador, las pastillas y los controles combinan glass y neumorfismo. Las líneas y etiquetas se adaptan al tema. En móvil el encuadre inicial muestra todo el grafo y reserva espacio para los controles; el zoom permite revelar etiquetas secundarias. Se conservan la búsqueda, selección, filtros, arrastre, zoom, reordenación, tabla y documentos originales.
+La geometría es una red orgánica tridimensional determinada por las relaciones reales del backend, con grupos de clientes, documentos, contactos, responsables y fuentes compartidas. No se inventan conexiones para completar una esfera. El arrastre gira todo el volumen en profundidad, incluyendo al iniciar sobre un punto; un clic abre su detalle. Flechas del teclado, rueda y botones permiten girar, acercar y centrar. La simulación se calcula una vez por cambio de datos; no hay una animación continua en reposo.
 
+Los puntos conservan jerarquía por tamaño y los tonos de la marca, sin contornos. La proyección, escala y opacidad distinguen profundidad; las etiquetas evitan superposiciones priorizando clientes y el elemento seleccionado. Se conservan filtros, búsqueda, alertas, fuentes originales y permisos. En móvil la guía y brechas se compactan en dos botones y el encuadre reserva espacio para la navegación inferior.
 
 La bienvenida del agente se adapta mediante consultas de altura del contenedor del historial. En vistas compactas el avatar se alinea con el título y los accesos conservan sus nombres accesibles. El compositor sigue fijo y el historial comienza arriba cuando todavía no hay mensajes, evitando el recorte inicial del personaje. El chat con respuestas conserva el seguimiento del final de la conversación.

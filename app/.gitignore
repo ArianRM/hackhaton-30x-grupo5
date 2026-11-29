@@ -46,3 +46,5 @@ next-env.d.ts
 /.next-check/
 /.next-verify/
 /.next-team-api/
+
+/.next-map-3d/

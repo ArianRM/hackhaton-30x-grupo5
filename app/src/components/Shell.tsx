@@ -65,7 +65,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
 
   const overdue = map?.pending.filter(p => p.overdue).length ?? 0;
   const badges: Record<string, number | undefined> = { rescatar: map?.rows.filter(row => row.entity.startsWith("Cotización") && row.key.includes("sin-respuesta")).length, retomar: map?.counts.pendientesAbiertos, preparar: map?.events.filter(e => e.date >= map.today).length };
-  const caseIcons: Record<string, string> = { rescatar: "opportunity-radar.svg", retomar: "customer-360.svg", preparar: "meeting-intelligence.svg" };
+  const caseIcons: Record<string, string> = { rescatar: "case-reactivation.svg", retomar: "case-followup.svg", preparar: "case-briefing.svg" };
   const team = MODULES.map(item => ({name:item.name,mobileName:({preparar:"Briefing",retomar:"Seguimiento",rescatar:"Reactivación"} as Record<string,string>)[item.id],area:item.mira,icon:caseIcons[item.id],badge:badges[item.id],href:`/preguntar?caso=${item.id}`}));
 
   return (

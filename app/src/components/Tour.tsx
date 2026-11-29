@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { stepsForModules, useTour, type TourStep } from "@/lib/tour";
 import { useProfile } from "@/lib/useBrain";
 import { WORKSPACE_MODULES, withPrincipal } from "@/lib/workspace";
@@ -22,6 +22,8 @@ export default function Tour() {
   const { profile } = useProfile();
   const { state, set } = useTour();
   const [found, setFound] = useState<Found | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardHeight, setCardHeight] = useState(320);
 
   const active = profile?.modulos ? withPrincipal(profile.modulos) : WORKSPACE_MODULES.map((m) => m.id);
   const steps = stepsForModules(active);
@@ -41,6 +43,7 @@ export default function Tour() {
   useEffect(() => {
     if (!step || !onRoute) return;
     let raf = 0;
+    let settle = 0;
     let tries = 0;
     let el: Element | null = null;
     const measure = () => {
@@ -48,15 +51,19 @@ export default function Tour() {
       setFound({ key, rect: r && r.width > 0 ? { top: r.top, left: r.left, width: r.width, height: r.height } : null });
     };
     const look = () => {
-      el = step.target ? document.querySelector(`[data-tour="${CSS.escape(step.target)}"]`) : null;
+      const candidates = step.target ? document.querySelectorAll(`[data-tour="${CSS.escape(step.target)}"]`) : [];
+      el = Array.from(candidates).find(node => { const r=node.getBoundingClientRect(); return r.width>0 && r.height>0; }) ?? null;
+      if (!el && step.target?.startsWith("nav-/")) {
+        el=Array.from(document.querySelectorAll('[aria-controls="mobile-primary-navigation"]')).find(menu=>menu.getBoundingClientRect().width>0)??null;
+      }
       const visible = el && el.getBoundingClientRect().width > 0;
       if (step.target && !visible && tries++ < 90) {
         raf = requestAnimationFrame(look);
         return;
       }
       if (el && visible) {
-        el.scrollIntoView({ block: "center", behavior: "smooth" });
-        setTimeout(measure, 350);
+        el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+        settle=window.setTimeout(measure, 350);
       }
       measure();
     };
@@ -65,10 +72,19 @@ export default function Tour() {
     window.addEventListener("scroll", measure, true);
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(settle);
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
     };
   }, [step, onRoute, key]);
+
+  useEffect(() => {
+    const card=cardRef.current;
+    if (!card) return;
+    const observer=new ResizeObserver(() => setCardHeight(Math.ceil(Math.max(card.scrollHeight+2,card.getBoundingClientRect().height))));
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [step?.id, found?.key, onRoute]);
 
   const go = (n: number) => {
     if (n >= steps.length) return set({ status: "done", step: 0 });
@@ -117,29 +133,35 @@ export default function Tour() {
   if (rect) {
     const clampX = (x: number) => Math.max(12, Math.min(x, vw - w - 12));
     if (rect.left + rect.width + w + 24 < vw && rect.width < vw / 3) {
-      style = { left: rect.left + rect.width + 16, top: Math.max(12, Math.min(rect.top, vh - 320)), width: w };
-    } else if (rect.top + rect.height + 280 < vh) {
+      style = { left: rect.left + rect.width + 16, top: Math.max(12, Math.min(rect.top, vh - cardHeight - 12)), width: w };
+    } else if (rect.top + rect.height + cardHeight + 26 < vh) {
       style = { left: clampX(rect.left), top: rect.top + rect.height + 14, width: w };
-    } else {
+    } else if (rect.top > cardHeight + 26) {
       style = { left: clampX(rect.left), bottom: vh - rect.top + 14, width: w };
+    } else {
+      const below=vh-rect.top-rect.height-26, above=rect.top-26;
+      if (Math.max(below,above)>=150) {
+        style=below>above ? {left:clampX(rect.left),top:rect.top+rect.height+14,width:w,maxHeight:below} : {left:clampX(rect.left),bottom:vh-rect.top+14,width:w,maxHeight:above};
+      } else style={left:clampX(rect.left),bottom:12,width:w};
     }
   }
 
   return (
-    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={`Tour, paso ${index + 1} de ${steps.length}`}>
+    <div className="ui-tour fixed inset-0 z-[70]" style={{backdropFilter:"none",WebkitBackdropFilter:"none"}} role="dialog" aria-modal="true" aria-label={`Tour, paso ${index + 1} de ${steps.length}`}>
       {rect ? (
         <div
-          className="pointer-events-none fixed rounded-[12px] ring-2 ring-cta transition-all duration-300"
-          style={{ top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2, boxShadow: "0 0 0 9999px rgba(10, 8, 6, 0.72)" }}
+          className="ui-tour-spotlight pointer-events-none fixed rounded-[12px] transition-all duration-300"
+          data-tour-target={step.target}
+          style={{ top: Math.max(3,rect.top-PAD), left: Math.max(3,rect.left-PAD), width: Math.min(rect.width+PAD*2,vw-Math.max(3,rect.left-PAD)-3), height: Math.min(rect.height+PAD*2,vh-Math.max(3,rect.top-PAD)-3) }}
         />
       ) : (
-        <div className="fixed inset-0 bg-[rgba(10,8,6,0.72)]" />
+        <div className="ui-tour-shade fixed inset-0" />
       )}
 
       {!waiting && (
-        <div key={step.id} className="ob-in fixed rounded-[16px] border border-line bg-surface-1 p-5 shadow-2xl" style={style}>
+        <div key={step.id} ref={cardRef} className="ui-tour-card ob-in fixed rounded-[16px] border border-line p-5 shadow-2xl" style={style}>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[12px] text-ink-2">Paso {index + 1} de {steps.length}</span>
+            <span className="text-[12px] text-ink-2">Tour guiado · {index + 1} de {steps.length}</span>
             <button onClick={skip} aria-label="Cerrar el tour" className="rounded-md p-1 text-ink-2 hover:bg-white/5 hover:text-ink"><IconClose className="h-4 w-4" /></button>
           </div>
           <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">

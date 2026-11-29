@@ -135,3 +135,10 @@ La rama de diseño integra `origin/main` hasta `18911f0` mediante un merge, cons
 Se incorporan la eliminación de «Trabaja con» del onboarding y su limpieza en perfiles anteriores; los nombres Briefing de cliente, Seguimiento de compromisos y Reactivación de cuentas; la nueva página Mis clientes con filtros y redirección desde /clientes; Mi espacio simplificado; el tour actualizado; las etiquetas libres y los mensajes de respuestas vacías en Recursos; y el briefing precargado de Casa Verde. Las miniaturas, los temas, la cápsula de ventas, las animaciones y el tablero final unificado se conservan. La página Mis clientes usa la estructura funcional del equipo con las superficies Forest Floor.
 
 Validación: compilación de producción y ESLint; ambas rutas completas del onboarding, reanudación del borrador, tour, chat simulado y tablero en cinco tamaños. La prueba de Recursos intercepta la carga y las respuestas para no escribir archivos en el backend compartido. La demo precargada se comprueba sin llamar a un modelo de IA.
+
+
+## Cápsula de ventas y claridad del tour
+
+La cápsula se ancla abajo, con margen y separación respecto de los accesos superiores. Conserva en ambos temas un degradado muy leve: musgo #556746 hacia una mezcla con solo 12% de salvia #A8B59A. En pantallas de poca altura se compactan los espacios para mantener visibles todos los accesos. Los tres accesos usan círculos crema permanentes e iconos semánticos nuevos: calendario para Briefing (#8847ED), lista de compromisos para Seguimiento (#4073E9) y cuenta con flecha de retorno para Reactivación (#68AD70). Los SVG originales entregados se conservan en los archivos de marca.
+
+El tour excluye el desenfoque global de los diálogos: muestra una sombra suave alrededor de un marco verde, manteniendo nítida el área seleccionada. La tarjeta tiene fondo legible, adapta su posición a la altura del contenido y permite recorrer su interior cuando el espacio es reducido. La detección ignora copias ocultas del prerenderizado; en móvil, un destino que está dentro del menú señala el botón visible del desplegable.

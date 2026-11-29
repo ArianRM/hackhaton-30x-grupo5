@@ -3,13 +3,13 @@
 import { PITCH_DEMO } from "@/lib/pitch-config";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
-import { IconBrain, IconBell, IconFile, IconFlag, IconMap, IconSearch, IconSpark, IconUsers } from "./icons";
+import { IconBrain, IconBell, IconFlag, IconSearch, IconSpark, IconUsers } from "./icons";
 import OnboardingGate from "./OnboardingGate";
 import Tour from "./Tour";
-import { MODULES } from "@/lib/modules";
+import { MODULES, parseCaso } from "@/lib/modules";
 import { useBrainMap, useProfile } from "@/lib/useBrain";
 import ThemeToggle from "./ThemeToggle";
 import { useTheme } from "./ThemeProvider";
@@ -19,8 +19,6 @@ type NavItem = { href: string; label: string; icon: (p: { className?: string }) 
 const NAV: NavItem[] = [
   { href: "/", label: "Mis clientes", icon: IconUsers },
   { href: "/cerebro", label: "Cerebro", icon: IconBrain },
-  { href: "/mapa", label: "Mapa de información", icon: IconMap },
-  { href: "/recursos", label: "Recursos", icon: IconFile },
   { href: "/espacio", label: "Mi espacio", icon: IconFlag },
 ];
 
@@ -30,6 +28,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
 function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const currentCase=parseCaso(useSearchParams().get("caso"));
   const router = useRouter();
   const { profile } = useProfile();
   const map = useBrainMap(profile);
@@ -90,7 +89,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="ui-team-divider" aria-label="Tu equipo" />
         <nav className="ui-team-nav ui-sales-pill" aria-label="Tu equipo">
-          {team.map((item, index) => <Link key={item.name} href={item.href} className={`ui-rail-link ui-team-${index}`} aria-label={item.name}>
+          {team.map((item, index) => <Link key={item.name} href={item.href} className={`ui-rail-link ui-team-${index}`} aria-label={item.name} aria-current={pathname==="/preguntar"&&currentCase===MODULES[index].id?"page":undefined}>
             <span className="ui-sales-disc"><Image src={`/brand/${item.icon}`} width={32} height={32} alt="" className="ui-sales-icon" unoptimized /></span>
             <span className="ui-sales-label">{item.mobileName}</span>
             {item.badge ? <span className="ui-rail-count">{item.badge}</span> : null}

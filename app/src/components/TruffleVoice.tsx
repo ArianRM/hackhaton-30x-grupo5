@@ -18,7 +18,7 @@ export default function TruffleVoice({answer,draftText,onInterim,onFinal,onListe
   const [voiceId,setVoiceId]=useState("");
   const [phase,setPhase]=useState<"idle"|"starting"|"listening"|"finishing">("idle");
   const [playback,setPlayback]=useState<"idle"|"loading"|"speaking"|"tap-to-play">("idle");
-  const mounted=useRef(true),audio=useRef<HTMLAudioElement|null>(null),speechAbort=useRef<AbortController|null>(null),dictationAbort=useRef<AbortController|null>(null),lastSpoken=useRef("");
+  const mounted=useRef(true),audio=useRef<HTMLAudioElement|null>(null),speechAbort=useRef<AbortController|null>(null),dictationAbort=useRef<AbortController|null>(null),lastSpoken=useRef(answer?.id??"");
   const originalDraft=useRef("");
   const stopSpeech=useCallback(()=>{speechAbort.current?.abort();speechAbort.current=null;audio.current?.pause();if(mounted.current)setPlayback("idle");delete document.documentElement.dataset.truffleSpeaking},[]);
   const refresh=useCallback(async()=>{try{const r=await fetch("/truffle-api/status",{cache:"no-store"});const s:Status=r.ok?await r.json():off;if(mounted.current)setStatus(s);return s}catch{return off}},[]);

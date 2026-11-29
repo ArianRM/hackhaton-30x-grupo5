@@ -23,20 +23,7 @@ import { speechText } from "@/lib/truffle-speech";
 import { readPitchState } from "@/lib/pitch-store";
 import { pitchAnswer, isPreparedPitchQuestion } from "@/lib/pitch-content";
 import { DEMO_BRIEFING_QUESTION, DEMO_STEPS, demoBriefing, isDemoBriefing } from "@/lib/demo";
-
-type Message = {
-  id?:string;
-  respondWithVoice?:boolean;
-  role: "user" | "assistant";
-  text: string;
-  steps: string[];
-  question?: string;
-  caso?: Caso;
-  durationMs?: number;
-  error?: string;
-  pending?: boolean;
-  feedback?: "ok" | "bad" | "sent";
-};
+import { readChatMemory, saveChatMemory, type ChatMessage as Message } from "@/lib/chat-memory";
 
 const CEREBRO_SUGGESTIONS = [
   "¿Quién aprueba un descuento mayor al 5% y cómo se pide?",
@@ -50,6 +37,14 @@ const PATH_RE = /^[\w./ áéíóúñ-]+\.md$/i;
 
 /** Chat. "truffle" is the sales assistant with its cases; "cerebro" answers about the whole organization. */
 export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro" }) {
+  const params=useSearchParams();
+  const {profile,ready}=useProfile();
+  if(!ready)return null;
+  const conversationKey=JSON.stringify([modo,modo==="cerebro"?"cerebro":parseCaso(params.get("caso"))??"general",profile?.nombre,profile?.completedAt,profile?.connected,profile?.finanzas]);
+  return <CaseChat key={conversationKey} modo={modo} conversationKey={conversationKey}/>;
+}
+
+function CaseChat({modo,conversationKey}:{modo:"truffle"|"cerebro";conversationKey:string}){
   const params = useSearchParams();
   const initialQ = params.get("q") ?? "";
   const cerebro = modo === "cerebro";
@@ -57,20 +52,28 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
   const { profile, ready } = useProfile();
   const map = useBrainMap(profile);
   const estado = useEstado();
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<Message[]>(()=>readChatMemory(conversationKey)?.messages??[]);
+  const [input, setInput] = useState(()=>readChatMemory(conversationKey)?.input??"");
   const [busy, setBusy] = useState(false);
   const [voiceActive,setVoiceActive]=useState(false);
-  const [engaged, setEngaged] = useState(false);
+  const [engaged, setEngaged] = useState(()=>readChatMemory(conversationKey)?.engaged??false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState<{ file: string; cita?: string } | null>(null);
-  const sessionId = useRef<string | undefined>(undefined);
+  const sessionId = useRef<string | undefined>(readChatMemory(conversationKey)?.sessionId);
   const abortRef = useRef<AbortController | null>(null);
   const sendPendingRef=useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const conversationRef = useRef<HTMLDivElement>(null);
   const followConversation = useRef(true);
-  const sentInitial = useRef<string | null>(null);
+  const sentInitial = useRef<string | null>(readChatMemory(conversationKey)?.sentInitial??null);
+  const voiceDraft=useRef("");
+  const latest=useRef({messages,input,engaged,voiceActive});
+  useEffect(()=>{latest.current={messages,input,engaged,voiceActive}},[messages,input,engaged,voiceActive]);
+  useEffect(()=>()=>{
+    abortRef.current?.abort();abortRef.current=null;sendPendingRef.current=false;
+    const snapshot=latest.current;
+    saveChatMemory(conversationKey,{...snapshot,input:snapshot.voiceActive?voiceDraft.current:snapshot.input,sessionId:sessionId.current,sentInitial:sentInitial.current});
+  },[conversationKey]);
 
   const connected = profile?.connected ?? SOURCES.map((s) => s.id);
   const missing = SOURCES.filter((s) => !connected.includes(s.id));
@@ -121,7 +124,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
           for(const part of parts){controller.signal.throwIfAborted();shown+=(shown?"\n\n":"")+part;updateLast(m=>({...m,caso:c,text:shown,steps:["Recorrido del pitch · Datos de ejemplo"]}));await new Promise(resolve=>setTimeout(resolve,85))}
         }
         else{
-          const response=await fetch("/truffle-api/question",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({prompt:text,connected,approval:readPitchState().approval.status,history:messages.filter(m=>!m.error&&!m.pending).slice(-6).map(m=>({role:m.role,text:(m.role==="assistant"?speechText(m.text.replace(/\n\nFuentes:[\s\S]*$/,"")):m.text).slice(0,1500)}))})});
+          const response=await fetch("/truffle-api/question",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({prompt:text,caso:c,connected,approval:readPitchState().approval.status,history:messages.filter(m=>!m.error&&!m.pending).slice(-6).map(m=>({role:m.role,text:(m.role==="assistant"?speechText(m.text.replace(/\n\nFuentes:[\s\S]*$/,"")):m.text).slice(0,1500)}))})});
           if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"No pude preparar la respuesta adicional.")}
           if(!response.body)throw new Error("No llegó la respuesta del asistente.");
           const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",complete=false;
@@ -313,6 +316,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
       </div>
 
       <div className="ui-chat-input-area">
+        {!cerebro&&caso&&<div className="ui-chat-case-label" role="status">{MODULES.find(m=>m.id===caso)?.name??"Traspaso"}<span>Conversación independiente</span></div>}
         <form
           data-tour="ask-input"
           data-ask-composer
@@ -325,7 +329,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
           }}
           className="ask-composer"
         >
-          <TruffleVoice busy={busy} draftText={input} onListeningChange={setVoiceActive} answer={messages.at(-1)?.role==="assistant"&&!messages.at(-1)?.pending&&!messages.at(-1)?.error&&messages.at(-1)?.text?{id:messages.at(-1)!.id??String(messages.length),text:messages.at(-1)!.text,voice:!!messages.at(-1)!.respondWithVoice}:undefined} onInterim={text=>{setInput(text);setEngaged(true)}} onFinal={text=>{setVoiceActive(false);void send(text,caso,"voice")}}/>
+          <TruffleVoice busy={busy} draftText={input} onListeningChange={active=>{if(active)voiceDraft.current=input;setVoiceActive(active)}} answer={messages.at(-1)?.role==="assistant"&&!messages.at(-1)?.pending&&!messages.at(-1)?.error&&messages.at(-1)?.text?{id:messages.at(-1)!.id??String(messages.length),text:messages.at(-1)!.text,voice:!!messages.at(-1)!.respondWithVoice}:undefined} onInterim={text=>{setInput(text);setEngaged(true)}} onFinal={text=>{setVoiceActive(false);void send(text,caso,"voice")}}/>
           <textarea
             readOnly={voiceActive}
             maxLength={PITCH_DEMO?1800:20000}

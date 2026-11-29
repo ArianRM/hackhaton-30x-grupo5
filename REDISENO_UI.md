@@ -203,3 +203,9 @@ Comenzar utiliza un SVG de trazo con currentColor en ambos temas y tamaños, eli
 ## Asistente comercial sin contraseña
 
 La voz de la demo es pública, sin código ni diálogo de activación; las claves siguen en el servidor personal. Truffle estructura cada respuesta en «Lo que dicen los datos» y «Mi sugerencia». El modelo devuelve hechos y referencias separados de la recomendación; el servidor valida las fuentes y añade su canal y fecha. No se permiten escenarios inventados para cubrir información ausente. El briefing precargado incorpora objetivo, objeciones según historial y respuestas sugeridas; seguimiento conserva borrador y aprobación; reactivación explicita ranking, motivos conocidos y datos faltantes. Ver TRUFFLE_VOZ.md.
+
+## Conversaciones independientes por caso
+
+Briefing, Seguimiento, Reactivación, Traspaso, el chat general y Cerebro tienen historial, borrador y sesión separados en memoria del navegador. Cambiar de módulo desmonta el chat anterior, cancela su petición y detiene grabación y reproducción; una respuesta pendiente no puede bloquear ni aparecer en el módulo nuevo. La pregunta interrumpida vuelve al borrador al regresar, mientras las respuestas completas se conservan durante la navegación. Volver a una respuesta de voz guardada no inicia otro TTS ni reproducción automática. «Nueva» vacía únicamente el chat activo; reiniciar la demo limpia todos. Recargar la página borra esta memoria, sin guardar conversaciones en el servidor o en almacenamiento persistente.
+
+El contexto enviado a Gemini incluye el caso activo y solo su historial. Cambiar de empleado o permisos de fuentes separa también la conversación. La pastilla marca el módulo activo y el compositor indica su nombre. Recursos y Mapa de información se retiraron del menú de escritorio y móvil a petición del usuario; sus rutas y funcionalidades siguen disponibles por enlace directo.

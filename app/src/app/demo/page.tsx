@@ -5,6 +5,7 @@ import { PITCH_DEMO, PITCH_TODAY } from "@/lib/pitch-config";
 import { parseProfile, saveProfile } from "@/lib/profile";
 import { resetPitchState } from "@/lib/pitch-store";
 import { SOURCES } from "@/lib/sources";
+import { clearChatMemory } from "@/lib/chat-memory";
 
 export default function Demo(){
   const router=useRouter();
@@ -12,7 +13,7 @@ export default function Demo(){
     // Explicit entry only: never replace an existing employee profile on page load.
     const previous=localStorage.getItem("mycelium.profile.v1");
     if(previous&&!localStorage.getItem("mycelium.pitch.previous-profile"))localStorage.setItem("mycelium.pitch.previous-profile",previous);
-    resetPitchState();
+    clearChatMemory();resetPitchState();
     saveProfile({nombre:"Laura",rol:"Ejecutiva comercial",area:"ventas",ruta:"nuevo",situacion:"Recibo la cartera de Marina, que ya no trabaja en la empresa",objetivos:"Preparar la reunión de Casa Verde, retomar compromisos y recuperar oportunidades",connected:SOURCES.map(s=>s.id),finanzas:false,modulos:["truffle"],completedAt:PITCH_TODAY,mapValidated:true});
     localStorage.removeItem("mycelium.onboarding.draft.v2");
     localStorage.setItem("mycelium.tour.v1",JSON.stringify({status:"done",step:0}));

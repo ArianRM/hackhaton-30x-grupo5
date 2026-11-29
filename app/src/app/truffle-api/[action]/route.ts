@@ -5,7 +5,7 @@ import { AssistantError, assistantFailure, authorize, configuredAccess, consume,
 
 export const maxDuration=60;
 type Context={params:Promise<{action:string}>};
-const querySchema=z.object({prompt:z.string().trim().min(1).max(1800),connected:z.array(z.enum(["whatsapp","gmail","drive","slack","calendario","llamadas","reishi"])).max(7),history:z.array(z.object({role:z.enum(["user","assistant"]),text:z.string().max(1500)})).max(6).default([]),approval:z.enum(["draft","pending","approved","rejected"]).default("draft")}).strict();
+const querySchema=z.object({prompt:z.string().trim().min(1).max(1800),caso:z.enum(["preparar","retomar","rescatar","traspaso"]).optional(),connected:z.array(z.enum(["whatsapp","gmail","drive","slack","calendario","llamadas","reishi"])).max(7),history:z.array(z.object({role:z.enum(["user","assistant"]),text:z.string().max(1500)})).max(6).default([]),approval:z.enum(["draft","pending","approved","rejected"]).default("draft")}).strict();
 function valid<T>(schema:z.ZodType<T>,input:unknown):T{const result=schema.safeParse(input);if(!result.success)throw new AssistantError(400,"Revisa el contenido: no cumple los límites de esta demo.");return result.data}
 
 /** This first-party route intentionally lives outside /api, whose legacy routes proxy to the team's backend. */

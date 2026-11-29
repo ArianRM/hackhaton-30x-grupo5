@@ -10,7 +10,8 @@ import { formatDate, useProfile } from "@/lib/useBrain";
 import { contactChip, etapaChip, useClients } from "@/lib/useClients";
 import SourceDrawer from "./SourceDrawer";
 import StageBar from "./StageBar";
-import { IconArrowRight, IconLock, IconSpark } from "./icons";
+import OnboardingGlyph from "./OnboardingGlyph";
+import { IconArrowLeft, IconArrowRight, IconLock } from "./icons";
 
 const TIPO: Record<string, { label: string; color: string }> = {
   chat: { label: "WhatsApp", color: "var(--laura)" },
@@ -40,7 +41,7 @@ export default function ClientView() {
   const [open, setOpen] = useState<string | null>(null);
   const nombre = profile?.nombre?.trim() || "Sofía";
 
-  if (c === undefined) return <div className="mx-auto max-w-6xl px-6 py-10"><div className="h-48 animate-pulse rounded-[16px] bg-white/[0.03]" /></div>;
+  if (c === undefined) return <div className="ui-client-detail mx-auto max-w-6xl px-6 py-10"><div className="h-48 animate-pulse rounded-[16px] bg-white/[0.03]" /></div>;
   if (c === null) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-16">
@@ -57,19 +58,19 @@ export default function ClientView() {
   const ask = (q: string, caso: string) => `/preguntar?q=${encodeURIComponent(q)}&caso=${caso}`;
   const src = (f?: string, label?: string) =>
     f ? (
-      <button onClick={() => setOpen(f)} title={f} className="chip chip-neutral hover:text-ink">
+      <button onClick={() => setOpen(f)} title={f} className="ui-client-source chip chip-neutral hover:text-ink"><OnboardingGlyph kind="file"/>
         {label ?? chipLabel(f)}
       </button>
     ) : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <Link href="/" className="text-xs text-ink-2 hover:text-ink">← Mis clientes</Link>
+    <div className="ui-client-detail mx-auto max-w-6xl px-6 py-10">
+      <Link href="/" className="ui-client-back text-xs text-ink-2 hover:text-ink"><IconArrowLeft/>Mis clientes</Link>
 
       {/* Header */}
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+      <header className="ui-client-hero mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="eyebrow">Cliente · {c.segmento || "segmento no consta"}</div>
+          <div className="eyebrow"><OnboardingGlyph kind="building"/>Cliente · {c.segmento || "segmento no consta"}</div>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="serif text-[40px] leading-tight">{c.empresa}</h1>
             <span className={`chip ${est.cls}`}>{est.label}</span>
@@ -77,31 +78,31 @@ export default function ClientView() {
           </div>
           {c.descripcion && <p className="mt-1 max-w-2xl text-ink-2">{c.descripcion}</p>}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="ui-client-actions flex flex-wrap gap-2">
           {c.proximoEvento && (
             <Link href={ask(`Tengo reunión con ${c.empresa} el ${c.proximoEvento.fecha} a las ${c.proximoEvento.hora}. ¿Qué necesito saber?`, "preparar")} className="btn-cta inline-flex items-center gap-2 text-[13px]">
-              <IconSpark className="h-4 w-4" /> Briefing de cliente
+              <OnboardingGlyph kind="calendar"/> Briefing de cliente
             </Link>
           )}
           {abiertos.length > 0 && (
             <Link href={ask(`¿Qué le prometió Laura a ${c.empresa} y qué falta?`, "retomar")} className={`${c.proximoEvento ? "btn-ghost" : "btn-cta"} text-[13px]`}>
-              Ver acuerdos
+              <OnboardingGlyph kind="funciones"/>Ver acuerdos
             </Link>
           )}
           {c.etapaKey === "cotizado" && !c.reactivada && (
             <Link href={ask(`¿Por qué no cerramos con ${c.empresa} y cómo lo rescato?`, "rescatar")} className="btn-ghost text-[13px]">
-              Reactivar cuenta
+              <OnboardingGlyph kind="history"/>Reactivar cuenta
             </Link>
           )}
           <Link href={ask(`Me pasaron ${c.empresa}. Hazme el resumen de traspaso.`, "traspaso")} className="btn-ghost text-[13px]">
-            Resumen de traspaso
+            <OnboardingGlyph kind="reemplazo"/>Resumen de traspaso
           </Link>
         </div>
-      </div>
+      </header>
 
       {/* Ownership: the handoff story */}
-      <div className={`${c.dependeDeLaura ? "panel-laura" : "panel-decide"} mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-[13px]`}>
-        <div>
+      <div className={`ui-client-ownership ${c.dependeDeLaura?"is-warning":""} mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-[13px]`}>
+        <OnboardingGlyph kind={c.dependeDeLaura?"warning":"nombre"}/><div>
           <span className="text-ink-2">Responsable: </span>
           <span className="font-medium">{c.responsable ?? "no consta"}</span>
           {c.responsableDesde && (
@@ -113,9 +114,9 @@ export default function ClientView() {
       </div>
 
       {/* Progress */}
-      <section className="card mt-4 p-5">
+      <section className="ui-client-progress mt-4 p-5" aria-labelledby="client-progress-title">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="serif text-[22px]">Avance</h2>
+          <h2 id="client-progress-title" className="serif text-[22px]"><OnboardingGlyph kind="progress"/>Avance comercial</h2>
           <span className="text-xs text-ink-2">Próximo paso: <span className="text-ink">{c.proximoPaso || "no consta"}</span></span>
         </div>
         <StageBar etapa={c.etapa} perdido={c.perdido} />
@@ -129,18 +130,19 @@ export default function ClientView() {
       </section>
 
       {/* KPIs */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Tiempo en el proceso" value={c.diasEnProceso !== undefined ? `${c.diasEnProceso} días` : "no consta"} hint={c.inicio ? `Desde el ${c.inicio}` : undefined} />
-        <Kpi label="Último contacto" value={c.ultimoContacto ? shortDate(c.ultimoContacto) : "no consta"} chip={contacto} />
-        <Kpi label="Pendientes abiertos" value={String(abiertos.length)} chip={vencidos.length ? { cls: "chip-danger", label: `${vencidos.length} ${vencidos.length === 1 ? "vencido" : "vencidos"}` } : abiertos.length ? undefined : { cls: "chip-ok", label: "Al día" }} />
+      <div className="ui-client-kpis mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Kpi icon="frecuentes" label="Tiempo en el proceso" value={c.diasEnProceso !== undefined ? `${c.diasEnProceso} días` : "no consta"} hint={c.inicio ? `Desde el ${c.inicio}` : undefined} />
+        <Kpi icon="interacciones" tone={contacto.cls==="chip-danger"?"danger":contacto.cls==="chip-warn"?"warning":"default"} label="Último contacto" value={c.ultimoContacto ? shortDate(c.ultimoContacto) : "no consta"} chip={contacto} />
+        <Kpi icon="funciones" tone={vencidos.length?"danger":abiertos.length?"warning":"default"} label="Pendientes abiertos" value={String(abiertos.length)} chip={vencidos.length ? { cls: "chip-danger", label: `${vencidos.length} ${vencidos.length === 1 ? "vencido" : "vencidos"}` } : abiertos.length ? undefined : { cls: "chip-ok", label: "Al día" }} />
         <Kpi
-          label="Próxima reunión"
+          icon="calendar" tone={c.proximoEvento?"meeting":"default"} label="Próxima reunión"
           value={c.proximoEvento ? formatDate(c.proximoEvento.fecha) : "Sin agendar"}
           hint={c.proximoEvento ? `${c.proximoEvento.hora} · ${c.proximoEvento.titulo}` : undefined}
         />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <nav className="ui-client-section-nav" aria-label="Secciones del cliente"><a href="#cliente-historial"><OnboardingGlyph kind="history"/>Historial</a><a href="#cliente-acuerdos"><OnboardingGlyph kind="funciones"/>Acuerdos<span>{abiertos.length}</span></a>{c.cuenta&&<a href="#cliente-estado-de-la-cuenta"><OnboardingGlyph kind="coins"/>Cuenta</a>}<a href="#cliente-contactos"><OnboardingGlyph kind="equipo"/>Contactos</a></nav>
+      <div className="ui-client-columns mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Section title="Historial" note="Todo lo que pasó con este cliente, en orden, con su fuente.">
           {c.timeline.length === 0 ? (
             <Empty>No hay interacciones registradas en las fuentes conectadas.</Empty>
@@ -150,7 +152,7 @@ export default function ClientView() {
                 const tipo = TIPO[t.tipo] ?? { label: t.tipo, color: "var(--text-secondary)" };
                 return (
                   <li key={i} className="relative pb-5 pl-5 last:pb-0">
-                    <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface-1" style={{ background: tipo.color }} aria-hidden />
+                    <span className="ui-client-timeline-icon" style={{color:tipo.color}} aria-hidden><OnboardingGlyph kind={({chat:"whatsapp",audio:"mic",correo:"mail",llamada:"calls",mensaje:"slack",cotizacion:"file",enviado:"mail",traspaso:"reemplazo",reactivada:"history",evento:"calendar"} as Record<string,string>)[t.tipo]??"file"}/></span>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
                       <span>{shortDate(t.fecha)}</span>
                       <span className="uppercase tracking-wider" style={{ color: tipo.color }}>{tipo.label}</span>
@@ -167,7 +169,7 @@ export default function ClientView() {
         </Section>
 
         <div className="space-y-6">
-          <Section title="Acuerdos" note="Vencidos primero. Si se traspasan, se ve a nombre de quién quedan.">
+          <Section title="Acuerdos" tone={vencidos.length?"warning":"default"} note="Vencidos primero. Si se traspasan, se ve a nombre de quién quedan.">
             {c.acuerdos.length === 0 ? (
               <Empty>No encontré acuerdos en lo que puedo leer.</Empty>
             ) : (
@@ -199,7 +201,7 @@ export default function ClientView() {
           </Section>
 
           {c.cuenta && (
-            <Section title="Estado de la cuenta">
+            <Section title="Estado de la cuenta" tone={/vencid|atras|mora|bloquead/i.test(c.cuenta.estado)?"warning":"default"}>
               <div className="flex flex-wrap items-center gap-2 text-[13px]">
                 <span className={`chip ${/al d[ií]a/i.test(c.cuenta.estado) ? "chip-ok" : "chip-neutral"}`}>{c.cuenta.estado}</span>
                 {src(c.cuenta.file)}
@@ -262,8 +264,8 @@ export default function ClientView() {
           )}
 
           {c.brechas.length > 0 && (
-            <div className="panel-laura p-4">
-              <div className="mb-2 text-[13px] font-medium text-laura">Brechas, faltantes y candados</div>
+            <section className="ui-client-gaps" aria-labelledby="client-gaps-title">
+              <h2 id="client-gaps-title" className="mb-2 text-[13px] font-medium"><OnboardingGlyph kind="warning"/>Brechas, faltantes y candados</h2>
               <ul className="space-y-2">
                 {c.brechas.map((b, i) => (
                   <li key={i} className="flex flex-wrap items-start gap-2 text-[13px]">
@@ -275,7 +277,7 @@ export default function ClientView() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
         </div>
       </div>
@@ -285,27 +287,14 @@ export default function ClientView() {
   );
 }
 
-function Kpi({ label, value, hint, chip }: { label: string; value: string; hint?: string; chip?: { cls: string; label: string } }) {
-  return (
-    <div className="card p-4">
-      <div className="flex items-start justify-between gap-2 text-xs text-ink-2">
-        <span>{label}</span>
-        {chip && <span className={`chip ${chip.cls}`}>{chip.label}</span>}
-      </div>
-      <div className="serif mt-2 text-[24px] leading-tight first-letter:uppercase">{value}</div>
-      {hint && <div className="mt-1 text-xs text-ink-2">{hint}</div>}
-    </div>
-  );
+type Tone="default"|"danger"|"warning"|"meeting";
+function Kpi({ label, value, hint, chip,icon,tone="default" }: { label: string; value: string; hint?: string; chip?: { cls: string; label: string };icon:string;tone?:Tone }) {
+  return <div className="ui-client-kpi" data-tone={tone}><div className="ui-client-kpi-top"><OnboardingGlyph kind={icon}/><span>{label}</span>{chip&&<span className={`chip ${chip.cls}`}>{chip.label}</span>}</div><strong>{value}</strong>{hint&&<p>{hint}</p>}</div>;
 }
-
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="card p-5">
-      <h2 className="serif text-[22px]">{title}</h2>
-      {note && <p className="mb-3 text-xs text-ink-2">{note}</p>}
-      <div className={note ? "" : "mt-3"}>{children}</div>
-    </section>
-  );
+const sectionId=(title:string)=>`cliente-${title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-')}`;
+function Section({ title, note, children,tone="default" }: { title: string; note?: string; children: ReactNode;tone?:Tone }) {
+  const icon=({'Historial':'history','Acuerdos':'funciones','Estado de la cuenta':'coins','Contactos':'equipo','Cotizaciones y objeciones':'file','Mensajes aprobados':'mail'} as Record<string,string>)[title]??'file';
+  return <section className="ui-client-section" data-tone={tone} id={sectionId(title)}><header><OnboardingGlyph kind={icon}/><h2>{title}</h2></header>{note&&<p className="ui-client-section-note">{note}</p>}<div className="ui-client-section-content">{children}</div></section>;
 }
 
 function Empty({ children }: { children: ReactNode }) {

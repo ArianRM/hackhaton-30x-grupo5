@@ -149,3 +149,12 @@ El tour excluye el desenfoque global de los diálogos: muestra una sombra suave 
 `/espacio` reutiliza `OnboardingSummary` en su variante `workspace`: no renderiza el contenedor exterior del onboarding ni el botón de finalizar su configuración. El encabezado, indicadores, perfil, módulos, círculo de contexto y fuentes se distribuyen directamente en el espacio de trabajo. Las superficies neumórficas se limitan a indicadores y controles individuales; Fuentes y permisos no tiene una tarjeta adicional detrás.
 
 Las fuentes se guardan directamente en el perfil y la edición de respuestas o módulos abre el onboarding con un borrador del perfil actual. El contexto detallado se conserva en un desplegable sin tarjeta exterior. Se mantienen el tour y el reinicio con confirmación. Los perfiles antiguos sin respuestas originales conservan nombre, rol, área y contexto al preparar la vista y su edición.
+
+
+## Clientes: filas y ficha de trabajo
+
+Mis clientes conserva filtros, fuentes, reuniones y enlaces del equipo; la lista se presenta sin tarjeta exterior, con columnas, separadores, iniciales y hover. La próxima reunión usa un degradado musgo con todos los textos en crema.
+
+La ficha distribuye historial, acuerdos, cuenta, contactos y cotizaciones mediante secciones con líneas, iconos y accesos internos. Los estados de alerta tienen fondos cálidos; las reuniones agendadas, fondo verde y texto claro. El avance conserva las cuatro etapas del equipo, con una línea continua: prospecto/perdido en naranja, cotización y negociación en ámbar, cliente en verde. La longitud corresponde a etapas alcanzadas, no a probabilidades de venta. Las citas y restricciones de Finanzas se conservan.
+
+Se verifican los cuatro clientes del ejemplo, filtros, hover, fuentes, enlaces a casos, temas y ausencia de desbordamiento en escritorio, tableta y móvil. Las cuatro etapas se comprueban con respuestas locales interceptadas; no se escriben datos en el backend compartido.

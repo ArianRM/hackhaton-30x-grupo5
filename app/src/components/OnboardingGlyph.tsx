@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
 const shapes:Record<string,ReactNode>={
+ building:<><path d="M5 21V4h10v17m0-12h5v12M2 21h20M9 7h2m-2 4h2m-2 4h2m7-2h1m-1 4h1M9 21v-3h2v3"/></>,
+ warning:<><path d="m10 4-8 14a2 2 0 0 0 2 3h16a2 2 0 0 0 2-3L14 4a2.3 2.3 0 0 0-4 0zM12 9v5"/><circle cx="12" cy="17" r=".7"/></>,
+ history:<><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l4 2"/></>,
+ progress:<><path d="M3 3v18h19M6 16l5-5 4 3 6-8m-5 0h5v5"/></>,
+ mic:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-4 0h8"/></>,
  nombre:<><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></>,
  area:<><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/><circle cx="12" cy="7" r="1"/></>,
  puesto:<><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V4h8v3M3 13a24 24 0 0 0 18 0M10 13v3h4v-3"/></>,

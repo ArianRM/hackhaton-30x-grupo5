@@ -12,6 +12,7 @@ import "./onboarding-studio.css";
 import "./onboarding-console.css";
 import "./clients-home.css";
 import "./tour-clarity.css";
+import "./workspace-profile.css";
 
 export const metadata: Metadata = {
   title: "Mycelium · Ventas",

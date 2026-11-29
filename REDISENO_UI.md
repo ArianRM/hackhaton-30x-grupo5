@@ -142,3 +142,10 @@ Validación: compilación de producción y ESLint; ambas rutas completas del onb
 La cápsula se ancla abajo, con margen y separación respecto de los accesos superiores. Conserva en ambos temas un degradado muy leve: musgo #556746 hacia una mezcla con solo 12% de salvia #A8B59A. En pantallas de poca altura se compactan los espacios para mantener visibles todos los accesos. Los tres accesos usan círculos crema permanentes e iconos semánticos nuevos: calendario para Briefing (#8847ED), lista de compromisos para Seguimiento (#4073E9) y cuenta con flecha de retorno para Reactivación (#68AD70). Los SVG originales entregados se conservan en los archivos de marca.
 
 El tour excluye el desenfoque global de los diálogos: muestra una sombra suave alrededor de un marco verde, manteniendo nítida el área seleccionada. La tarjeta tiene fondo legible, adapta su posición a la altura del contenido y permite recorrer su interior cuando el espacio es reducido. La detección ignora copias ocultas del prerenderizado; en móvil, un destino que está dentro del menú señala el botón visible del desplegable.
+
+
+## Mi espacio sobre el fondo de trabajo
+
+`/espacio` reutiliza `OnboardingSummary` en su variante `workspace`: no renderiza el contenedor exterior del onboarding ni el botón de finalizar su configuración. El encabezado, indicadores, perfil, módulos, círculo de contexto y fuentes se distribuyen directamente en el espacio de trabajo. Las superficies neumórficas se limitan a indicadores y controles individuales; Fuentes y permisos no tiene una tarjeta adicional detrás.
+
+Las fuentes se guardan directamente en el perfil y la edición de respuestas o módulos abre el onboarding con un borrador del perfil actual. El contexto detallado se conserva en un desplegable sin tarjeta exterior. Se mantienen el tour y el reinicio con confirmación. Los perfiles antiguos sin respuestas originales conservan nombre, rol, área y contexto al preparar la vista y su edición.

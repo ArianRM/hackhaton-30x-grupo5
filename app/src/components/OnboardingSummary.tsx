@@ -7,7 +7,8 @@ import OnboardingGlyph from "./OnboardingGlyph";
 import { AREA_CHARACTERS, AreaPortrait, ChoiceMark, StepIcon } from "./OnboardingVisuals";
 import { IconArrowRight, IconCheck, IconEdit, IconLock } from "./icons";
 
-export default function OnboardingSummary({ draft,set,onEnter,editing }: {draft:Draft;set(p:Partial<Draft>):void;onEnter(to?:string):void;editing:boolean}) {
+export default function OnboardingSummary({ draft,set,onEnter,editing,variant="onboarding" }: {draft:Draft;set(p:Partial<Draft>):void;onEnter(to?:string):void;editing:boolean;variant?:"onboarding"|"workspace"}) {
+  const workspace=variant==="workspace";
   const a=draft.respuestas, fuentes=draft.fuentes??[];
   const modules=withPrincipal(draft.modulos).map(id=>WORKSPACE_MODULES.find(m=>m.id===id)!).filter(Boolean);
   const steps=stepsFor(draft.ruta,a), answered=steps.filter(s=>joinAns(a[s.id])).length, percent=Math.round(answered/steps.length*100);
@@ -16,12 +17,11 @@ export default function OnboardingSummary({ draft,set,onEnter,editing }: {draft:
   const area=areaById(a.area?.[0])?.label??joinAns(a.area), role=joinAns(a.puesto);
   const rows=([['Área',area],['Equipo',joinAns(a.equipo)],['Situación',SITUACION_LABEL[situacionDe(draft.ruta,a)]]] as [string,string][]).filter(([,value])=>value);
   const toggle=(id:SourceId)=>set({fuentes:fuentes.includes(id)?fuentes.filter(x=>x!==id):[...fuentes,id]});
-  return <section className="ob-unified-summary" aria-label="Tu tablero de configuración">
-    <div className="ob-unified-board">
+  const content=<>
       <header className="ob-unified-hero">
         <div className="ob-unified-agent"><AreaPortrait area={a.area?.[0]}/><span>{character.name}<small>Tu agente de área</small></span></div>
-        <div className="ob-unified-employee"><span className="eyebrow">Tu espacio en Mycelium</span><h1>{joinAns(a.nombre)||'Tu perfil'}</h1><p>{role||'Rol por definir'}{role&&area&&<span> · {area}</span>}</p></div>
-        <span className="ob-unified-ready"><IconCheck/>Configuración lista</span>
+        <div className="ob-unified-employee"><span className="eyebrow">{workspace?"Mi espacio":"Tu espacio en Mycelium"}</span><h1>{joinAns(a.nombre)||'Tu perfil'}</h1><p>{role||'Rol por definir'}{role&&area&&<span> · {area}</span>}</p></div>
+        <span className="ob-unified-ready"><IconCheck/>{workspace?"Perfil activo":"Configuración lista"}</span>
       </header>
       <div className="ob-unified-metrics" aria-label="Resumen de configuración">
         {[{icon:'nombre',value:`${answered}/${steps.length}`,label:'Respuestas'}, {icon:'sources',value:`${fuentes.length}/${SOURCES.length}`,label:'Fuentes autorizadas'}, {icon:'modules',value:modules.length,label:'Módulos elegidos'}].map(stat=><div key={stat.icon}><OnboardingGlyph kind={stat.icon}/><strong>{stat.value}</strong><span>{stat.label}</span></div>)}
@@ -47,7 +47,9 @@ export default function OnboardingSummary({ draft,set,onEnter,editing }: {draft:
           <div className="ob-unified-recommendations">{recos.map((r,i)=><button key={r.id} onClick={()=>onEnter(r.href)} disabled={!!r.blocked} title={r.blocked??r.desc}><span>0{i+1}</span><strong>{r.title}</strong>{r.blocked?<IconLock/>:<IconArrowRight/>}</button>)}</div>
         </section>
       </div>
-    </div>
-    <footer className="ob-unified-footer"><span>Tu perfil y tus permisos se pueden ajustar después.</span><button className="btn-cta" onClick={()=>onEnter()}>{editing?'Guardar e ir a mi espacio de trabajo':'Ir a mi espacio de trabajo'}<IconArrowRight/></button></footer>
+    </>;
+  return <section className={`ob-unified-summary${workspace?" ui-space-summary":""}`} aria-label={workspace?"Mi espacio":"Tu tablero de configuración"}>
+    {workspace?content:<div className="ob-unified-board">{content}</div>}
+    {!workspace&&<footer className="ob-unified-footer"><span>Tu perfil y tus permisos se pueden ajustar después.</span><button className="btn-cta" onClick={()=>onEnter()}>{editing?'Guardar e ir a mi espacio de trabajo':'Ir a mi espacio de trabajo'}<IconArrowRight/></button></footer>}
   </section>;
 }

@@ -1,112 +1,46 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { areaById, clearDraft, draftFromProfile, joinAns, saveDraft } from "@/lib/onboarding";
-import { clearProfile } from "@/lib/profile";
-import { SOURCES, type SourceId } from "@/lib/sources";
+import { AREAS, clearDraft, draftFromProfile, joinAns, saveDraft, type Draft } from "@/lib/onboarding";
+import { clearProfile, type Profile } from "@/lib/profile";
 import { useProfile } from "@/lib/useBrain";
 import { setTour, startTour } from "@/lib/tour";
-import { WORKSPACE_MODULES } from "@/lib/workspace";
-import BaseFeatures from "@/components/BaseFeatures";
-import ModuleIcon from "@/components/ModuleIcon";
-import { IconCheck, IconLock } from "@/components/icons";
+import OnboardingSummary from "@/components/OnboardingSummary";
+import OnboardingGlyph from "@/components/OnboardingGlyph";
 
-/** Mi espacio: the profile, included features and sources Truffle reads. */
+/** The onboarding dashboard, laid out directly on the workspace canvas. */
 export default function Espacio() {
   const router = useRouter();
   const { profile, ready, update } = useProfile();
   if (!ready || !profile?.completedAt) return null;
 
-  const a = profile.respuestas ?? {};
-  const areaId = a.area?.[0];
-  const [principal] = WORKSPACE_MODULES;
-
-  const toggleSource = (id: SourceId) => update({ ...profile, connected: profile.connected.includes(id) ? profile.connected.filter((x) => x !== id) : [...profile.connected, id] });
-
-  function edit() {
-    saveDraft(draftFromProfile(profile!, "preguntas"));
-    router.push("/onboarding");
+  const draft=draftFromProfile(profile);
+  const answers={...draft.respuestas};
+  // Preserve the visible context for profiles saved before raw answers existed.
+  const fields: [string,keyof Profile][]=[['nombre','nombre'],['puesto','rol'],['equipo','equipo'],['responsabilidades','responsabilidades'],['funciones','funciones'],['objetivos','objetivos'],['herramientas','herramientas'],['optimizar','optimizar'],['expectativa','expectativa'],['cartera','cartera']];
+  for(const [answer,field] of fields){const value=profile[field];if(!joinAns(answers[answer])&&typeof value==='string'&&value.trim())answers[answer]=[value];}
+  if(!answers.area?.[0]){const area=AREAS.find(a=>a.id===profile.area||a.label===profile.area);if(area)answers.area=[area.id];else if(profile.finanzas)answers.area=['finanzas'];else if(profile.area)answers.area=[profile.area];}
+  const workspaceDraft={...draft,respuestas:answers};
+  function change(patch:Partial<Draft>){
+    if(patch.fuentes!==undefined)update({...profile!,connected:patch.fuentes});
+    if(patch.fase){saveDraft({...workspaceDraft,...patch});router.push('/onboarding');}
   }
   function restart() {
     if (!window.confirm("Se borrarán tu perfil, tus módulos y las fuentes autorizadas, y volverás a la bienvenida. ¿Continuar?")) return;
-    clearDraft();
-    clearProfile();
-    setTour(null);
-    router.push("/onboarding");
+    clearDraft(); clearProfile(); setTour(null); router.push("/onboarding");
   }
-
-  const rows = ([
-    ["Situación", profile.ruta === "nuevo" ? "Nuevo en la empresa" : profile.ruta === "actual" ? "Ya trabajaba en la empresa" : ""],
-    ["Área", areaById(areaId)?.label ?? profile.area ?? ""],
-    ["Rol", profile.rol ?? ""], ["Equipo", profile.equipo ?? ""],
-    ["Responsabilidades", profile.responsabilidades ?? ""], ["Funciones", profile.funciones ?? ""],
-    ["Tareas frecuentes", profile.ruta === "actual" ? profile.rutina ?? "" : ""],
-    ["Objetivos", profile.objetivos ?? ""], ["Herramientas", profile.herramientas ?? joinAns(a.herramientas)],
-    ["Quiere optimizar", profile.optimizar ?? ""],
-    ["Espera de Mycelium", profile.expectativa ?? ""],
-  ] as [string, string][]).filter(([, v]) => v);
-
-  return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <div className="eyebrow">Mi espacio</div>
-      <h1 className="serif mt-2 text-[40px] leading-tight">{profile.nombre ? `${profile.nombre}, así` : "Así"} te conoce Mycelium</h1>
-      <p className="mt-2 max-w-2xl text-ink-2">Truffle usa tu perfil y las fuentes que autorizas para responder.</p>
-
-      <div className="mt-8 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
-        <section className="card p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[12px] uppercase tracking-wider text-eyebrow">Tu perfil</h2>
-            <button onClick={edit} className="btn-ghost text-[13px]">Editar respuestas</button>
-          </div>
-          {rows.length ? (
-            <dl className="mt-4 grid gap-x-6 gap-y-3 text-[13px] sm:grid-cols-[150px_1fr]">
-              {rows.map(([k, v]) => (
-                <div key={k} className="contents"><dt className="text-ink-2">{k}</dt><dd>{v}</dd></div>
-              ))}
-            </dl>
-          ) : (
-            <p className="mt-4 text-[13px] text-ink-2">Tu perfil es de la versión anterior del onboarding. Edita tus respuestas para completarlo.</p>
-          )}
-        </section>
-
-        <section className="card p-6">
-          <h2 className="text-[12px] uppercase tracking-wider text-eyebrow">Fuentes que Truffle puede leer</h2>
-          <p className="mt-1 text-[12px] text-ink-2">Lo que no autorices queda fuera de todas las respuestas.</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {SOURCES.map((s) => {
-              const on = profile.connected.includes(s.id);
-              return (
-                <button key={s.id} onClick={() => toggleSource(s.id)} aria-pressed={on} className="ob-option flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[13px] text-ink-2 hover:text-ink">
-                  {on && <IconCheck className="h-3.5 w-3.5 text-cta" />}
-                  {s.name}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-4 flex items-start gap-2 text-[12px] text-ink-2">
-            <IconLock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            {profile.finanzas ? "Eres de Finanzas: ves el detalle de pagos." : "El detalle de pagos es solo para Finanzas. Los chats no autorizados nunca se leen."}
-          </p>
-        </section>
-      </div>
-
-      <section className="mt-10">
-        <h2 className="serif text-[26px]">Tus módulos</h2>
-        <div className="panel-decide mt-5 flex flex-wrap items-center gap-4 p-5">
-          <ModuleIcon icon={principal.icon} color={principal.color} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2"><span className="text-[16px] font-medium">{principal.name}</span><span className="chip chip-decide">Módulo principal</span></div>
-            <p className="mt-1 text-[13px] text-ink-2">{principal.utilidad}</p>
-          </div>
-          <span className="flex items-center gap-2 text-[13px] text-cta"><IconCheck className="h-4 w-4" /> Siempre activo</span>
-        </div>
-        <div className="mt-4"><BaseFeatures /></div>
-      </section>
-
-      <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
-        <button onClick={() => { startTour(); router.push("/"); }} className="btn-ghost text-[13px]">Ver el tour de nuevo</button>
-        <button onClick={restart} className="text-[13px] text-ink-2 underline-offset-4 hover:text-danger hover:underline">Volver a empezar el onboarding desde cero</button>
-      </div>
-    </div>
-  );
+  const rows=([
+    ['Responsabilidades',profile.responsabilidades??joinAns(answers.responsabilidades)],
+    ['Funciones',profile.funciones??joinAns(answers.funciones)],
+    ['Tareas frecuentes',profile.ruta==='actual'?profile.rutina??joinAns(answers.frecuentes):''],
+    ['Objetivos',profile.objetivos??joinAns(answers.objetivos)],
+    ['Herramientas',profile.herramientas??joinAns(answers.herramientas)],
+    ['Quiere optimizar',profile.optimizar??joinAns(answers.optimizar)],
+    ['Espera de Mycelium',profile.expectativa??joinAns(answers.expectativa)],
+  ] as [string,string][]).filter(([,value])=>value);
+  return <article className="ui-space-workspace">
+    <OnboardingSummary variant="workspace" draft={workspaceDraft} set={change} onEnter={to=>router.push(to??'/')} editing/>
+    {rows.length>0&&<details className="ui-space-full-context"><summary><OnboardingGlyph kind="funciones"/><span>Tu contexto completo<small>Responsabilidades, objetivos y forma de trabajar</small></span><span className="ui-space-expand" aria-hidden="true">+</span></summary><dl>{rows.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></details>}
+    <footer className="ui-space-actions"><button className="btn-ghost" onClick={()=>{startTour();router.push('/');}}>Ver el tour de nuevo</button><button className="ui-space-restart" onClick={restart}>Volver a empezar el onboarding desde cero</button></footer>
+  </article>;
 }

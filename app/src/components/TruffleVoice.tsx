@@ -57,7 +57,7 @@ export default function TruffleVoice({answer,onTranscript,busy}:{answer?:{id:str
     if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){setError("Este navegador no permite grabar aquí. Usa Chrome, Edge o Safari actualizado, o escribe tu pregunta.");return}
     stopSpeech();setError("");requestRunning.current=true;discard.current=false;
     try{
-      const media=await navigator.mediaDevices.getUserMedia({audio:true});if(!mounted.current){media.getTracks().forEach(t=>t.stop());return}stream.current=media;
+      const media=await navigator.mediaDevices.getUserMedia({audio:true});if(!mounted.current||document.hidden){media.getTracks().forEach(t=>t.stop());return}stream.current=media;
       const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(m=>MediaRecorder.isTypeSupported(m));if(!mime)throw new Error("El navegador no tiene un formato de grabación compatible.");
       const rec=new MediaRecorder(media,{mimeType:mime,audioBitsPerSecond:64000});recorder.current=rec;const chunks:Blob[]=[];let bytes=0;const started=performance.now();
       rec.ondataavailable=e=>{if(e.data.size){bytes+=e.data.size;if(bytes>3_000_000){discard.current=true;setError("La grabación es demasiado grande. Intenta una pregunta más breve.");if(rec.state==="recording")rec.stop()}else chunks.push(e.data)}};
@@ -68,7 +68,7 @@ export default function TruffleVoice({answer,onTranscript,busy}:{answer?:{id:str
         const blob=new Blob(chunks,{type:mime});if(!blob.size){setError("No se grabó audio.");return}
         const controller=new AbortController();transcriptAbort.current=controller;setTranscribing(true);
         try{const form=new FormData();form.set("file",blob,mime.startsWith("audio/mp4")?"pregunta.m4a":"pregunta.webm");form.set("duration",String(Math.min(45,(performance.now()-started)/1000)));form.set("operationId",crypto.randomUUID());
-          const r=await fetch("/truffle-api/transcribe",{method:"POST",body:form,signal:controller.signal}),data=await r.json();if(!r.ok)throw new Error(data.error||"No pude transcribir la pregunta.");
+          const r=await fetch("/truffle-api/transcribe",{method:"POST",body:form,signal:controller.signal}),data=await r.json();if(!r.ok){if(r.status===401)window.dispatchEvent(new Event("mycelium:assistant-unlock"));throw new Error(data.error||"No pude transcribir la pregunta.")}
           if(mounted.current){onTranscript(data.text);setPanel(false)}
         }catch(e){if(!aborted(e)&&mounted.current)setError(e instanceof Error?e.message:"No pude transcribir el audio.")}
         finally{transcriptAbort.current=null;if(mounted.current)setTranscribing(false)}

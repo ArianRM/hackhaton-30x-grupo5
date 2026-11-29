@@ -9,9 +9,7 @@
 
 **Lo que se sabe de cada cliente vive en el WhatsApp, el correo y la cabeza de una persona.<br>Cuando esa persona se va, el cliente se queda sin historia.<br>Mycelium la junta en un solo lugar, con la fuente de cada dato y con permisos.**
 
-### [▶ Probar la demo en vivo](https://mycelium-ventas-ui.vercel.app/demo)
-
-Abre la demo y pulsa **«Entrar como Laura y reiniciar recorrido»**.
+### [▶ Probar la demo en vivo](https://hackhaton-30x-grupo5.vercel.app/)
 
 `Hackatón 30x · Grupo 5`
 

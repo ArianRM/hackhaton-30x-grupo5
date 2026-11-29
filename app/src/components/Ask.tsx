@@ -122,7 +122,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
         }
         else{
           const response=await fetch("/truffle-api/question",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({prompt:text,connected,approval:readPitchState().approval.status,history:messages.filter(m=>!m.error&&!m.pending).slice(-6).map(m=>({role:m.role,text:(m.role==="assistant"?speechText(m.text.replace(/\n\nFuentes:[\s\S]*$/,"")):m.text).slice(0,1500)}))})});
-          if(!response.ok){const data=await response.json().catch(()=>({}));if(response.status===401)window.dispatchEvent(new Event("mycelium:assistant-unlock"));throw new Error(data.error||"No pude preparar la respuesta adicional.")}
+          if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"No pude preparar la respuesta adicional.")}
           if(!response.body)throw new Error("No llegó la respuesta del asistente.");
           const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",complete=false;
           const consume=(line:string)=>{if(!line.trim())return;const event=JSON.parse(line) as {type:string;text?:string;message?:string};if(event.type==="replace")updateLast(m=>({...m,text:event.text??"",steps:["Truffle · conversación del caso con fuentes autorizadas"]}));else if(event.type==="error")throw new Error(event.message||"La respuesta se interrumpió.");else if(event.type==="done")complete=true};

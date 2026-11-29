@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { answerCase } from "@/lib/gemini-case";
 import { solClient, speechResponse } from "@/lib/sol-client";
-import { AssistantError, assistantFailure, authorize, clearSessionCookie, configuredAccess, consume, privateJson, readJson, sameOrigin, session, unlock, renewSession } from "@/lib/assistant-security";
+import { AssistantError, assistantFailure, authorize, configuredAccess, consume, privateJson, readJson, sameOrigin } from "@/lib/assistant-security";
 
 export const maxDuration=60;
 type Context={params:Promise<{action:string}>};
@@ -12,7 +12,7 @@ function valid<T>(schema:z.ZodType<T>,input:unknown):T{const result=schema.safeP
 export async function GET(req:Request,{params}:Context){
   try{
     sameOrigin(req);const {action}=await params;
-    if(action==="status"){const cookie=renewSession(req);return privateJson({authenticated:!!session(req),configured:configuredAccess(),voice:configuredAccess()&&!!process.env.SOL_API_KEY,chat:configuredAccess()&&!!process.env.GEMINI_API_KEY},200,cookie?{"Set-Cookie":cookie}:{})}
+    if(action==="status")return privateJson({authenticated:configuredAccess(),configured:configuredAccess(),voice:!!process.env.SOL_API_KEY,chat:!!process.env.GEMINI_API_KEY});
     if(action!=="voices")return privateJson({error:"No encontrado"},404);
     const id=authorize(req);consume(`${id}:catalog`,1,15);
     const {voices}=await solClient().voices.list();
@@ -22,10 +22,6 @@ export async function GET(req:Request,{params}:Context){
 export async function POST(req:Request,{params}:Context){
   try{
     const {action}=await params;
-    if(action==="session"){
-      const {code}=valid(z.object({code:z.string().min(1).max(256)}).strict(),await readJson(req,1500));
-      return privateJson({authenticated:true},200,{"Set-Cookie":unlock(req,code)});
-    }
     const id=authorize(req);consume("assistant:global",1,60,60_000);
     if(action==="question"){
       const input=valid(querySchema,await readJson(req,18000));consume(`${id}:question`,1,24);
@@ -75,4 +71,3 @@ export async function POST(req:Request,{params}:Context){
     return assistantFailure(error);
   }
 }
-export async function DELETE(req:Request){try{authorize(req);return privateJson({authenticated:false},200,{"Set-Cookie":clearSessionCookie})}catch(error){return assistantFailure(error)}}

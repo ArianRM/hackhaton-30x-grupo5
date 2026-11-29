@@ -199,3 +199,7 @@ En iPhone: Compartir → Añadir a pantalla de inicio, con Abrir como app activa
 El service worker se registra en HTTPS y solo guarda una pantalla de sin conexión y su icono. Clientes, conversaciones, documentos, API y audio continúan por red y no se guardan en Cache Storage. Sin conexión se muestra una pantalla de reconexión; no se simula que la IA o los datos estén disponibles. El service worker se actualiza sin caché HTTP y elimina únicamente versiones antiguas de su propio caché.
 
 Comenzar utiliza un SVG de trazo con currentColor en ambos temas y tamaños, eliminando el glifo que algunos móviles mostraban como emoji.
+
+## Asistente comercial sin contraseña
+
+La voz de la demo es pública, sin código ni diálogo de activación; las claves siguen en el servidor personal. Truffle estructura cada respuesta en «Lo que dicen los datos» y «Mi sugerencia». El modelo devuelve hechos y referencias separados de la recomendación; el servidor valida las fuentes y añade su canal y fecha. No se permiten escenarios inventados para cubrir información ausente. El briefing precargado incorpora objetivo, objeciones según historial y respuestas sugeridas; seguimiento conserva borrador y aprobación; reactivación explicita ranking, motivos conocidos y datos faltantes. Ver TRUFFLE_VOZ.md.

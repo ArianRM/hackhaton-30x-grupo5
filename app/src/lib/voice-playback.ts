@@ -7,7 +7,7 @@ const abortError=()=>new DOMException("Reproducción detenida","AbortError");
 export async function playSpeech(text:string,voiceId:string|undefined,audio:HTMLAudioElement,signal:AbortSignal,onState:(s:PlaybackState)=>void){
   onState("loading");
   const response=await fetch("/truffle-api/speech",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,voiceId}),signal});
-  if(!response.ok){if(response.status===401)window.dispatchEvent(new Event("mycelium:assistant-unlock"));const data=await response.json().catch(()=>({}));throw new Error(data.error||"No pude preparar la voz.")}
+  if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"No pude preparar la voz.")}
   if(!response.headers.get("content-type")?.startsWith("audio/mpeg"))throw new Error("No se recibió audio compatible.");
   if(hasMobileAudio()){const bytes=await response.arrayBuffer();signal.throwIfAborted();if(!bytes.byteLength)throw new Error("El proveedor devolvió un audio vacío.");await playMobileAudio(bytes,audio,signal,onState);return}
   let url:string|undefined;

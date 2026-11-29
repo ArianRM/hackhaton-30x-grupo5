@@ -17,7 +17,7 @@ export async function dictate(signal:AbortSignal,callbacks:DictationCallbacks){
     media=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     signal.throwIfAborted();if(document.hidden)throw aborted();await resume;
     const response=await fetch("/truffle-api/live",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}",signal});
-    const session=await response.json();if(!response.ok){if(response.status===401)window.dispatchEvent(new Event("mycelium:assistant-unlock"));throw new Error(session.error||"No pude iniciar la escucha.")}
+    const session=await response.json();if(!response.ok){throw new Error(session.error||"No pude iniciar la escucha.")}
     signal.throwIfAborted();socket=new WebSocket(session.url);const ws=socket;
     const done=new Promise<void>((resolve,reject)=>{
       rejectDone=reject;

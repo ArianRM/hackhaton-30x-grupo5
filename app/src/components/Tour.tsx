@@ -69,11 +69,13 @@ export default function Tour() {
     };
     raf = requestAnimationFrame(look);
     window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize",measure);
     window.addEventListener("scroll", measure, true);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(settle);
       window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize",measure);
       window.removeEventListener("scroll", measure, true);
     };
   }, [step, onRoute, key]);
@@ -107,7 +109,7 @@ export default function Tour() {
   const offered = state?.status === "offered" || (!state && !!profile?.completedAt);
   if (offered && !pathname.startsWith("/onboarding")) {
     return (
-      <div className="ob-in fixed bottom-5 right-5 z-[70] w-[min(360px,calc(100vw-2.5rem))] rounded-[16px] border border-line bg-surface-1 p-5 shadow-2xl" role="dialog" aria-label="Tour de Mycelium">
+      <div className="ui-tour-offer ob-in fixed bottom-5 right-5 z-[70] w-[min(360px,calc(100vw-2.5rem))] rounded-[16px] border border-line bg-surface-1 p-5 shadow-2xl" role="dialog" aria-label="Tour de Mycelium">
         <div className="text-[12px] uppercase tracking-wider text-eyebrow">Tour guiado</div>
         <div className="serif mt-1 text-[22px] leading-snug">¿Te muestro cómo aprovechar los 3 casos de uso?</div>
         <p className="mt-1 text-[13px] text-ink-2">Briefing de cliente, Seguimiento de compromisos y Reactivación de cuentas, paso a paso en las pantallas reales. Puedes repetirlo desde Mi espacio.</p>
@@ -127,9 +129,10 @@ export default function Tour() {
 
   // Card placement: beside the element if there is room (sidebar), else below or above; centered without an element.
   const vw = typeof window === "undefined" ? 1280 : window.innerWidth;
-  const vh = typeof window === "undefined" ? 800 : window.innerHeight;
+  const vh = typeof window === "undefined" ? 800 : window.visualViewport?.height??window.innerHeight;
   const w = Math.min(CARD_W, vw - 24);
-  let style: React.CSSProperties = { left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: w };
+  const availableHeight=vh-(vw<=600?95:24),actualHeight=Math.min(cardHeight,availableHeight);
+  let style: React.CSSProperties = { left:(vw-w)/2,top:Math.max(12,(vh-actualHeight)/2),width:w,maxHeight:availableHeight };
   if (rect) {
     const clampX = (x: number) => Math.max(12, Math.min(x, vw - w - 12));
     if (rect.left + rect.width + w + 24 < vw && rect.width < vw / 3) {
@@ -145,6 +148,12 @@ export default function Tour() {
       } else style={left:clampX(rect.left),bottom:12,width:w};
     }
   }
+  // A target can still be outside the viewport while smooth scrolling settles.
+  // Clamp every placement, including "above", against the actual visible height.
+  const limit=Math.min(availableHeight,typeof style.maxHeight==="number"?style.maxHeight:availableHeight);
+  const placedHeight=Math.min(cardHeight,limit);
+  const proposedTop=typeof style.top==="number"?style.top:typeof style.bottom==="number"?vh-style.bottom-placedHeight:(vh-placedHeight)/2;
+  style={...style,top:Math.max(12,Math.min(proposedTop,vh-placedHeight-12)),bottom:undefined,maxHeight:limit};
 
   return (
     <div className="ui-tour fixed inset-0 z-[70]" style={{backdropFilter:"none",WebkitBackdropFilter:"none"}} role="dialog" aria-modal="true" aria-label={`Tour, paso ${index + 1} de ${steps.length}`}>
@@ -159,7 +168,7 @@ export default function Tour() {
       )}
 
       {!waiting && (
-        <div key={step.id} ref={cardRef} className="ui-tour-card ob-in fixed rounded-[16px] border border-line p-5 shadow-2xl" style={style}>
+        <div key={step.id} ref={cardRef} className="ui-tour-card fixed rounded-[16px] border border-line p-5 shadow-2xl" style={style}>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[12px] text-ink-2">Tour guiado · {index + 1} de {steps.length}</span>
             <button onClick={skip} aria-label="Cerrar el tour" className="rounded-md p-1 text-ink-2 hover:bg-white/5 hover:text-ink"><IconClose className="h-4 w-4" /></button>

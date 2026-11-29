@@ -19,6 +19,7 @@ export default function Mapa() {
   const graph = useGraph(profile);
   const [selection,setSelection]=useState<string|null>(null);
   const [expanded,setExpanded]=useState<"help"|"gaps"|null>(null);
+  const [sourcesOpen,setSourcesOpen]=useState(false);
 
   if (!ready) return null;
   if (!profile?.completedAt) {
@@ -31,7 +32,7 @@ export default function Mapa() {
   }
 
   return (
-    <div className="ui-map-workspace ui-map-spatial" data-mode={mode}>
+      <div className="ui-map-workspace ui-map-spatial" data-mode={mode}>
       <header className="ui-map-intro">
         <div className="eyebrow">Mapa de información</div>
         <h1>Dónde vive cada dato</h1>
@@ -41,10 +42,11 @@ export default function Mapa() {
         {(["grafo","tabla"] as const).map(m=><button key={m} onClick={()=>setMode(m)} aria-pressed={mode===m}>{m==="grafo"?"Espacio 3D":"Tabla"}</button>)}
       </div>
       {!map?<p className="ui-map-loading">Escaneando…</p>:<>
-        <nav className="ui-map-source-dock" aria-label="Fuentes del mapa">
-          <ul className="ui-map-sources">
+        <nav className="ui-map-source-dock" aria-label="Fuentes del mapa" data-open={sourcesOpen}>
+          <button className="ui-map-source-toggle" aria-label="Mostrar fuentes del mapa" aria-expanded={sourcesOpen} aria-controls="map-source-list" onClick={()=>setSourcesOpen(v=>!v)}><IconMap/></button>
+          <ul className="ui-map-sources" id="map-source-list">
             {map.sources.map(s=><li key={s.id} data-connected={s.connected}>
-              <button className="ui-map-source-button" onClick={()=>{setMode("grafo");setSelection(`src:${s.id}`)}} aria-label={`${s.name}: ${s.connected?'Conectada':'Sin conectar'}, ${s.documents} documentos`}>
+              <button className="ui-map-source-button" onClick={()=>{setMode("grafo");setSelection(`src:${s.id}`);setSourcesOpen(false)}} aria-label={`${s.name}: ${s.connected?'Conectada':'Sin conectar'}, ${s.documents} documentos`}>
                 <span className="ui-map-source-icon"><StepIcon id="herramientas" option={s.name}/></span>
                 <span className="ui-map-source-state">{s.connected?<IconCheck/>:<IconClose/>}</span>
               </button>

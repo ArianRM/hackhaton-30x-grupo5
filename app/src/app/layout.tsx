@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Shell from "@/components/Shell";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
@@ -18,6 +18,9 @@ import "./map-neumorphism.css";
 import "./chat-welcome-fit.css";
 import "./pitch-demo.css";
 import "./truffle-voice.css";
+import "./mobile-app.css";
+
+export const viewport:Viewport={width:"device-width",initialScale:1,maximumScale:1,userScalable:false,viewportFit:"cover",interactiveWidget:"resizes-content"};
 
 export const metadata: Metadata = {
   title: "Mycelium · Ventas",

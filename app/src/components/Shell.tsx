@@ -40,6 +40,8 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
+  useEffect(()=>{const resize=()=>{document.documentElement.style.setProperty("--app-height",`${window.visualViewport?.height??window.innerHeight}px`)};resize();window.visualViewport?.addEventListener("resize",resize);window.addEventListener("resize",resize);return()=>{window.visualViewport?.removeEventListener("resize",resize);window.removeEventListener("resize",resize)}},[]);
+
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const dismiss = (event: PointerEvent) => {

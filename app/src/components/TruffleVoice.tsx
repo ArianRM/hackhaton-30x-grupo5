@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { playSpeech } from "@/lib/voice-playback";
 import { speechChunks, speechText } from "@/lib/truffle-speech";
 import { dictate } from "@/lib/live-dictation";
+import { primeMobileAudio, releaseMobileAudio, resumePreparedAudio } from "@/lib/mobile-audio";
 
 type Status={authenticated:boolean;configured:boolean;voice:boolean;chat:boolean};
 const off:Status={authenticated:false,configured:false,voice:false,chat:false};
@@ -25,14 +26,15 @@ export default function TruffleVoice({answer,draftText,onInterim,onFinal,onListe
     mounted.current=true;const init=setTimeout(()=>{void refresh();setVoiceId(localStorage.getItem("mycelium.sol.voice")||"")},0);
     const open=()=>{setDialog(true);void refresh()};window.addEventListener("mycelium:assistant-unlock",open);
     const hide=()=>{if(document.hidden){dictationAbort.current?.abort();stopSpeech()}};document.addEventListener("visibilitychange",hide);
-    return()=>{mounted.current=false;clearTimeout(init);window.removeEventListener("mycelium:assistant-unlock",open);document.removeEventListener("visibilitychange",hide);dictationAbort.current?.abort();stopSpeech()};
+    return()=>{mounted.current=false;clearTimeout(init);window.removeEventListener("mycelium:assistant-unlock",open);document.removeEventListener("visibilitychange",hide);dictationAbort.current?.abort();stopSpeech();releaseMobileAudio()};
   },[refresh,stopSpeech]);
   useEffect(()=>{if(playback==="speaking")document.documentElement.dataset.truffleSpeaking="true";else delete document.documentElement.dataset.truffleSpeaking;return()=>{delete document.documentElement.dataset.truffleSpeaking}},[playback]);
   const speak=useCallback(async(text:string)=>{
     stopSpeech();setError("");const readable=speechText(text);if(!readable)return;
     if(Array.from(readable).length>9000){setError("Pide una respuesta más breve para escucharla completa.");return}
     const controller=new AbortController();speechAbort.current=controller;const player=new Audio();audio.current=player;
-    try{for(const part of speechChunks(readable)){controller.signal.throwIfAborted();await playSpeech(part,voiceId||undefined,player,controller.signal,state=>{if(mounted.current)setPlayback(state)})}}
+    const first=speechChunks(readable,300)[0];const rest=Array.from(readable).slice(Array.from(first).length).join("").trim();
+    try{for(const part of [first,...speechChunks(rest,900)]){controller.signal.throwIfAborted();await playSpeech(part,voiceId||undefined,player,controller.signal,state=>{if(mounted.current)setPlayback(state)})}}
     catch(e){if(!aborted(e)&&mounted.current)setError(e instanceof Error?e.message:"No pude reproducir la voz.")}
     finally{if(speechAbort.current===controller){speechAbort.current=null;if(mounted.current)setPlayback("idle");delete document.documentElement.dataset.truffleSpeaking}}
   },[stopSpeech,voiceId]);
@@ -44,6 +46,7 @@ export default function TruffleVoice({answer,draftText,onInterim,onFinal,onListe
 
   const startListening=async(access=status)=>{
     if(dictationAbort.current||busy)return;
+    primeMobileAudio();
     if(!access.authenticated){startAfterUnlock.current=true;setDialog(true);return}
     if(!access.voice){setError("La escucha todavía no está disponible.");return}
     stopSpeech();setError("");const controller=new AbortController();dictationAbort.current=controller;originalDraft.current=draftText;onListeningChange(true);
@@ -54,6 +57,7 @@ export default function TruffleVoice({answer,draftText,onInterim,onFinal,onListe
   };
   const unlock=async()=>{
     if(unlocking)return;setUnlocking(true);setError("");
+    primeMobileAudio();
     try{const r=await fetch("/truffle-api/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});const data=await r.json();if(!r.ok)throw new Error(data.error||"No pude activar la sesión.");const access=await refresh();setDialog(false);if(startAfterUnlock.current){startAfterUnlock.current=false;void startListening(access)}}
     catch(e){setError(e instanceof Error?e.message:"No pude activar la sesión.")}
     finally{setCode("");setUnlocking(false)}
@@ -62,7 +66,7 @@ export default function TruffleVoice({answer,draftText,onInterim,onFinal,onListe
   return <>
     <button type="button" className={`truffle-mic-dock ${phase!=="idle"?"is-recording":""}`} onClick={()=>dictationAbort.current?dictationAbort.current.abort():void startListening()} aria-label={phase!=="idle"?"Cancelar escucha":"Hablar con Truffle"} aria-pressed={phase!=="idle"} disabled={busy&&phase==="idle"}><Mic/></button>
     <div className="truffle-voice-status" role="status" aria-live="polite">
-      {phase!=="idle"?<><span className="voice-record-dot"/>{phase==="starting"?"Conectando micrófono…":phase==="listening"?"Escuchando… se enviará al terminar de hablar":"Terminando tu pregunta…"}<button type="button" onClick={()=>dictationAbort.current?.abort()}>Cancelar</button></>:playback!=="idle"?<><span>{playback==="loading"?"Preparando la voz…":playback==="tap-to-play"?"La voz está lista":"Truffle está hablando"}</span>{playback==="tap-to-play"&&<button type="button" onClick={()=>{void audio.current?.play().then(()=>setPlayback("speaking")).catch(()=>setError("Toca de nuevo para reproducir el audio."))}}>Reproducir</button>}<button type="button" onClick={stopSpeech}>Detener voz</button></>:answer?.voice&&status.authenticated&&status.voice?<button type="button" onClick={()=>void speak(answer.text)}>Escuchar otra vez</button>:null}
+      {phase!=="idle"?<><span className="voice-record-dot"/>{phase==="starting"?"Conectando micrófono…":phase==="listening"?"Escuchando… se enviará al terminar de hablar":"Terminando tu pregunta…"}<button type="button" onClick={()=>dictationAbort.current?.abort()}>Cancelar</button></>:playback!=="idle"?<><span>{playback==="loading"?"Preparando la voz…":playback==="tap-to-play"?"La voz está lista":"Truffle está hablando"}</span>{playback==="tap-to-play"&&<button type="button" onClick={()=>{if(audio.current)void resumePreparedAudio(audio.current).catch(()=>setError("Toca de nuevo para reproducir el audio."))}}>Reproducir</button>}<button type="button" onClick={stopSpeech}>Detener voz</button></>:answer?.voice&&status.authenticated&&status.voice?<button type="button" onClick={()=>{primeMobileAudio();void speak(answer.text)}}>Escuchar otra vez</button>:null}
       {error&&!dialog&&<span className="truffle-voice-error">{error}</span>}
     </div>
     {dialog&&createPortal(<div className="truffle-access-backdrop" onClick={()=>closeDialog()}><section className="truffle-access-dialog" role="dialog" aria-modal="true" aria-label="Activar voz e IA privadas" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==="Escape")closeDialog();if(e.key==="Tab"){const nodes=e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input');const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}}}>

@@ -181,3 +181,11 @@ La solicitud a Martín usa superficies glass y tonos de la marca. Exige autoriza
 ## Voz de Truffle y preguntas adicionales
 
 El compositor despliega un micrófono circular a la izquierda del botón que llega desde Pregúntale. Transcribe en vivo y envía una vez tras la pausa de voz, sin selector ni panel adicional. Las preguntas escritas reciben solo texto; las dictadas reciben texto y voz. Las respuestas avanzan progresivamente conservando el contexto y el seguimiento del historial. La sesión privada se recuerda durante 30 días, con superficies glass y controles neumórficos. La sesión privada conserva las claves fuera del navegador y del repositorio. Gemini responde seguimientos del caso ficticio con fuentes autorizadas, sin ejecutar acciones. Ver `TRUFFLE_VOZ.md`.
+
+## Ajustes de experiencia móvil
+
+El encabezado móvil conserva Pregúntale y su transferencia al compositor. La pastilla inferior se compacta a 63 px de alto (más el margen seguro del dispositivo), conservando etiquetas y los tres casos. Inputs de 16 px evitan el zoom automático al enfocar. El viewport mantiene escala uno y los gestos de página se limitan a desplazamiento; las preferencias de accesibilidad del sistema pueden prevalecer. La altura del chat sigue visualViewport al abrir el teclado.
+
+El mapa recupera espacio al compactar título, búsqueda y filtros en una fila desplazable. Las fuentes se despliegan desde un control arriba a la derecha, manteniendo su menú vertical en escritorio. Un dedo gira la red; dos dedos cambian su escala sin ampliar la página. Se mantienen botones de zoom y centrar, tabla, selección y documentos.
+
+El tour utiliza coordenadas numéricas y limita cada tarjeta al alto visible, incluso durante el desplazamiento al objetivo. Se elimina la animación que reemplazaba el transform de centrado del primer paso. Verificados sus once pasos en 320×667, 390×844 y 430×932, con navegación táctil y sin desbordamiento horizontal.

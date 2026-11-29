@@ -34,9 +34,12 @@ export default function KnowledgeGraph({ graph, onOpenFile, selected, onSelect: 
   const space = useMemo(()=>layoutGraph3D(graph),[graph]);
   const snap = useMemo(()=>projectGraph3D(space,view),[space,view]);
   const compact=size.w<780;
-  const radius=Math.max(24,Math.min(compact?(size.w-85)/2:(size.w-470)/2,compact?(size.h-330)/2:(size.h-100)/2));
+  const phone=size.w<=600;
+  const radius=Math.max(24,Math.min(phone?(size.w-34)/2:compact?(size.w-85)/2:(size.w-470)/2,phone?(size.h-260)/2:compact?(size.h-330)/2:(size.h-100)/2));
   const unit=radius/300;
-  const center={x:compact?(size.w-45)/2:350+(size.w-450)/2,y:compact?230+Math.max(50,size.h-330)/2:size.h/2};
+  const center={x:phone?size.w/2:compact?(size.w-45)/2:350+(size.w-450)/2,y:phone?195+Math.max(40,size.h-260)/2:compact?230+Math.max(50,size.h-330)/2:size.h/2};
+  const pointers=useRef(new Map<number,{x:number;y:number}>());
+  const pinch=useRef<{distance:number;k:number}|null>(null);
   useEffect(()=>{const el=wrapRef.current;if(!el)return;const ro=new ResizeObserver(([e])=>setSize({w:e.contentRect.width,h:e.contentRect.height}));ro.observe(el);return()=>ro.disconnect()},[]);
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph]);
   const neighbors = useMemo(() => {
@@ -54,10 +57,12 @@ export default function KnowledgeGraph({ graph, onOpenFile, selected, onSelect: 
   const onDown=(e:RPointerEvent,id?:string)=>{
     if(e.button!==0)return;
     e.stopPropagation();svgRef.current?.setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.current.size>=2){const [a,b]=[...pointers.current.values()];pinch.current={distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),k:view.k};drag.current=null;return}
     drag.current={id,x:e.clientX,y:e.clientY,rx:view.rx,ry:view.ry,moved:false};
   };
-  const onMove=(e:RPointerEvent)=>{const d=drag.current;if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.hypot(dx,dy)<4&&!d.moved)return;d.moved=true;setHover(null);setView(v=>({...v,rx:d.rx+dy*.007,ry:d.ry+dx*.007}))};
-  const onUp=()=>{const d=drag.current;drag.current=null;if(d&&!d.moved)setSelected(s=>d.id?(s===d.id?null:d.id):null)};
+  const onMove=(e:RPointerEvent)=>{if(pointers.current.has(e.pointerId))pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch.current&&pointers.current.size>=2){const [a,b]=[...pointers.current.values()];const k=pinch.current.k*Math.hypot(a.x-b.x,a.y-b.y)/pinch.current.distance;setView(v=>({...v,k:Math.min(2.2,Math.max(.6,k))}));return}const d=drag.current;if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.hypot(dx,dy)<4&&!d.moved)return;d.moved=true;setHover(null);setView(v=>({...v,rx:d.rx+dy*.007,ry:d.ry+dx*.007}))};
+  const onUp=(e:RPointerEvent)=>{pointers.current.delete(e.pointerId);if(pinch.current){if(pointers.current.size===0)pinch.current=null;drag.current=null;return}const d=drag.current;drag.current=null;if(d&&!d.moved)setSelected(s=>d.id?(s===d.id?null:d.id):null)};
   useEffect(()=>{const el=svgRef.current;if(!el)return;const wheel=(e:WheelEvent)=>{e.preventDefault();setView(v=>({...v,k:Math.min(2.2,Math.max(.6,v.k*Math.exp(-e.deltaY*.001)))}))};el.addEventListener("wheel",wheel,{passive:false});return()=>el.removeEventListener("wheel",wheel)},[]);
   const zoom=(f:number)=>setView(v=>({...v,k:Math.min(2.2,Math.max(.6,v.k*f))}));
   const centerOn=(id:string)=>{const n=space.find(n=>n.id===id);if(n)setView(v=>({...v,ry:-Math.atan2(n.x,n.z),rx:0}))};
@@ -149,7 +154,7 @@ export default function KnowledgeGraph({ graph, onOpenFile, selected, onSelect: 
         onPointerDown={(e) => onDown(e)}
         onPointerMove={onMove}
         onPointerUp={onUp}
-        onPointerCancel={()=>{drag.current=null}}
+        onPointerCancel={()=>{drag.current=null;pointers.current.clear();pinch.current=null}}
         tabIndex={0}
         onKeyDown={e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();setView(v=>({...v,ry:v.ry+(e.key==="ArrowLeft"?-.15:e.key==="ArrowRight"?.15:0),rx:v.rx+(e.key==="ArrowUp"?-.15:e.key==="ArrowDown"?.15:0)}))}}}
         onPointerLeave={() => setHover(null)}

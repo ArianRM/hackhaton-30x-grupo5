@@ -44,3 +44,9 @@ scripts/check-private-providers.mjs no realiza llamadas en builds normales. RUN_
 Comprobación real de esta actualización en Vercel: Sol completó una sesión con 15 actualizaciones de transcripción de 89.600 bytes PCM, sin instrucciones habladas detectadas; Gemini entregó cuatro fragmentos y una respuesta estructurada válida. No se evaluó subjetivamente el timbre. Esta comprobación se activó solo para ese build; no se repite en los builds normales.
 
 Fuentes oficiales: [Sol](https://www.buildsol.ai/sol-api.md), [SDK Sol](https://github.com/hectordiazgomez/sol-sdks/tree/main/javascript), [Gemini](https://aistudio.google.com/docs/text-generation), [salida estructurada](https://aistudio.google.com/docs/structured-output), [Secrets de Vercel](https://vercel.com/docs/environment-variables/sensitive-environment-variables).
+
+### Reproducción móvil
+
+El toque del micrófono activa una sesión AudioContext reutilizable antes de esperar permisos o red. En dispositivos táctiles se decodifica y reproduce el audio en esa sesión, evitando crear un reproductor sin activación después de la respuesta. El primer fragmento de voz tiene hasta 300 caracteres y los siguientes hasta 900, para reducir la espera inicial sin alterar el texto ni sus reglas de voz. Si el navegador suspende el audio, Reproducir reanuda el fragmento preparado sin volver a solicitar TTS. Cancelar detiene la fuente y salir libera el contexto.
+
+Verificación: AudioContext real en Chromium con emulación táctil, audio de prueba decodificado, reproducción tras gesto y recuperación desde suspensión sin petición duplicada. La integración de conversación mantiene transcripción parcial, envío único y silencio para texto. Esto no sustituye una escucha en un iPhone o Android físico; permisos, volumen y restricciones del sistema dependen del dispositivo.

@@ -58,3 +58,8 @@
  .kg-canvas{touch-action:none}
 }
 @media(max-width:350px){.ui-mobile-logo img{width:78px}.ui-header{gap:5px}.ui-header-actions .ui-ask-button{padding:0 8px;font-size:10px}.ui-header-actions{gap:3px}.ui-header-actions .ui-icon-button,.ui-header-actions .ui-theme-toggle{width:28px;min-width:28px}.ui-sales-pill{max-width:300px}}
+@media(display-mode:standalone) and (max-width:600px){
+ .ui-header{height:calc(116px + env(safe-area-inset-top));padding-top:calc(10px + env(safe-area-inset-top))}
+ .ob-frame-header{height:calc(84px + env(safe-area-inset-top));padding-top:calc(18px + env(safe-area-inset-top))}
+ .ob-frame[data-welcome=true]>.ob-frame-main{height:calc(100dvh - 84px - env(safe-area-inset-top))}
+}

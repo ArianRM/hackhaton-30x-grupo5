@@ -18,7 +18,8 @@ function ParticleMark({ leaving, dark }: { leaving: boolean; dark: boolean }) {
     if (!node || !context) return;
     const ctx = context;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let points: Point[] = [], frame = 0, disposed = false, last = 0, width = 1, height = 1;
+    const points: Point[] = [];
+    let frame = 0, disposed = false, last = 0, width = 1, height = 1;
     let burst = 0;
     const pointer = { x: -1000, y: -1000 };
     const random = (n: number) => { const value = Math.sin(n * 127.1 + 311.7) * 43758.5453; return value - Math.floor(value); };
@@ -120,6 +121,6 @@ export default function ParticleWelcome({ onStart, onExpand }: { onStart(): void
   return <section className="ob-particle-welcome" data-leaving={leaving}>
     <h1 className="sr-only">Bienvenido a Mycelium</h1>
     <ParticleMark dark={dark} leaving={leaving} />
-    <div className="ob-particle-action"><button type="button" className="ob-begin" onClick={begin} disabled={leaving} aria-busy={leaving}>Comenzar <span aria-hidden="true">↗</span></button></div>
+    <div className="ob-particle-action"><button type="button" className="ob-begin" onClick={begin} disabled={leaving} aria-busy={leaving}>Comenzar <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></button></div>
   </section>;
 }

@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // The Agent SDK spawns a bundled native Claude Code binary: load it with plain Node require.
   serverExternalPackages: ["@anthropic-ai/claude-agent-sdk"],
+  async headers(){return [{source:"/sw.js",headers:[{key:"Content-Type",value:"application/javascript; charset=utf-8"},{key:"Cache-Control",value:"no-cache, no-store, must-revalidate"},{key:"Service-Worker-Allowed",value:"/"},{key:"X-Content-Type-Options",value:"nosniff"}]}]},
   async rewrites() {
     return {
       beforeFiles: teamApiOrigin ? (pitchDemo

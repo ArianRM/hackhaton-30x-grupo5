@@ -11,7 +11,7 @@
 .ob-particle-stage canvas[data-ready=true]+.ob-particle-fallback{display:none}
 .ob-particle-action{position:absolute;bottom:9%;left:0;right:0;display:flex;justify-content:center;pointer-events:none;transition:opacity .3s,transform .5s}
 .ob-begin{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:48px;min-width:190px;min-height:58px;padding:15px 24px;border-radius:99px;background:#15140F;color:#F6F2EB;border:1px solid #ffffff1a;font-size:15px;box-shadow:0 5px 22px #15140f0a;transition:transform .25s,box-shadow .25s}
-.ob-begin span{font-size:23px;line-height:1}
+.ob-begin>svg{width:22px;height:22px;flex-shrink:0}
 .ob-begin:hover{transform:translateY(-3px);box-shadow:0 9px 30px #15140f15}
 .ob-begin:focus-visible{outline:2px solid var(--accent-eyebrow);outline-offset:6px}
 :root[data-theme=dark] .ob-begin{background:#F6F2EB;color:#15140F}

@@ -189,3 +189,13 @@ El encabezado móvil conserva Pregúntale y su transferencia al compositor. La p
 El mapa recupera espacio al compactar título, búsqueda y filtros en una fila desplazable. Las fuentes se despliegan desde un control arriba a la derecha, manteniendo su menú vertical en escritorio. Un dedo gira la red; dos dedos cambian su escala sin ampliar la página. Se mantienen botones de zoom y centrar, tabla, selección y documentos.
 
 El tour utiliza coordenadas numéricas y limita cada tarjeta al alto visible, incluso durante el desplazamiento al objetivo. Se elimina la animación que reemplazaba el transform de centrado del primer paso. Verificados sus once pasos en 320×667, 390×844 y 430×932, con navegación táctil y sin desbordamiento horizontal.
+
+## Instalación PWA
+
+La plataforma publica manifest.webmanifest con nombre, identidad, iconos PNG de 192/512 px y un icono maskable. El icono Apple de 180 px y los metadatos appleWebApp permiten abrir desde la pantalla de inicio en modo standalone, sin la barra de direcciones ni controles de pestañas. Las barras del navegador siguen existiendo al abrir un enlace normal en una pestaña; se debe entrar desde el icono instalado. La interfaz respeta las áreas seguras del dispositivo.
+
+En iPhone: Compartir → Añadir a pantalla de inicio, con Abrir como app activado cuando se ofrezca. En Android/Chrome: menú → Instalar aplicación o Añadir a pantalla de inicio. No requiere una tienda de aplicaciones.
+
+El service worker se registra en HTTPS y solo guarda una pantalla de sin conexión y su icono. Clientes, conversaciones, documentos, API y audio continúan por red y no se guardan en Cache Storage. Sin conexión se muestra una pantalla de reconexión; no se simula que la IA o los datos estén disponibles. El service worker se actualiza sin caché HTTP y elimina únicamente versiones antiguas de su propio caché.
+
+Comenzar utiliza un SVG de trazo con currentColor en ambos temas y tamaños, eliminando el glifo que algunos móviles mostraban como emoji.

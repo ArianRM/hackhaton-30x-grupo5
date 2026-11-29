@@ -11,6 +11,8 @@
 
 ### [▶ Probar la demo en vivo](https://hackhaton-30x-grupo5.vercel.app/)
 
+<img src="docs/mycelium-promo.gif" alt="Mycelium en 15 segundos: las fuentes del equipo se conectan y Truffle encuentra un precio prometido en un audio" width="760">
+
 `Hackatón 30x · Grupo 5`
 
 </div>

@@ -71,7 +71,9 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
 
   useEffect(() => {
     const conversation = conversationRef.current;
-    if (conversation && followConversation.current) conversation.scrollTop = conversation.scrollHeight;
+    if (!conversation) return;
+    if (messages.length===0) conversation.scrollTop=0;
+    else if (followConversation.current) conversation.scrollTop = conversation.scrollHeight;
   }, [messages]);
 
   // A question coming from the search box or the home CTA is sent once.
@@ -197,7 +199,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
 
   return (
     <VizCtx.Provider value={{ onOpen, estado, nombre, ask: (p) => void send(p, caso) }}>
-    <div className="ui-chat-page flex flex-col">
+    <div className="ui-chat-page flex flex-col" data-empty={messages.length===0} data-mode={modo}>
       <div className="ui-chat-history min-h-0 flex-1 overflow-y-auto" ref={conversationRef} onScroll={event => {
         const node = event.currentTarget;
         followConversation.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
@@ -236,18 +238,19 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
                   <Link
                     key={m.id}
                     href={`/preguntar?caso=${m.id}`}
+                    aria-label={m.name}
                     aria-current={caso === m.id ? "page" : undefined}
                     className={`inline-flex items-center gap-2 rounded-[10px] border px-3 py-1.5 text-[13px] transition ${caso === m.id ? "border-cta/60 bg-cta/10 text-ink" : "border-line text-ink-2 hover:text-ink"}`}
                   >
                     <span className="h-2 w-2 rounded-full" style={{ background: m.color }} aria-hidden />
-                    {m.name}
+                    <span className="ui-case-name-long">{m.name}</span><span className="ui-case-name-short" aria-hidden="true">{({preparar:"Briefing",retomar:"Seguimiento",rescatar:"Reactivación"} as Record<string,string>)[m.id]}</span>
                   </Link>
                 ))}
               </nav>
               )}
               <div className="ui-chat-suggestions" data-tour="ask-sugerencias">
                 {suggestions.map((s) => (
-                  <button key={s} onClick={() => send(s, caso)} className="ui-chat-suggestion">
+                  <button key={s} onClick={() => send(s, caso)} className="ui-chat-suggestion" title={s}>
                     <IconSpark /><span>{s}</span>
                   </button>
                 ))}

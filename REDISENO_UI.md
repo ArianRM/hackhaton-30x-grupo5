@@ -158,3 +158,13 @@ Mis clientes conserva filtros, fuentes, reuniones y enlaces del equipo; la lista
 La ficha distribuye historial, acuerdos, cuenta, contactos y cotizaciones mediante secciones con líneas, iconos y accesos internos. Los estados de alerta tienen fondos cálidos; las reuniones agendadas, fondo verde y texto claro. El avance conserva las cuatro etapas del equipo, con una línea continua: prospecto/perdido en naranja, cotización y negociación en ámbar, cliente en verde. La longitud corresponde a etapas alcanzadas, no a probabilidades de venta. Las citas y restricciones de Finanzas se conservan.
 
 Se verifican los cuatro clientes del ejemplo, filtros, hover, fuentes, enlaces a casos, temas y ausencia de desbordamiento en escritorio, tableta y móvil. Las cuatro etapas se comprueban con respuestas locales interceptadas; no se escriben datos en el backend compartido.
+
+
+## Mapa compacto: neumorfismo y glass
+
+Las siete fuentes se presentan como pastillas de icono, contador y check (cuatro por fila en escritorio y dos en móvil). El estado «Conectada» conserva su texto accesible, sin una burbuja visual. Los documentos y permisos siguen viniendo del mismo backend.
+
+El grafo usa puntos planos sin contornos, de mayor a menor tamaño: clientes, fuentes, equipo, contactos y documentos. Los tonos son exclusivamente de la marca (musgo, salvia, niebla, arena y tinta/crema según el tema). Los datos, conexiones y alertas originales se conservan; la cantidad de alertas acompaña el nombre del cliente. El buscador, las pastillas y los controles combinan glass y neumorfismo. Las líneas y etiquetas se adaptan al tema. En móvil el encuadre inicial muestra todo el grafo y reserva espacio para los controles; el zoom permite revelar etiquetas secundarias. Se conservan la búsqueda, selección, filtros, arrastre, zoom, reordenación, tabla y documentos originales.
+
+
+La bienvenida del agente se adapta mediante consultas de altura del contenedor del historial. En vistas compactas el avatar se alinea con el título y los accesos conservan sus nombres accesibles. El compositor sigue fijo y el historial comienza arriba cuando todavía no hay mensajes, evitando el recorte inicial del personaje. El chat con respuestas conserva el seguimiento del final de la conversación.

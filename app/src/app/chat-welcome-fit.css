@@ -1,0 +1,60 @@
+/* Fit the welcome to the history viewport; the composer remains docked. */
+.ui-chat-history{container-name:chat-history;container-type:size}
+.ui-case-name-short{display:none}
+.ui-chat-page[data-empty=true] .ui-chat-history{overflow-anchor:none;display:flex;flex-direction:column}
+.ui-chat-page[data-empty=true] .ui-conversation-content{width:100%;flex-shrink:0;margin-block:auto;padding-block:22px}
+.ui-chat-page[data-empty=true] .ui-truffle-welcome{padding:8px 0}
+.ui-chat-page[data-empty=true] .ui-chat-suggestions{min-width:0;grid-template-columns:minmax(0,1fr)}
+.ui-chat-page[data-empty=true] .ui-chat-suggestion{min-width:0;width:100%}
+@container chat-history (max-height:620px){
+ .ui-chat-page[data-empty=true] .ui-truffle-portrait{width:76px;height:76px;margin-bottom:12px}
+ .ui-chat-page[data-empty=true] .ui-truffle-portrait img{width:70px;height:70px}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome h1{font-size:32px;margin-top:7px;line-height:1.15}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome>p{font-size:12px;line-height:1.5}
+ .ui-chat-page[data-empty=true] [data-tour=ask-casos]{margin-top:16px}
+ .ui-chat-page[data-empty=true] .ui-chat-suggestions{margin-top:17px}
+ .ui-chat-page[data-empty=true] .ui-chat-suggestion{font-size:12px;min-height:45px;padding:10px 7px;line-height:1.5}
+ .ui-chat-page[data-empty=true] .ui-conversation-content{padding-block:16px}
+}
+@container chat-history (max-height:510px){
+ .ui-chat-page[data-empty=true] .ui-truffle-portrait{width:60px;height:60px;margin-bottom:8px}
+ .ui-chat-page[data-empty=true] .ui-truffle-portrait img{width:55px;height:55px}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome h1{font-size:28px}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome>.eyebrow{font-size:9px}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome>p{font-size:11px}
+ .ui-chat-page[data-empty=true] [data-tour=ask-casos]{margin-top:12px}
+ .ui-chat-page[data-empty=true] [data-tour=ask-casos] a{font-size:11px;padding:6px 10px}
+ .ui-chat-page[data-empty=true] .ui-chat-suggestions{margin-top:12px}
+ .ui-chat-page[data-empty=true] .ui-chat-suggestion{min-height:39px;padding:8px 5px;font-size:11px}
+ .ui-chat-page[data-empty=true] .ui-conversation-content{padding-block:12px}
+}
+@container chat-history (max-height:420px){
+ .ui-chat-page[data-empty=true] .ui-conversation-content>.mb-6{font-size:10px;line-height:1.4;margin-bottom:10px;gap:5px}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:13px;align-items:center;text-align:left;padding:0}
+ .ui-chat-page[data-empty=true] .ui-truffle-portrait{grid-column:1;grid-row:1/3;width:52px;height:52px;margin:0}
+ .ui-chat-page[data-empty=true] .ui-truffle-portrait img{width:48px;height:48px}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome>.eyebrow{grid-column:2;grid-row:1;font-size:8px;align-self:end}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome h1{grid-column:2;grid-row:2;font-size:23px;line-height:1.15;margin:4px 0 0;text-wrap:pretty}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome>p{display:none}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome>nav,.ui-chat-page[data-empty=true] .ui-truffle-welcome>.mt-6{grid-column:1/-1;margin-top:14px;gap:6px}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome>nav a{font-size:10px;padding:6px 9px;gap:5px;border-radius:99px}
+ .ui-chat-page[data-empty=true] .ui-case-name-long{display:none}
+ .ui-chat-page[data-empty=true] .ui-case-name-short{display:inline}
+ .ui-chat-page[data-empty=true] .ui-chat-suggestions{grid-column:1/-1;width:100%;margin:13px 0 0}
+ .ui-chat-page[data-empty=true] .ui-chat-suggestion{min-height:37px;gap:9px;padding:9px 4px}
+ .ui-chat-page[data-empty=true] .ui-chat-suggestion>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;text-align:left}
+ .ui-chat-page[data-empty=true] .ui-chat-suggestion>svg{width:15px;height:15px}
+ .ui-chat-page[data-empty=true][data-mode=cerebro] .ui-truffle-welcome{grid-template-columns:minmax(0,1fr)}
+ .ui-chat-page[data-empty=true][data-mode=cerebro] .ui-truffle-welcome>.eyebrow,.ui-chat-page[data-empty=true][data-mode=cerebro] .ui-truffle-welcome h1{grid-column:1}
+}
+@container chat-history (max-height:300px){
+ .ui-chat-page[data-empty=true] .ui-conversation-content{padding-block:7px}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome{grid-template-columns:40px minmax(0,1fr);gap:0 10px}
+ .ui-chat-page[data-empty=true] .ui-truffle-portrait{width:40px;height:40px}
+ .ui-chat-page[data-empty=true] .ui-truffle-portrait img{width:37px;height:37px}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome h1{font-size:20px;margin-top:3px}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome>nav,.ui-chat-page[data-empty=true] .ui-truffle-welcome>.mt-6{margin-top:10px;gap:5px}
+ .ui-chat-page[data-empty=true] .ui-truffle-welcome>nav a{font-size:9px;padding:5px 8px}
+ .ui-chat-page[data-empty=true] .ui-chat-suggestions{margin-top:8px}
+ .ui-chat-page[data-empty=true] .ui-chat-suggestion{min-height:31px;font-size:10px;padding:7px 3px}
+}

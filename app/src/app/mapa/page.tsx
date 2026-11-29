@@ -8,6 +8,8 @@ import { useAccessFetch, useBrainMap, useProfile } from "@/lib/useBrain";
 import { accessQs, type Profile } from "@/lib/profile";
 import MapTable from "@/components/MapTable";
 import SourceDrawer from "@/components/SourceDrawer";
+import { StepIcon } from "@/components/OnboardingVisuals";
+import { IconCheck, IconClose } from "@/components/icons";
 
 export default function Mapa() {
   const { profile, ready } = useProfile();
@@ -27,7 +29,7 @@ export default function Mapa() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
+    <div className="ui-map-workspace mx-auto max-w-6xl px-6 py-10">
       <div className="eyebrow">Mapa de información</div>
       <h1 className="serif mt-2 text-[40px] leading-tight">Dónde vive cada dato</h1>
       <p className="mt-2 text-ink-2">Cada respuesta sale de estos documentos. Haz clic en una entidad para ver el original.</p>
@@ -36,26 +38,20 @@ export default function Mapa() {
         <p className="mt-8 animate-pulse text-ink-2">Escaneando…</p>
       ) : (
         <>
-          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {map.sources.map((s) => (
-              <div key={s.id} className="card p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="font-medium">{s.name}</div>
-                  <span className={`chip ${s.connected ? "chip-ok" : "chip-neutral"}`}>{s.connected ? "Conectada" : "Sin conectar"}</span>
-                </div>
-                <div className="text-xs text-ink-2">{s.realWorld}</div>
-                <div className="serif mt-3 text-[28px] leading-none">{s.connected ? s.documents : "—"}</div>
-                <div className="text-xs text-ink-2">documentos</div>
-              </div>
-            ))}
-          </div>
+          <ul className="ui-map-sources" aria-label="Fuentes del mapa">
+            {map.sources.map(s=><li key={s.id} data-connected={s.connected} title={`${s.name} · ${s.realWorld} · ${s.connected?'Conectada':'Sin conectar'}`}>
+              <span className="ui-map-source-icon"><StepIcon id="herramientas" option={s.name}/></span>
+              <span className="ui-map-source-copy"><strong>{s.name}</strong><small>{s.connected?`${s.documents} ${s.documents===1?'documento':'documentos'}`:'— documentos'}</small></span>
+              <span className="ui-map-source-state">{s.connected?<IconCheck/>:<IconClose/>}<span className="sr-only">{s.connected?'Conectada':'Sin conectar'}</span></span>
+            </li>)}
+          </ul>
           <p className="mt-3 text-xs text-ink-2">
             Para cambiar qué fuentes se leen, <Link href="/espacio" className="underline underline-offset-4">ve a Mi espacio</Link>.
           </p>
 
-          <div className="mt-8 flex items-center justify-between gap-3">
+          <div className="ui-map-view-heading mt-8 flex items-center justify-between gap-3">
             <h2 className="serif text-[24px]">{mode === "grafo" ? "Cómo se conecta todo" : "Documentos"}</h2>
-            <div className="flex rounded-[10px] border border-line p-0.5 text-[13px]" role="group" aria-label="Vista">
+            <div className="ui-map-view-switch flex rounded-[10px] border border-line p-0.5 text-[13px]" role="group" aria-label="Vista">
               {(["grafo", "tabla"] as const).map((m) => (
                 <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m} className={`rounded-[8px] px-3 py-1.5 capitalize ${mode === m ? "bg-white/[0.08] text-ink" : "text-ink-2 hover:text-ink"}`}>
                   {m}
@@ -71,7 +67,7 @@ export default function Mapa() {
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[2fr_1fr]">
             {mode === "tabla" ? <MapTable rows={map.rows} onOpen={setOpen} /> : <GraphHelp />}
-            <section className="card h-fit p-5">
+            <section className="ui-map-gaps card h-fit p-5">
               <h2 className="serif text-[22px]">Brechas y candados</h2>
               <ul className="mt-3 space-y-2">
                 {map.gaps.map((g, i) => (
@@ -98,13 +94,13 @@ function useGraph(profile: Profile | null | undefined) {
 
 function GraphHelp() {
   return (
-    <section className="card h-fit p-5 text-[13px]">
+    <section className="ui-map-help card h-fit p-5 text-[13px]">
       <h2 className="serif text-[22px]">Cómo leer el grafo</h2>
       <ul className="mt-3 space-y-2 text-ink-2">
         <li><span className="text-ink">Clientes</span> al centro; a su alrededor sus documentos, contactos y responsables.</li>
-        <li><span className="text-ink">Fuentes</span> afuera: cada documento se une a la fuente de la que sale. Una fuente punteada no está conectada.</li>
+        <li><span className="text-ink">Fuentes</span> afuera: cada documento se une a la fuente de la que sale. Un punto de fuente tenue no está conectado.</li>
         <li>La <span className="text-ink">línea punteada</span> une a un cliente con quien lo llevaba antes.</li>
-        <li>El número ámbar sobre un cliente es su cantidad de <span className="text-ink">alertas</span>.</li>
+        <li>El número junto al nombre de un cliente es su cantidad de <span className="text-ink">alertas</span>.</li>
         <li>Pasa el cursor para resaltar conexiones; haz clic para ver el detalle y abrir el documento.</li>
       </ul>
     </section>

@@ -5,43 +5,29 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import type { Graph, GraphLink, GraphNode, NodeKind } from "@/lib/graph";
 import { IconClose, IconSearch } from "./icons";
 
-// Categorical hues validated against the dark surface (dataviz validator). Kinds also differ by shape,
-// so identity never rests on color alone.
+// Brand dots: hierarchy is conveyed by size, tone and the visible legend.
 const KIND: Record<NodeKind, { label: string; color: string; r: number }> = {
-  cliente: { label: "Clientes", color: "#4fa865", r: 15 },
-  responsable: { label: "Nuestro equipo", color: "#9a7be0", r: 9 },
-  fuente: { label: "Fuentes", color: "#b8862f", r: 13 },
-  documento: { label: "Documentos", color: "#4a8fd6", r: 6 },
-  contacto: { label: "Contactos del cliente", color: "#d0679a", r: 7 },
+  cliente: { label: "Clientes", color: "var(--kg-cliente)", r: 14 },
+  responsable: { label: "Nuestro equipo", color: "var(--kg-responsable)", r: 8 },
+  fuente: { label: "Fuentes", color: "var(--kg-fuente)", r: 10 },
+  documento: { label: "Documentos", color: "var(--kg-documento)", r: 4 },
+  contacto: { label: "Contactos del cliente", color: "var(--kg-contacto)", r: 6 },
 };
 const KIND_ORDER: NodeKind[] = ["cliente", "responsable", "fuente", "documento", "contacto"];
 const LINK_LEN: Record<GraphLink["kind"], number> = { pertenece: 120, sobre: 55, contacto: 50, responsable: 85, anterior: 95 };
 const ESTADO: Record<string, string> = { prospecto: "Prospecto", cotizado: "Cotizado, sin cierre", negociacion: "En negociación", cliente: "Cliente", perdido: "Perdido" };
+const fittedView=(width:number):View=>({k:Math.min(1,Math.max(.4,(width-64)/640)),x:0,y:width<600?40:0});
 
 type SimNode = GraphNode & { x: number; y: number; vx: number; vy: number; fx?: number; fy?: number };
 type View = { k: number; x: number; y: number };
 
-function Shape({ n, r, fill, stroke, dash }: { n: SimNode; r: number; fill: string; stroke: string; dash?: string }) {
-  const common = { fill, stroke, strokeWidth: 2, strokeDasharray: dash };
-  switch (n.kind) {
-    case "fuente":
-      return <rect x={n.x - r} y={n.y - r} width={r * 2} height={r * 2} rx={4} {...common} />;
-    case "documento":
-      return <rect x={n.x - r} y={n.y - r} width={r * 2} height={r * 2} rx={1.5} transform={`rotate(45 ${n.x} ${n.y})`} {...common} />;
-    case "responsable": {
-      const pts = Array.from({ length: 6 }, (_, i) => {
-        const a = (Math.PI / 3) * i - Math.PI / 6;
-        return `${n.x + r * Math.cos(a)},${n.y + r * Math.sin(a)}`;
-      }).join(" ");
-      return <polygon points={pts} {...common} />;
-    }
-    default:
-      return <circle cx={n.x} cy={n.y} r={r} {...common} />;
-  }
+function Shape({n,r,fill}:{n:SimNode;r:number;fill:string}){
+  return <circle cx={n.x} cy={n.y} r={r} fill={fill} stroke="none"/>;
 }
 
 export default function KnowledgeGraph({ graph, onOpenFile }: { graph: Graph; onOpenFile: (file: string) => void }) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const measuredWidth = useRef(0);
   const svgRef = useRef<SVGSVGElement>(null);
   const nodesRef = useRef<SimNode[]>([]);
   const alphaRef = useRef(1);
@@ -150,7 +136,11 @@ export default function KnowledgeGraph({ graph, onOpenFile }: { graph: Graph; on
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: Math.max(460, Math.min(720, e.contentRect.width * 0.62)) }));
+    const ro = new ResizeObserver(([e]) => {
+      const width=e.contentRect.width;
+      setSize({ w:width, h:Math.max(460,Math.min(600,width*.52)) });
+      if(Math.abs(measuredWidth.current-width)>1){measuredWidth.current=width;setView(fittedView(width));}
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -229,8 +219,8 @@ export default function KnowledgeGraph({ graph, onOpenFile }: { graph: Graph; on
   return (
     <div ref={wrapRef} className="knowledge-graph card relative overflow-hidden" style={{ height: size.h }}>
       {/* Toolbar */}
-      <div className="absolute left-4 right-4 top-4 z-10 flex flex-wrap items-center gap-2">
-        <label className="field flex items-center gap-2 px-3 py-1.5">
+      <div className="kg-toolbar absolute left-4 right-4 top-4 z-10 flex flex-wrap items-center gap-2">
+        <label className="kg-search field flex items-center gap-2 px-3 py-1.5">
           <IconSearch className="h-4 w-4 text-ink-2" />
           <input
             value={query}
@@ -256,24 +246,24 @@ export default function KnowledgeGraph({ graph, onOpenFile }: { graph: Graph; on
                 key={k}
                 onClick={() => setHidden((h) => { const s = new Set(h); if (on) s.add(k); else s.delete(k); return s; })}
                 aria-pressed={on}
-                className={`inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 text-xs transition ${on ? "border-line bg-black/30 text-ink" : "border-transparent text-ink-2 line-through opacity-60"}`}
+                className={`kg-type-pill ${on?"is-on":"is-off"}`}
               >
                 <svg width="12" height="12" aria-hidden>
-                  <Shape n={{ id: "", kind: k, label: "", x: 6, y: 6, vx: 0, vy: 0 }} r={4.5} fill={KIND[k].color} stroke="transparent" />
+                  <Shape n={{ id: "", kind: k, label: "", x: 6, y: 6, vx: 0, vy: 0 }} r={Math.max(2,KIND[k].r/3)} fill={KIND[k].color} />
                 </svg>
-                {KIND[k].label} <span className="text-ink-2">{count}</span>
+                {k==="responsable"?"Equipo":k==="contacto"?"Contactos":KIND[k].label} <span className="text-ink-2">{count}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="absolute bottom-4 left-4 z-10 flex gap-1">
+      <div className="kg-zoom-controls absolute bottom-4 left-4 z-10 flex gap-1">
         <button onClick={() => zoom(1.25)} className="btn-ghost h-8 w-8 p-0 text-[15px]" aria-label="Acercar">+</button>
         <button onClick={() => zoom(0.8)} className="btn-ghost h-8 w-8 p-0 text-[15px]" aria-label="Alejar">−</button>
-        <button onClick={() => { setView({ k: 1, x: 0, y: 0 }); reheat(0.6); }} className="btn-ghost h-8 px-2.5 py-0 text-xs">Reordenar</button>
+        <button onClick={() => { setView(fittedView(size.w)); reheat(0.6); }} className="btn-ghost h-8 px-2.5 py-0 text-xs">Reordenar</button>
       </div>
-      <div className="pointer-events-none absolute bottom-4 right-4 z-10 hidden text-xs text-ink-2 sm:block">
+      <div className="kg-gesture-hint pointer-events-none absolute bottom-4 right-4 z-10 hidden text-xs text-ink-2 sm:block">
         Arrastra nodos · rueda para zoom · clic para ver detalle
       </div>
 
@@ -281,7 +271,7 @@ export default function KnowledgeGraph({ graph, onOpenFile }: { graph: Graph; on
         ref={svgRef}
         width={size.w}
         height={size.h}
-        className="block cursor-grab touch-none select-none active:cursor-grabbing"
+        className="kg-canvas block cursor-grab touch-none select-none active:cursor-grabbing"
         onPointerDown={(e) => onDown(e)}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -289,12 +279,6 @@ export default function KnowledgeGraph({ graph, onOpenFile }: { graph: Graph; on
         role="img"
         aria-label={`Grafo de información: ${graph.nodes.length} nodos y ${graph.links.length} conexiones. La tabla de abajo tiene los mismos datos.`}
       >
-        <defs>
-          <radialGradient id="kg-glow">
-            <stop offset="0%" stopColor="#b9e3a0" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#b9e3a0" stopOpacity="0" />
-          </radialGradient>
-        </defs>
         <g transform={`translate(${size.w / 2 + view.x},${size.h / 2 + view.y}) scale(${view.k})`}>
           {graph.links.map((l, i) => {
             const s = pos.get(l.source), t = pos.get(l.target);
@@ -304,8 +288,8 @@ export default function KnowledgeGraph({ graph, onOpenFile }: { graph: Graph; on
               <line
                 key={i}
                 x1={s.x} y1={s.y} x2={t.x} y2={t.y}
-                stroke={lit && focusSet ? "#f3eee4" : "rgba(243,238,228,0.16)"}
-                strokeOpacity={focusSet && !lit ? 0.25 : lit && focusSet ? 0.55 : 1}
+                className="kg-edge" stroke={lit && focusSet ? "var(--kg-edge-active)" : "var(--kg-edge)"}
+                strokeOpacity={focusSet && !lit ? 0.18 : lit && focusSet ? 0.85 : 1}
                 strokeWidth={(l.kind === "responsable" ? 1.6 : 1) / Math.sqrt(view.k)}
                 strokeDasharray={l.kind === "anterior" ? "4 4" : undefined}
               />
@@ -317,43 +301,33 @@ export default function KnowledgeGraph({ graph, onOpenFile }: { graph: Graph; on
             const lit = isLit(n.id);
             const isSel = n.id === selected;
             const ghost = n.kind === "fuente" && n.connected === false;
-            const showLabel = n.kind === "cliente" || n.kind === "fuente" || n.kind === "responsable" || isSel || n.id === hover || (focusSet?.has(n.id) ?? false) || (matches?.has(n.id) ?? false) || view.k > 1.6;
+            const showLabel = n.kind === "cliente" || ((n.kind === "fuente" || n.kind === "responsable") && view.k>=.7) || isSel || n.id === hover || (focusSet?.has(n.id) ?? false) || (matches?.has(n.id) ?? false) || view.k > 1.6;
             const r = k.r + (isSel ? 2 : 0);
             return (
               <g
                 key={n.id}
                 opacity={lit ? 1 : 0.18}
-                className="cursor-pointer transition-opacity duration-200"
+                className="kg-node cursor-pointer transition-opacity duration-200" data-kind={n.kind} data-node-id={n.id} data-selected={isSel} data-ghost={ghost}
                 onPointerDown={(e) => onDown(e, n.id)}
                 onPointerEnter={() => setHover(n.id)}
                 onPointerLeave={() => setHover((h) => (h === n.id ? null : h))}
                 tabIndex={0}
                 role="button"
-                aria-label={`${k.label.replace(/s$/, "")}: ${n.label}`}
+                aria-label={`${k.label.replace(/s$/, "")}: ${n.label}${n.kind==="cliente"&&(n.alertas??0)>0?`, ${n.alertas} alertas`:""}`}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(n.id); } }}
               >
-                {(isSel || (n.kind === "cliente" && lit && !focusSet)) && <circle cx={n.x} cy={n.y} r={r * (isSel ? 2.6 : 2)} fill="url(#kg-glow)" />}
-                <Shape n={n} r={r} fill={ghost ? "transparent" : k.color} stroke={isSel ? "#f3eee4" : ghost ? k.color : "#1e1a15"} dash={ghost ? "3 3" : undefined} />
-                {n.kind === "cliente" && (n.alertas ?? 0) > 0 && (
-                  <g>
-                    <circle cx={n.x + r * 0.75} cy={n.y - r * 0.75} r={6} fill="#e8b84b" stroke="#1e1a15" strokeWidth={2} />
-                    <text x={n.x + r * 0.75} y={n.y - r * 0.75 + 3} textAnchor="middle" fontSize={8} fontWeight={700} fill="#1e1a15">{n.alertas}</text>
-                  </g>
-                )}
+                <g className="kg-node-body" opacity={ghost ? .3 : 1}><Shape n={n} r={r} fill={k.color}/></g>
                 {showLabel && (
                   <text
                     x={n.x}
                     y={n.y + r + 13 / Math.sqrt(view.k)}
                     textAnchor="middle"
-                    fontSize={(n.kind === "cliente" ? 13 : 11) / Math.sqrt(view.k)}
+                    fontSize={n.kind==="cliente"?Math.max(13/Math.sqrt(view.k),10/view.k):11/Math.sqrt(view.k)}
                     fontWeight={n.kind === "cliente" ? 600 : 400}
-                    fill={n.kind === "cliente" ? "#f3eee4" : "#b3ab9f"}
-                    stroke="#1e1a15"
-                    strokeWidth={3 / Math.sqrt(view.k)}
-                    paintOrder="stroke"
-                    className="pointer-events-none"
+                    fill={n.kind === "cliente" ? "var(--text-primary)" : "var(--text-secondary)"}
+                    className="kg-node-label pointer-events-none"
                   >
-                    {n.label}{ghost ? " (sin conectar)" : ""}
+                    {n.label}{n.kind==="cliente"&&(n.alertas??0)>0?` · ${n.alertas}`:""}{ghost ? " (sin conectar)" : ""}
                   </text>
                 )}
               </g>
@@ -364,12 +338,12 @@ export default function KnowledgeGraph({ graph, onOpenFile }: { graph: Graph; on
 
       {/* Detail panel */}
       {sel && (
-        <aside className="card-2 absolute bottom-4 right-4 top-16 z-20 flex w-[300px] max-w-[calc(100%-2rem)] flex-col overflow-hidden shadow-2xl">
+        <aside aria-label="Detalle de la conexión" className="kg-detail card-2 absolute bottom-4 right-4 top-16 z-20 flex w-[300px] max-w-[calc(100%-2rem)] flex-col overflow-hidden shadow-2xl">
           <div className="flex items-start justify-between gap-2 border-b border-line p-4">
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs" style={{ color: KIND[sel.kind].color }}>
                 <svg width="12" height="12" aria-hidden>
-                  <Shape n={{ ...sel, x: 6, y: 6, vx: 0, vy: 0 }} r={4.5} fill={KIND[sel.kind].color} stroke="transparent" />
+                  <Shape n={{ ...sel, x: 6, y: 6, vx: 0, vy: 0 }} r={4.5} fill={KIND[sel.kind].color} />
                 </svg>
                 {KIND[sel.kind].label.replace(/s$/, "").replace(/s del cliente$/, " del cliente")}
               </div>
@@ -406,7 +380,7 @@ export default function KnowledgeGraph({ graph, onOpenFile }: { graph: Graph; on
                       className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left hover:bg-white/[0.05]"
                     >
                       <svg width="12" height="12" className="shrink-0" aria-hidden>
-                        <Shape n={{ ...n, x: 6, y: 6, vx: 0, vy: 0 }} r={4.5} fill={KIND[n.kind].color} stroke="transparent" />
+                        <Shape n={{ ...n, x: 6, y: 6, vx: 0, vy: 0 }} r={4.5} fill={KIND[n.kind].color} />
                       </svg>
                       <span className="min-w-0 flex-1 truncate">{n.label}</span>
                       {n.sub && n.kind === "documento" && <span className="max-w-[45%] truncate text-xs text-ink-2">{n.sub}</span>}

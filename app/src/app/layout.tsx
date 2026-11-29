@@ -14,6 +14,8 @@ import "./clients-home.css";
 import "./tour-clarity.css";
 import "./workspace-profile.css";
 import "./client-experience.css";
+import "./map-neumorphism.css";
+import "./chat-welcome-fit.css";
 
 export const metadata: Metadata = {
   title: "Mycelium · Ventas",

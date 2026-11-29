@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   title: "Mycelium · Ventas",
   applicationName:"Mycelium",
   appleWebApp:{capable:true,title:"Mycelium",statusBarStyle:"default"},
-  icons:{apple:[{url:"/pwa/apple-touch-icon.png",sizes:"180x180",type:"image/png"}]},
+  icons:{apple:[{url:"/pwa/apple-touch-icon.png?v=2",sizes:"180x180",type:"image/png"}]},
   description: "Mycelium Ventas: la memoria compartida del equipo comercial. Briefing de cliente, seguimiento de compromisos y reactivación de cuentas, con la fuente de cada dato.",
 };
 

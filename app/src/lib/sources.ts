@@ -1,3 +1,4 @@
+import { PREDECESSOR } from "./pitch-config";
 // Shared between client and server: the "sources" a seller connects in onboarding.
 // In this prototype each source is a folder (or file) of example data under brain/.
 
@@ -12,7 +13,7 @@ export type SourceDef = {
 };
 
 export const SOURCES: SourceDef[] = [
-  { id: "whatsapp", name: "WhatsApp de Laura", realWorld: "WhatsApp Business", path: "whatsapp", description: "Chats y audios transcritos; solo los chats autorizados" },
+  { id: "whatsapp", name: `WhatsApp de ${PREDECESSOR}`, realWorld: "WhatsApp Business", path: "whatsapp", description: "Chats y audios transcritos; solo los chats autorizados" },
   { id: "gmail", name: "Gmail", realWorld: "Gmail, Outlook", path: "gmail", description: "Correos con clientes" },
   { id: "drive", name: "Drive", realWorld: "Google Drive", path: "drive", description: "Cotizaciones y lista de precios" },
   { id: "calendario", name: "Calendar", realWorld: "Google Calendar", path: "calendario.md", description: "Próximas reuniones y asistentes" },

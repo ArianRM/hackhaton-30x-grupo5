@@ -1,0 +1,10 @@
+/* Keep the selected interface sharp; only dim its surroundings. */
+.ui-tour[role=dialog][aria-modal=true]{--tour-shade:#15140f38;backdrop-filter:none}
+.ui-tour-spotlight{border:2px solid #556746;outline:1px solid #f6f2eb;outline-offset:2px;box-shadow:0 0 0 9999px var(--tour-shade);background:transparent}
+.ui-tour-shade{background:var(--tour-shade)}
+.ui-tour-card{background:#FBF9F6;border:1px solid #a8b59a70;border-radius:22px;box-shadow:0 14px 44px #15140f26,inset 0 1px 0 #fff;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a8b59a transparent}
+.ui-tour-card h2{font-family:var(--font-inter);font-weight:500;letter-spacing:-.6px}
+:root[data-theme=dark] .ui-tour{--tour-shade:#15140f66}
+:root[data-theme=dark] .ui-tour-spotlight{border-color:#A8B59A;outline-color:#f6f2eb70}
+:root[data-theme=dark] .ui-tour-card{background:#26231C;border-color:#a8b59a4d;box-shadow:0 14px 44px #0004,inset 0 1px 0 #ffffff0a}
+@media(prefers-reduced-motion:reduce){.ui-tour-spotlight{transition:none}}

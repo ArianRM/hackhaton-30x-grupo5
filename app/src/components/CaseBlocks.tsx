@@ -2,6 +2,8 @@
 
 // Visual blocks from the case boards: rescue cards, agreements, gap ("encontré · falta · recomiendo"),
 // lock, draft (approve / edit / discard, never sent automatically) and "¿Esto es correcto?".
+import { PITCH_DEMO, PREDECESSOR } from "@/lib/pitch-config";
+import { recordPitchAction } from "@/lib/pitch-store";
 import { useState } from "react";
 import type { Estado as Shared } from "@/lib/estado";
 import { notifyDataChanged } from "@/lib/useBrain";
@@ -18,6 +20,7 @@ const same = (a: string, b: string) => norm(a) === norm(b);
 const when = (iso: string) => `${shortDate(iso.slice(0, 10))}, ${iso.slice(11, 16)}`;
 
 async function postEstado(body: Record<string, unknown>): Promise<Shared> {
+  if(PITCH_DEMO)return recordPitchAction(body);
   const r = await fetch("/api/estado", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   // The server can answer with an empty body when it fails (e.g. on Vercel): show a clear message, not a JSON error.
   const v = r ? ((await r.json().catch(() => null)) as (Shared & { error?: string }) | null) : null;
@@ -54,7 +57,7 @@ export function Tarjetas({ b }: B<"tarjetas">) {
             <dl className="mt-3 grid gap-x-4 gap-y-1.5 text-[13px] sm:grid-cols-[150px_1fr]">
               <dt className="text-ink-2">Qué pidió</dt><dd>{t.quePidio}</dd>
               <dt className="text-ink-2">Por qué se paró</dt><dd>{t.porQueSeParo}</dd>
-              <dt className="text-ink-2">Último contacto</dt><dd><span className="chip chip-laura mr-1.5">Laura</span>{t.ultimoContacto}</dd>
+              <dt className="text-ink-2">Último contacto</dt><dd><span className="chip chip-laura mr-1.5">{PREDECESSOR}</span>{t.ultimoContacto}</dd>
               {t.porQueHoy && <><dt className="text-ink-2">Por qué hoy</dt><dd className="text-eyebrow">{t.porQueHoy}</dd></>}
               <dt className="text-ink-2">A quién escribir</dt>
               <dd>{sinContacto ? <span className="text-alt">No encontré a quién escribir</span> : t.aQuien}</dd>
@@ -216,7 +219,7 @@ export function Borrador({ b }: B<"borrador">) {
     setBusy(true);
     setError("");
     try {
-      await postEstado({ accion: "enviar", cliente: b.cliente, para: b.para, canal: b.canal, texto, efecto, pendiente: b.pendiente, due: b.due, por: nombre });
+      await postEstado({ accion: "enviar", cliente: b.cliente, para: b.para, canal: b.canal, texto, efecto, pendiente: b.pendiente, due: b.due, por: nombre, adjuntos:b.adjuntos, completaPendiente:b.completaPendiente });
       setEditing(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No pude registrar el envío.");
@@ -240,10 +243,11 @@ export function Borrador({ b }: B<"borrador">) {
         <div className="mt-3 whitespace-pre-wrap rounded-[10px] border border-line bg-black/20 p-3 text-[13px] leading-relaxed">{sent?.texto ?? texto}</div>
       )}
 
+      {b.adjuntos?.length&&<div className="pitch-evidence" aria-label="Documentos adjuntos del borrador">{b.adjuntos.map(f=><Src key={f} f={f}/>)}</div>}
       {sent ? (
         <div className="mt-3 space-y-1 text-[13px]">
           <div className="flex items-center gap-1.5 text-decide"><IconCheck className="h-4 w-4" /> Enviado por {sent.por} · {when(sent.fecha)}</div>
-          {efecto !== "ninguno" && <div className="text-ink-2">{EFECTO_TXT[efecto](b.cliente, sent.por, b.due)}</div>}
+          {PITCH_DEMO&&b.completaPendiente?<div className="text-ink-2">Pendiente completado en la demo · ficha técnica adjunta.</div>:efecto !== "ninguno" && <div className="text-ink-2">{EFECTO_TXT[efecto](b.cliente, sent.por, b.due)}</div>}
         </div>
       ) : (
         <>
@@ -272,7 +276,7 @@ export function Confirmar({ b }: B<"confirmar">) {
     try {
       await postEstado({ accion: "confirmar", cliente: b.cliente, correcto, nota, por: nombre });
       // A correction also goes to the team's corrections file, which the agent reads before answering.
-      if (!correcto && nota.trim()) {
+      if (!PITCH_DEMO && !correcto && nota.trim()) {
         await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ok: false, text: nota, context: `Ficha de ${b.cliente}` }) });
       }
       setMode("ask");

@@ -1,0 +1,44 @@
+/* Shared UI motion layer: Forest Floor, slowly breathing light, and one travelling CTA. */
+@property --ask-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
+:root{--ask-gradient:linear-gradient(125deg,#3F4E34 0%,#556746 70%,#5C704D 100%);--theme-ink:#A8B59A;--living-moss:#A8B59A;--living-warm:#D9D1C2;--living-opacity:.2;--ask-halo:rgba(85,103,70,.21);--ask-halo-light:rgba(168,181,154,.36)}
+:root[data-theme=dark]{--bg-base:#171510;--bg:#171510;--surface-1:rgba(38,34,28,.6);--surface-2:rgba(38,34,28,.88);--raised:rgba(38,34,28,.88);--glass:rgba(38,34,28,.5);--theme-ink:#F6F2EB;--living-moss:#556746;--living-warm:#5C4930;--living-opacity:.16;--ask-halo:rgba(168,181,154,.17);--ask-halo-light:rgba(246,242,235,.17)}
+body{position:relative;isolation:isolate;background:var(--bg-base,var(--bg));background-attachment:fixed}
+body::before,body::after{content:'';position:fixed;inset:-12%;pointer-events:none;z-index:-1;will-change:transform,opacity;filter:blur(55px)}
+body::before{background:radial-gradient(ellipse at 17% 25%,var(--living-moss),transparent 53%);opacity:var(--living-opacity);animation:mycelium-breathe 42s ease-in-out infinite alternate}
+body::after{background:radial-gradient(ellipse at 85% 75%,var(--living-warm),transparent 49%);opacity:calc(var(--living-opacity) * .85);animation:mycelium-drift 53s ease-in-out infinite alternate}
+@keyframes mycelium-breathe{from{transform:translate3d(-.7%,-.4%,0) scale(1);opacity:var(--living-opacity)}to{transform:translate3d(1.1%,.8%,0) scale(1.035);opacity:calc(var(--living-opacity) * 1.22)}}
+@keyframes mycelium-drift{from{transform:translate3d(.8%,.5%,0) scale(1.01)}to{transform:translate3d(-1.2%,-.7%,0) scale(1.04)}}
+.ui-header-actions .ui-ask-button,.top-actions .ask-button{background:var(--ask-gradient);color:#FBF9F6;border:1px solid #A8B59A33;box-shadow:0 4px 13px #3F4E341f,inset 0 1px 0 #FBF9F624;overflow:hidden;transition:box-shadow .2s,transform .2s;min-width:126px}
+.ui-header-actions .ui-ask-button svg,.top-actions .ask-button svg{color:#FBF9F6;transition:transform .3s}
+.ui-header-actions .ui-ask-button:hover,.top-actions .ask-button:hover{box-shadow:0 6px 18px #3F4E342c,inset 0 1px 0 #FBF9F633}
+.ui-header-actions .ui-ask-button:hover svg,.top-actions .ask-button:hover svg{transform:rotate(18deg)}
+.ui-ask-button[data-chat-open=true],.top-actions .ask-button.is-docked{display:none!important}
+.ui-header-actions .ui-theme-toggle,.top-actions .theme-toggle{width:44px;height:44px;min-width:44px;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;color:var(--theme-ink);overflow:hidden;display:grid;place-items:center;position:relative;transition:color 1.2s ease}
+.ui-header-actions .ui-theme-toggle:hover,.top-actions .theme-toggle:hover{background:color-mix(in srgb,var(--theme-ink) 7%,transparent)!important}
+.ui-theme-animation,.theme-animation{width:96px!important;height:96px!important;color:var(--theme-ink);transition:color 1.25s ease}
+.ui-theme-animation svg > g [fill]:not([fill=none]),.theme-animation svg > g [fill]:not([fill=none]){fill:currentColor!important}
+.ui-theme-animation svg > g [stroke]:not([stroke=none]),.theme-animation svg > g [stroke]:not([stroke=none]){stroke:currentColor!important}
+.ui-theme-fallback,.theme-fallback{width:23px!important;height:23px!important;color:var(--theme-ink)}
+.ui-chat-page{height:calc(100dvh - 88px);min-height:430px;padding-bottom:0!important;overflow:visible}
+.ui-chat-input-area{padding:24px 30px 30px;flex-shrink:0;background:transparent;border:0;position:relative;z-index:2}
+.ask-composer,.chat-input.ask-composer{position:relative;isolation:isolate;display:flex;align-items:center;min-height:80px;width:100%;max-width:790px;margin:0 auto;padding:10px 15px;border-radius:999px;border:1px solid var(--border,var(--line));background:var(--glass);box-shadow:inset 0 1px 0 #ffffff22,0 6px 25px #15140F04;backdrop-filter:blur(24px);overflow:visible}
+.ask-composer::before{content:'';position:absolute;inset:-9px;z-index:-2;border-radius:inherit;background:conic-gradient(from var(--ask-angle),transparent 0deg,var(--ask-halo) 60deg,var(--ask-halo-light) 95deg,transparent 155deg,transparent 220deg,var(--ask-halo) 285deg,transparent 345deg);filter:blur(16px);opacity:.66;animation:ask-halo-orbit 17s linear infinite;transition:opacity .32s;pointer-events:none}
+.ask-composer::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:color-mix(in srgb,var(--bg-base,var(--bg)) 76%,transparent);pointer-events:none}
+@keyframes ask-halo-orbit{to{--ask-angle:360deg}}
+.ask-composer[data-engaged=true]::before{opacity:0;animation-play-state:paused}
+.ask-composer-input,.chat-input.ask-composer textarea{display:block;width:100%;height:56px;min-height:56px;max-height:140px;resize:none;border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;border-radius:999px;padding:16px 74px 16px 17px;color:var(--text-primary,var(--text));font:14px/24px 'Mycelium Inter',Inter,Arial,sans-serif;caret-color:var(--accent-eyebrow,var(--green));scrollbar-width:thin;margin:0}
+.ask-composer-input::placeholder,.chat-input.ask-composer textarea::placeholder{color:var(--text-secondary,var(--muted));opacity:.8}
+.ask-composer[data-engaged=true] .ask-composer-input,.chat-input.ask-composer[data-engaged=true] textarea{padding-right:74px}
+.ask-composer:has(textarea:focus){border-color:color-mix(in srgb,var(--accent-eyebrow,var(--green)) 44%,transparent)}
+.ask-dock{position:absolute;left:calc(100% - 37px);top:50%;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;min-width:44px;border-radius:50%;border:1px solid #A8B59A33;background:var(--ask-gradient);color:#FBF9F6;display:grid;place-items:center;box-shadow:0 4px 14px #3F4E342b,inset 0 1px 0 #FBF9F630;cursor:pointer;transition:left .44s cubic-bezier(.22,.72,.22,1),box-shadow .2s;z-index:2}
+.ask-dock svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ask-composer[data-engaged=true] .ask-dock{left:calc(100% - 37px)}
+.ask-dock:disabled{cursor:wait;opacity:.65}.ask-dock:hover{box-shadow:0 5px 18px #3F4E3440,inset 0 1px 0 #FBF9F640}
+.ask-composer .ask-reset{position:absolute;right:85px;top:-42px;min-height:30px;padding:5px 13px;font-size:11px}
+:root[data-ask-transfer=true] [data-ask-dock]{opacity:0;pointer-events:none}
+.ask-transfer-orb{position:fixed;z-index:10000;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid #A8B59A33;background:var(--ask-gradient);color:#FBF9F6;box-shadow:0 8px 25px #3F4E3433,inset 0 1px 0 #FBF9F633;overflow:hidden;font:14px 'Mycelium Inter',Inter,Arial,sans-serif;will-change:transform,width}
+.ask-transfer-icon{display:grid;place-items:center;flex-shrink:0;width:20px;height:20px}.ask-transfer-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.ask-transfer-text{white-space:nowrap;overflow:hidden}
+.chat-shell{padding-bottom:12px}.chat-shell .ask-composer{margin-top:18px}.chat-shell .privacy-note{margin-top:18px}
+@media(max-width:760px){.ui-chat-page{height:calc(100dvh - 79px)}}
+@media(max-width:600px){.ui-chat-page{height:calc(100dvh - 201px);min-height:360px}.ui-chat-input-area{padding:20px 20px 23px}.ask-composer,.chat-input.ask-composer{min-height:73px;border-radius:999px;padding:8px 12px}.ask-composer-input,.chat-input.ask-composer textarea{font-size:13px;min-height:54px;height:54px;padding-left:12px;padding-right:62px}.ask-composer[data-engaged=true] .ask-composer-input,.chat-input.ask-composer[data-engaged=true] textarea{padding-right:62px}.ask-dock{width:41px;height:41px;min-width:41px;left:calc(100% - 33px)}.ask-composer[data-engaged=true] .ask-dock{left:calc(100% - 33px)}.ui-header-actions .ui-ask-button,.top-actions .ask-button{min-width:108px}.ui-theme-animation,.theme-animation{width:88px!important;height:88px!important}.ui-header-actions .ui-theme-toggle,.top-actions .theme-toggle{width:39px;height:39px;min-width:39px}.ask-composer::before{inset:-6px;filter:blur(13px);opacity:.55}}
+@media(prefers-reduced-motion:reduce){body::before,body::after{animation:none!important;will-change:auto}.ask-composer::before{animation:none!important;opacity:.25}*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}.ask-composer[data-engaged=true]::before{opacity:0}}

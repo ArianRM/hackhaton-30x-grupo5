@@ -1,37 +1,13 @@
 import { STAGES } from "@/lib/stages";
+import { IconCheck } from "./icons";
 
-/** Deal progress across the sales stages. `compact` is the one-line version used in lists. */
+/** Stage-based progress, not a predicted probability of closing. */
 export default function StageBar({ etapa, perdido, compact }: { etapa: number; perdido: boolean; compact?: boolean }) {
-  const label = perdido ? `Perdido en ${STAGES[etapa]}` : etapa === STAGES.length - 1 ? "Cerrado" : STAGES[etapa];
-  if (compact) {
-    return (
-      <div className="min-w-[140px]" aria-label={`Avance: ${label}`}>
-        <div className="flex gap-1" aria-hidden>
-          {STAGES.map((s, i) => (
-            <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= etapa ? (perdido ? "bg-danger/70" : "bg-[#4fa865]") : "bg-white/10"}`} />
-          ))}
-        </div>
-        <div className="mt-1 text-xs text-ink-2">{label}</div>
-      </div>
-    );
-  }
-  return (
-    <ol className="grid grid-cols-4 gap-2" aria-label={`Avance: ${label}`}>
-      {STAGES.map((s, i) => {
-        const done = i < etapa || (i === etapa && etapa === STAGES.length - 1);
-        const current = i === etapa && !done;
-        return (
-          <li key={s}>
-            <div className={`h-2 rounded-full ${i <= etapa ? (perdido ? "bg-danger/70" : "bg-[#4fa865]") : "bg-white/10"}`} />
-            <div className={`mt-2 flex items-center gap-1.5 text-xs ${i <= etapa ? "text-ink" : "text-ink-2"}`}>
-              {done && <span aria-hidden>✓</span>}
-              {current && <span className={`h-1.5 w-1.5 rounded-full ${perdido ? "bg-danger" : "bg-cta"}`} aria-hidden />}
-              {s}
-              {current && <span className="sr-only">(etapa actual)</span>}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
+  const stage=Math.max(0,Math.min(etapa,STAGES.length-1));
+  const label=perdido?`Perdido en ${STAGES[stage]}`:STAGES[stage];
+  const tone=perdido||stage===0?'prospect':stage===STAGES.length-1?'active':'progress';
+  return <div className={`ui-stage-progress${compact?' is-compact':''}`} data-tone={tone}>
+    <div className="ui-stage-track" role="progressbar" aria-label="Avance comercial" aria-valuemin={0} aria-valuemax={STAGES.length} aria-valuenow={stage+1} aria-valuetext={`${label}, etapa ${stage+1} de ${STAGES.length}`}><span style={{width:`${(stage+1)/STAGES.length*100}%`}}/></div>
+    {compact?<span className="ui-stage-compact-label">{label}</span>:<ol className="ui-stage-labels" aria-label="Etapas comerciales">{STAGES.map((name,i)=><li key={name} data-complete={i<stage||i===stage&&stage===STAGES.length-1} aria-current={i===stage?'step':undefined}><span>{i<stage||i===stage&&stage===STAGES.length-1?<IconCheck/>:String(i+1).padStart(2,'0')}</span>{name}</li>)}</ol>}
+  </div>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import PitchApproval from "./PitchApproval";
 import { useState } from "react";
 import { parseViz, type Estado, type EstadoPaso, type VizBlock } from "@/lib/viz";
 import { IconCopy } from "./icons";
@@ -236,6 +237,8 @@ function render(b: VizBlock, onOpen: Open) {
       return <Candado b={b} />;
     case "areas":
       return <Areas b={b} />;
+    case "aprobacion-pitch":
+      return <PitchApproval/>;
     case "borrador":
       return <Borrador b={b} />;
     case "confirmar":

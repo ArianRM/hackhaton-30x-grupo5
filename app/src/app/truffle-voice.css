@@ -1,0 +1,19 @@
+/* The microphone unfolds beside the landed ask orb, within the same composer. */
+.ask-composer:has(.truffle-mic-dock) .ask-composer-input{padding-right:135px}
+.truffle-mic-dock{position:absolute;right:82px;top:50%;transform:translate(0,-50%) scale(1);width:38px;height:38px;display:grid;place-items:center;padding:0;border-radius:50%;color:var(--accent-eyebrow);border:1px solid var(--border);background:var(--control);box-shadow:var(--control-shadow);z-index:2;opacity:1;transition:transform .5s cubic-bezier(.22,.72,.22,1) .3s,opacity .25s .3s,box-shadow .2s;animation:truffle-mic-arrive .55s cubic-bezier(.22,.72,.22,1) .2s backwards}
+.truffle-mic-dock svg{width:18px;height:18px}
+.truffle-mic-dock:hover{box-shadow:inset 2px 2px 5px #55674612,inset -2px -2px 5px #ffffff33}
+.truffle-mic-dock:disabled{opacity:.5;cursor:wait}
+:root[data-ask-transfer=true] .truffle-mic-dock{opacity:0;transform:translate(35px,-50%) scale(.25);pointer-events:none;transition-delay:0s;animation:none}
+.truffle-mic-dock.is-recording{background:#a95b41;color:#fbf9f6;box-shadow:0 0 0 5px #a95b4115}
+@keyframes truffle-mic-arrive{from{opacity:0;transform:translate(35px,-50%) scale(.25)}to{opacity:1;transform:translate(0,-50%) scale(1)}}
+.truffle-voice-status{position:absolute;left:18px;right:130px;bottom:calc(100% + 9px);display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:10px;color:var(--text-secondary);line-height:1.5;pointer-events:none}
+.truffle-voice-status:empty{display:none}
+.truffle-voice-status button{pointer-events:auto;font-size:10px;text-decoration:underline;text-underline-offset:3px;color:var(--accent-eyebrow)}
+.voice-record-dot{width:6px;height:6px;border-radius:50%;background:#a95b41;animation:voice-pulse 1.4s ease-in-out infinite}
+.truffle-voice-error{font-size:9px;max-width:100%;color:var(--text-secondary)}
+:root[data-truffle-speaking=true] .ui-truffle-portrait{animation:voice-character 1.7s ease-in-out infinite;box-shadow:0 0 0 7px #a8b59a22,0 0 24px #55674622}
+@keyframes voice-pulse{50%{opacity:.35;transform:scale(.8)}}
+@keyframes voice-character{50%{transform:translateY(-2px) scale(1.02)}}
+@media(max-width:600px){.truffle-mic-dock{right:73px;width:35px;height:35px}.truffle-mic-dock svg{width:16px;height:16px}.ask-composer:has(.truffle-mic-dock) .ask-composer-input{padding-right:119px}.truffle-voice-status{font-size:9px;left:12px;right:90px;gap:3px 8px}.truffle-voice-status button{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.truffle-mic-dock,.voice-record-dot,:root[data-truffle-speaking=true] .ui-truffle-portrait{animation:none;transition:none}}

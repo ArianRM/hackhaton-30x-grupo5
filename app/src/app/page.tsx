@@ -1,5 +1,7 @@
 "use client";
 
+import { PITCH_DEMO } from "@/lib/pitch-config";
+import { PitchApprovalSummary } from "@/components/PitchApproval";
 import Link from "next/link";
 import { useState } from "react";
 import type { ClientDossier } from "@/lib/clients";
@@ -8,6 +10,7 @@ import { useBrainMap, useProfile, relativeDay } from "@/lib/useBrain";
 import { contactChip, etapaChip, useClients } from "@/lib/useClients";
 import { shortDate } from "@/lib/sources";
 import SourceDrawer from "@/components/SourceDrawer";
+import OnboardingGlyph from "@/components/OnboardingGlyph";
 import { IconArrowRight } from "@/components/icons";
 
 type Filtro = "todos" | "atencion" | "reunion";
@@ -66,7 +69,7 @@ export default function MisClientes() {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10">
+    <div className="ui-clients-home mx-auto max-w-5xl px-6 py-10">
       <div className="eyebrow">Mis clientes</div>
       <h1 className="serif mt-2 text-[40px] leading-tight">Hola, {nombre}</h1>
       {clients ? (
@@ -78,14 +81,20 @@ export default function MisClientes() {
         <p className="mt-2 animate-pulse text-ink-2">Leyendo tus fuentes…</p>
       )}
 
+      {clients?.some(c=>c.slug==="casa-verde")&&<PitchApprovalSummary/>}
+      {PITCH_DEMO&&clients&&<div className="pitch-value-strip">
+        {profile?.connected.includes("whatsapp")&&<Link href="/preguntar?caso=retomar&q=Qu%C3%A9%20qued%C3%B3%20pendiente%20con%20Caf%C3%A9%20Altura"><small>Para hoy · Café Altura</small><strong>Retoma la ficha técnica pendiente</strong><span>Seguimiento de compromisos →</span></Link>}
+        {profile?.connected.includes("drive")&&<Link href="/preguntar?caso=rescatar&q=Qu%C3%A9%20oportunidades%20puedo%20recuperar"><small>Valor por capturar</small><strong>2 oportunidades para tu pipeline</strong><span>Hostal La Ceiba y Panadería Trigal →</span></Link>}
+      </div>}
+
       {ev && (
-        <Link data-tour="home-dia" href={`/preguntar?q=${encodeURIComponent(guided)}&caso=preparar`} className="panel-decide mt-8 flex flex-wrap items-center justify-between gap-4 p-5 transition hover:brightness-110">
+        <Link data-tour="home-dia" href={`/preguntar?q=${encodeURIComponent(guided)}&caso=preparar`} className="ui-next-meeting panel-decide mt-8 flex flex-wrap items-center justify-between gap-4 p-5 transition hover:brightness-110">
           <div>
-            <div className="eyebrow text-[11px]">Próxima reunión · {relativeDay(ev.date, map!.today)} a las {ev.time}</div>
+            <div className="eyebrow text-[11px]"><OnboardingGlyph kind="calendar"/>Próxima reunión · {relativeDay(ev.date, map!.today)} a las {ev.time}</div>
             <div className="serif mt-1 text-[22px]">{ev.empresa} · {ev.title}</div>
             <div className="text-[13px] text-ink-2">{ev.attendees}</div>
           </div>
-          <span className="btn-cta">✦ Ver el briefing</span>
+          <span className="btn-cta"><OnboardingGlyph kind="calendar"/>Ver el briefing<IconArrowRight/></span>
         </Link>
       )}
 
@@ -104,7 +113,7 @@ export default function MisClientes() {
           ))}
         </div>
 
-        <div className="mt-4 overflow-hidden rounded-[16px] border border-line">
+        <div className="ui-client-list mt-4 overflow-hidden"><div className="ui-client-list-head" aria-hidden="true"><span>Cliente y contacto</span><span>Próximo paso</span><span>Seguimiento</span></div>
           {clients === undefined && <div className="m-4 h-24 animate-pulse rounded-[10px] bg-white/[0.03]" />}
           {clients === null && <p className="p-5 text-danger">No pude cargar tus clientes.</p>}
           {clients && visibles.length === 0 && <p className="p-5 text-[13px] text-ink-2">No hay clientes en este filtro.</p>}
@@ -117,24 +126,24 @@ export default function MisClientes() {
               <Link
                 key={c.slug}
                 href={`/clientes/${c.slug}`}
-                className="group grid gap-3 border-b border-line px-5 py-4 transition last:border-0 hover:bg-white/[0.03] md:grid-cols-[1.2fr_1.5fr_auto] md:items-center"
+                className="ui-client-row group"
               >
-                <div className="min-w-0">
+                <div className="ui-client-identity min-w-0"><span className="ui-client-initials" aria-hidden="true">{c.empresa.split(" ").map(word=>word[0]).slice(0,2).join("")}</span><div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="serif text-[19px]">{c.empresa}</span>
-                    <span className={`chip ${est.cls}`}>{est.label}</span>
+                    <span className={`ui-client-stage-label ${est.cls}`}>{est.label}</span>
                   </div>
                   <div className="mt-0.5 truncate text-xs text-ink-2">
                     {c.contactoPrincipal !== "no consta" ? c.contactoPrincipal : "Contacto no consta"}
                   </div>
-                </div>
+                </div></div>
                 <div className="min-w-0 text-[13px]">
-                  <div className="text-xs text-ink-2">Próximo paso</div>
+                  <div className="ui-client-next-label text-xs text-ink-2"><OnboardingGlyph kind={c.proximoEvento?"calendar":"progress"}/>Próximo paso</div>
                   <div className="truncate">{paso || <span className="text-ink-2">No consta</span>}</div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                  {vencidos > 0 && <span className="chip chip-danger">{vencidos} {vencidos === 1 ? "vencido" : "vencidos"}</span>}
-                  {c.dependeDeLaura && <span className="chip chip-laura" title={c.dependeMotivo}>Depende de Laura</span>}
+                  {vencidos > 0 && <span className="chip chip-danger"><OnboardingGlyph kind="warning"/>{vencidos} {vencidos === 1 ? "vencido" : "vencidos"}</span>}
+                  {c.dependeDeLaura && <span className="chip chip-laura" title={c.dependeMotivo}><OnboardingGlyph kind="equipo"/>Depende de Laura</span>}
                   {!vencidos && !c.dependeDeLaura && !c.perdido && <span className={`chip ${contacto.cls}`}>{contacto.label}</span>}
                   <IconArrowRight className="hidden h-4 w-4 text-ink-2 transition group-hover:translate-x-0.5 group-hover:text-ink md:block" />
                 </div>

@@ -1,3 +1,4 @@
+import { PITCH_DEMO } from "@/lib/pitch-config";
 import { runAgent } from "@/lib/agent";
 import { parseConnected } from "@/lib/connected";
 import type { Profile } from "@/lib/profile";
@@ -9,6 +10,7 @@ const clip = (v: unknown, n = 400) => (typeof v === "string" ? v.slice(0, n) : u
 
 // Streams newline-delimited JSON ChatEvents to the client.
 export async function POST(req: Request) {
+  if(PITCH_DEMO)return Response.json({error:"Modo demo: usa el recorrido guiado; no se realizan envíos ni cambios al backend."},{status:405});
   let body: { prompt?: unknown; sessionId?: unknown; connected?: unknown; profile?: Record<string, unknown>; modo?: unknown };
   try {
     body = await req.json();

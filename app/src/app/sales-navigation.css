@@ -1,0 +1,57 @@
+/* Generous spacing and an individual circular surface for each sales shortcut. */
+.ui-mobile-navigation,.ui-sales-label{display:none}
+.ui-team-divider{margin:14px 0}
+.ui-sales-pill{width:68px;gap:18px;padding:17px 8px}
+.ui-sales-pill .ui-rail-link{width:52px;height:52px;background:transparent}
+.ui-sales-disc{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#ffffff0d;border:1px solid #ffffff22;box-shadow:inset 0 1px 0 #ffffff0a;transition:background .2s,border-color .2s,transform .2s;flex-shrink:0}
+.ui-sales-pill .ui-rail-link:hover,.ui-sales-pill .ui-rail-link:focus-visible{background:transparent}
+.ui-sales-pill .ui-rail-link:hover .ui-sales-disc,.ui-sales-pill .ui-rail-link:focus-visible .ui-sales-disc{background:#ffffff19;border-color:#ffffff48;transform:translateY(-1px)}
+:root[data-theme=dark] .ui-sales-disc{background:#15140f06;border-color:#15140f18;box-shadow:inset 0 1px 0 #fff}
+:root[data-theme=dark] .ui-sales-pill .ui-rail-link:hover,:root[data-theme=dark] .ui-sales-pill .ui-rail-link:focus-visible{background:transparent}
+:root[data-theme=dark] .ui-sales-pill .ui-rail-link:hover .ui-sales-disc,:root[data-theme=dark] .ui-sales-pill .ui-rail-link:focus-visible .ui-sales-disc{background:#15140f0d;border-color:#15140f30}
+.ui-sales-pill .ui-rail-count{top:0;right:-2px;min-width:18px;height:18px;font-size:10px}
+@media(min-width:601px) and (max-height:800px){.ui-primary-nav{gap:3px}.ui-primary-nav .ui-rail-link{height:37px}.ui-team-divider{margin:10px 0}.ui-sales-pill{gap:12px;padding:13px 8px}.ui-sales-pill .ui-rail-link{height:46px}.ui-sales-disc{width:44px;height:44px}.ui-rail-bottom{padding-top:10px}}
+@media(max-width:600px){
+ .ui-rail{left:0;right:0;bottom:0;width:100%;height:auto;min-height:96px;justify-content:center;padding:9px 14px calc(9px + env(safe-area-inset-bottom));border:0;background:transparent!important;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+ .ui-rail .ui-primary-nav{display:none!important}
+ .ui-sales-pill{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:420px;gap:5px;padding:10px 9px;border-radius:34px;pointer-events:auto;box-shadow:0 8px 30px #15140f1a,inset 0 1px 0 #ffffff18}
+ .ui-sales-pill .ui-rail-link{display:flex;flex-direction:column;gap:5px;width:100%;height:62px;padding:0;border-radius:22px}
+ .ui-sales-disc{width:40px;height:40px}
+ .ui-sales-pill .ui-sales-icon{width:29px;height:29px}
+ .ui-sales-pill .ui-agent{width:31px;height:31px}
+ .ui-sales-label{display:block;max-width:100%;font-size:10px;font-weight:500;line-height:1.4;letter-spacing:0;white-space:nowrap}
+ .ui-sales-pill .ui-rail-count{top:-1px;right:calc(50% - 29px);min-width:17px;height:17px;font-size:9px}
+ .ui-sales-pill .ui-tooltip{display:none}
+ .ui-main{padding-bottom:112px}
+ .ui-shell.is-chat .ui-main{padding-bottom:calc(106px + env(safe-area-inset-bottom))}
+ .ui-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px 10px;padding:14px 16px 12px;height:134px}
+ .ui-mobile-logo{grid-column:1;grid-row:1;min-width:0}
+ .ui-mobile-logo img{width:112px;height:auto}
+ .ui-header-actions{grid-column:3;grid-row:1;gap:6px;margin-left:0}
+ .ui-header-actions .ui-ask-button{display:none}
+ .ui-header-search{grid-column:1/-1;grid-row:2;order:initial}
+ .ui-mobile-navigation{display:block;grid-column:2;grid-row:1}
+ .ui-mobile-menu-button{display:flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 11px;border-radius:99px;border:1px solid var(--border);background:var(--glass);color:var(--text-primary);font-size:12px}
+ .ui-mobile-menu-button svg{width:17px;height:17px}
+ .ui-mobile-menu-button[aria-expanded=true]{background:var(--active)}
+ .ui-mobile-menu-panel{position:absolute;top:72px;left:16px;right:16px;padding:10px;display:grid;gap:3px;border:1px solid var(--border);border-radius:22px;background:var(--bg-base);box-shadow:0 16px 48px #15140f14;z-index:50}
+ .ui-mobile-menu-panel a{display:flex;align-items:center;gap:13px;padding:13px 14px;border-radius:13px;font-size:14px;line-height:1.5;color:var(--text-secondary)}
+ .ui-mobile-menu-panel a svg{width:20px;height:20px;flex-shrink:0}
+ .ui-mobile-menu-panel a[aria-current=page],.ui-mobile-menu-panel a:hover{background:var(--active);color:var(--text-primary)}
+ .ui-mobile-menu-button:focus-visible,.ui-mobile-menu-panel a:focus-visible{outline:2px solid var(--accent-eyebrow);outline-offset:3px}
+ .ui-chat-input-area{padding-bottom:15px}
+}
+@media(max-width:360px){.ui-header{gap:10px 6px;padding-left:12px;padding-right:12px}.ui-mobile-logo img{width:98px}.ui-mobile-menu-button{padding:0 8px}.ui-sales-label{font-size:9px}}
+
+/* Persistent moss capsule and ivory surfaces, in both themes. */
+:root .ui-sales-pill,:root[data-theme=dark] .ui-sales-pill{background:linear-gradient(160deg,#556746,color-mix(in srgb,#556746 88%,#A8B59A));border:1px solid #a8b59a70;box-shadow:inset 0 1px 0 #f6f2eb40,0 8px 22px #15140f14}
+:root .ui-sales-pill .ui-rail-link,:root[data-theme=dark] .ui-sales-pill .ui-rail-link{color:#F6F2EB}
+:root .ui-sales-pill .ui-rail-link:not(.ui-truffle-link) .ui-sales-disc,:root[data-theme=dark] .ui-sales-pill .ui-rail-link:not(.ui-truffle-link) .ui-sales-disc{background:#F6F2EB;border:1px solid #ffffffcc;box-shadow:inset 0 1px 1px #fff,0 3px 8px #15140f12}
+:root .ui-sales-pill .ui-rail-link:not(.ui-truffle-link):hover .ui-sales-disc,:root[data-theme=dark] .ui-sales-pill .ui-rail-link:not(.ui-truffle-link):hover .ui-sales-disc{background:#FBF9F6;border-color:#fff;box-shadow:inset 0 1px 1px #fff,0 4px 10px #15140f20}
+:root .ui-sales-pill .ui-rail-link:focus-visible .ui-sales-disc{outline:2px solid #F6F2EB;outline-offset:3px}
+:root .ui-sales-pill .ui-sales-icon{width:26px;height:26px}
+:root .ui-sales-pill .ui-rail-count,:root[data-theme=dark] .ui-sales-pill .ui-rail-count{background:#F6F2EB;color:#15140F;box-shadow:0 0 0 2px #556746}
+:root .ui-sales-pill .ui-truffle-link .ui-sales-disc{background:#f6f2eb1a;border-color:#f6f2eb66}
+@media(max-width:600px){:root .ui-sales-pill .ui-sales-icon{width:23px;height:23px}}
+@media(min-width:601px){.ui-sales-pill{margin-top:auto}.ui-rail-bottom{margin-top:12px;padding-top:0}}
+@media(min-width:601px) and (max-height:700px){.ui-rail{padding-top:12px;padding-bottom:12px;gap:7px}.ui-brand-link{margin-bottom:12px!important}.ui-primary-nav{gap:3px}.ui-primary-nav .ui-rail-link{height:33px}.ui-team-divider{margin:8px 0}.ui-sales-pill{gap:9px;padding:12px 8px}.ui-sales-pill .ui-rail-link{height:42px}.ui-sales-disc{width:40px;height:40px}.ui-rail-bottom{margin-top:8px}}

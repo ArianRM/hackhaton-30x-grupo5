@@ -44,3 +44,14 @@ next-env.d.ts
 
 !.env.example
 /.next-check/
+/.next-verify/
+/.next-team-api/
+
+/.next-map-3d/
+
+/.next-pitch/
+
+/.next-voice/
+
+/.voice-check/
+/.next-mobile/

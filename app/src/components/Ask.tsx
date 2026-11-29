@@ -1,10 +1,12 @@
 "use client";
 
+import { PREDECESSOR, DEFAULT_EMPLOYEE, PITCH_DEMO } from "@/lib/pitch-config";
 import { useSearchParams } from "next/navigation";
 import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import Link from "next/link";
+import Image from "next/image";
 import type { ChatEvent } from "@/lib/agent";
 import { chipLabel, SOURCES } from "@/lib/sources";
 import { useBrainMap, useEstado, useProfile } from "@/lib/useBrain";
@@ -15,20 +17,13 @@ import SourceDrawer from "./SourceDrawer";
 import Viz from "./Viz";
 import { citedPaths, vizToMarkdown } from "@/lib/viz";
 import { CASE_INFO, ESTIMATE_MIN, guessCaso, MODULES, parseCaso, type Caso } from "@/lib/modules";
+import { IconCopy, IconDownload, IconMail, IconThumbDown, IconThumbUp, IconSpark } from "./icons";
+import TruffleVoice from "./TruffleVoice";
+import { speechText } from "@/lib/truffle-speech";
+import { readPitchState } from "@/lib/pitch-store";
+import { pitchAnswer, isPreparedPitchQuestion } from "@/lib/pitch-content";
 import { DEMO_BRIEFING_QUESTION, DEMO_STEPS, demoBriefing, isDemoBriefing } from "@/lib/demo";
-import { IconCopy, IconDownload, IconMail, IconThumbDown, IconThumbUp } from "./icons";
-
-type Message = {
-  role: "user" | "assistant";
-  text: string;
-  steps: string[];
-  question?: string;
-  caso?: Caso;
-  durationMs?: number;
-  error?: string;
-  pending?: boolean;
-  feedback?: "ok" | "bad" | "sent";
-};
+import { readChatMemory, saveChatMemory, type ChatMessage as Message } from "@/lib/chat-memory";
 
 const CEREBRO_SUGGESTIONS = [
   "¿Quién aprueba un descuento mayor al 5% y cómo se pide?",
@@ -42,6 +37,14 @@ const PATH_RE = /^[\w./ áéíóúñ-]+\.md$/i;
 
 /** Chat. "truffle" is the sales assistant with its cases; "cerebro" answers about the whole organization. */
 export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro" }) {
+  const params=useSearchParams();
+  const {profile,ready}=useProfile();
+  if(!ready)return null;
+  const conversationKey=JSON.stringify([modo,modo==="cerebro"?"cerebro":parseCaso(params.get("caso"))??"general",profile?.nombre,profile?.completedAt,profile?.connected,profile?.finanzas]);
+  return <CaseChat key={conversationKey} modo={modo} conversationKey={conversationKey}/>;
+}
+
+function CaseChat({modo,conversationKey}:{modo:"truffle"|"cerebro";conversationKey:string}){
   const params = useSearchParams();
   const initialQ = params.get("q") ?? "";
   const cerebro = modo === "cerebro";
@@ -49,23 +52,40 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
   const { profile, ready } = useProfile();
   const map = useBrainMap(profile);
   const estado = useEstado();
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<Message[]>(()=>readChatMemory(conversationKey)?.messages??[]);
+  const [input, setInput] = useState(()=>readChatMemory(conversationKey)?.input??"");
   const [busy, setBusy] = useState(false);
+  const [voiceActive,setVoiceActive]=useState(false);
+  const [engaged, setEngaged] = useState(()=>readChatMemory(conversationKey)?.engaged??false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [open, setOpen] = useState<{ file: string; cita?: string } | null>(null);
-  const sessionId = useRef<string | undefined>(undefined);
+  const sessionId = useRef<string | undefined>(readChatMemory(conversationKey)?.sessionId);
   const abortRef = useRef<AbortController | null>(null);
+  const sendPendingRef=useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const sentInitial = useRef<string | null>(null);
+  const conversationRef = useRef<HTMLDivElement>(null);
+  const followConversation = useRef(true);
+  const sentInitial = useRef<string | null>(readChatMemory(conversationKey)?.sentInitial??null);
+  const voiceDraft=useRef("");
+  const latest=useRef({messages,input,engaged,voiceActive});
+  useEffect(()=>{latest.current={messages,input,engaged,voiceActive}},[messages,input,engaged,voiceActive]);
+  useEffect(()=>()=>{
+    abortRef.current?.abort();abortRef.current=null;sendPendingRef.current=false;
+    const snapshot=latest.current;
+    saveChatMemory(conversationKey,{...snapshot,input:snapshot.voiceActive?voiceDraft.current:snapshot.input,sessionId:sessionId.current,sentInitial:sentInitial.current});
+  },[conversationKey]);
 
   const connected = profile?.connected ?? SOURCES.map((s) => s.id);
   const missing = SOURCES.filter((s) => !connected.includes(s.id));
   const access = accessQs(profile ?? { connected });
-  const nombre = profile?.nombre?.trim() || "Sofía";
+  const nombre = profile?.nombre?.trim() || DEFAULT_EMPLOYEE;
   const onOpen = (file: string, cita?: string) => setOpen({ file, cita });
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const conversation = conversationRef.current;
+    if (!conversation) return;
+    if (messages.length===0) conversation.scrollTop=0;
+    else if (followConversation.current) conversation.scrollTop = conversation.scrollHeight;
   }, [messages]);
 
   // A question coming from the search box or the home CTA is sent once.
@@ -77,24 +97,46 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
   }, [ready, initialQ]);
 
   function updateLast(fn: (m: Message) => Message) {
-    setMessages((prev) => [...prev.slice(0, -1), fn(prev[prev.length - 1])]);
+    setMessages((prev) => prev.length ? [...prev.slice(0, -1), fn(prev[prev.length - 1])] : prev);
   }
   function updateAt(i: number, fn: (m: Message) => Message) {
     setMessages((prev) => prev.map((m, j) => (j === i ? fn(m) : m)));
   }
 
-  async function send(prompt: string, forced?: Caso) {
+  async function send(prompt: string, forced?: Caso, source:"text"|"voice"="text") {
     const text = prompt.trim();
-    if (!text || busy) return;
+    if (!text || busy || sendPendingRef.current) return;
+    sendPendingRef.current=true;
+    followConversation.current = true;
     const c = cerebro ? undefined : forced ?? guessCaso(text);
     setInput("");
     setBusy(true);
-    setMessages((prev) => [...prev, { role: "user", text, steps: [] }, { role: "assistant", text: "", steps: [], pending: true, question: text, caso: c }]);
+    setMessages((prev) => [...prev, { role: "user", text, steps: [], respondWithVoice:source==="voice" }, { id:crypto.randomUUID(), respondWithVoice:source==="voice", role: "assistant", text: "", steps: [], pending: true, question: text, caso: c }]);
 
     const controller = new AbortController();
     abortRef.current = controller;
     const started = performance.now();
 
+    if(PITCH_DEMO){
+      try{
+        if(isPreparedPitchQuestion(text)){
+          const parts=pitchAnswer(text,c,connected,!!profile?.finanzas).split("\n\n");let shown="";
+          for(const part of parts){controller.signal.throwIfAborted();shown+=(shown?"\n\n":"")+part;updateLast(m=>({...m,caso:c,text:shown,steps:["Recorrido del pitch · Datos de ejemplo"]}));await new Promise(resolve=>setTimeout(resolve,85))}
+        }
+        else{
+          const response=await fetch("/truffle-api/question",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({prompt:text,caso:c,connected,approval:readPitchState().approval.status,history:messages.filter(m=>!m.error&&!m.pending).slice(-6).map(m=>({role:m.role,text:(m.role==="assistant"?speechText(m.text.replace(/\n\nFuentes:[\s\S]*$/,"")):m.text).slice(0,1500)}))})});
+          if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"No pude preparar la respuesta adicional.")}
+          if(!response.body)throw new Error("No llegó la respuesta del asistente.");
+          const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",complete=false;
+          const consume=(line:string)=>{if(!line.trim())return;const event=JSON.parse(line) as {type:string;text?:string;message?:string};if(event.type==="replace")updateLast(m=>({...m,text:event.text??"",steps:["Truffle · conversación del caso con fuentes autorizadas"]}));else if(event.type==="error")throw new Error(event.message||"La respuesta se interrumpió.");else if(event.type==="done")complete=true};
+          try{for(;;){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});const lines=buffer.split("\n");buffer=lines.pop()??"";for(const line of lines)consume(line)}buffer+=decoder.decode();if(buffer.trim())consume(buffer);if(!complete)throw new Error("La respuesta se interrumpió antes de terminar.")}
+          finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+
+        }
+      }catch(error){if(!controller.signal.aborted){setInput(text);updateLast(m=>({...m,text:"",error:error instanceof Error?error.message:"No pude responder esta pregunta."}))}}
+      finally{if(abortRef.current===controller){updateLast(m=>({...m,pending:false}));setBusy(false);sendPendingRef.current=false;abortRef.current=null}}
+      return;
+    }
     // Star case: the Casa Verde briefing is preloaded so the demo always shows a complete answer.
     if (!cerebro && (c === "preparar" || c === undefined) && isDemoBriefing(text)) {
       for (const step of DEMO_STEPS) {
@@ -105,6 +147,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
       if (!controller.signal.aborted) updateLast((m) => ({ ...m, caso: "preparar", text: demoBriefing(!!profile?.finanzas), durationMs: performance.now() - started }));
       updateLast((m) => ({ ...m, pending: false }));
       setBusy(false);
+      sendPendingRef.current=false;
       abortRef.current = null;
       return;
     }
@@ -144,19 +187,21 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
     } finally {
       updateLast((m) => ({ ...m, pending: false }));
       setBusy(false);
+      sendPendingRef.current=false;
       abortRef.current = null;
     }
   }
 
   function reset() {
     abortRef.current?.abort();
+    abortRef.current=null;sendPendingRef.current=false;setBusy(false);
     sessionId.current = undefined;
     setMessages([]);
   }
 
   async function sendFeedback(i: number, ok: boolean, note = "") {
     const m = messages[i];
-    await fetch("/api/feedback", {
+    if (!PITCH_DEMO) await fetch("/api/feedback", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ok, text: note, context: m.question ?? "" }),
@@ -180,19 +225,22 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
     ];
     if (caso === "preparar") return preparar;
     if (caso === "retomar") {
-      const fromData = withPending.slice(0, 2).map((c) => `¿Qué le prometió Laura a ${c} y qué falta?`);
-      return fromData.length ? fromData : ["¿Qué le prometió Laura a Café Altura y qué falta?", "¿Qué acuerdos con Casa Verde siguen pendientes?"];
+      const fromData = withPending.slice(0, 2).map((c) => `¿Qué le prometió ${PREDECESSOR} a ${c} y qué falta?`);
+      return fromData.length ? fromData : [`¿Qué le prometió ${PREDECESSOR} a Café Altura y qué falta?`, "¿Qué acuerdos con Casa Verde siguen pendientes?"];
     }
     if (caso === "rescatar") return ["¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?", "¿Y en los últimos 12 meses?"];
     if (caso === "traspaso") return clientes.slice(0, 4).map((e) => `Me pasaron ${e}. Hazme el resumen de traspaso.`);
-    return [preparar[0], withPending[0] ? `¿Qué le prometió Laura a ${withPending[0]} y qué falta?` : "", "¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?"].filter(Boolean);
+    return [preparar[0], withPending[0] ? `¿Qué le prometió ${PREDECESSOR} a ${withPending[0]} y qué falta?` : "", "¿Qué clientes nos pidieron cotización en los últimos 6 meses y no cerramos?"].filter(Boolean);
   })();
 
   return (
     <VizCtx.Provider value={{ onOpen, estado, nombre, ask: (p) => void send(p, caso) }}>
-    <div className="flex h-[calc(100dvh-57px)] flex-col">
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-6 py-8">
+    <div className="ui-chat-page flex flex-col" data-empty={messages.length===0} data-mode={modo}>
+      <div className="ui-chat-history min-h-0 flex-1 overflow-y-auto" ref={conversationRef} onScroll={event => {
+        const node = event.currentTarget;
+        followConversation.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+      }}>
+        <div className="ui-conversation-content mx-auto max-w-3xl px-6 py-8">
           {ready && !profile?.completedAt && (
             <div className="card-2 mb-6 flex items-center justify-between gap-3 p-4 text-[13px]">
               <span className="text-ink-2">Aún no hiciste el onboarding: uso todas las fuentes de ejemplo.</span>
@@ -207,9 +255,10 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
           )}
 
           {messages.length === 0 ? (
-            <div className="pt-6">
-              <div className="eyebrow">{cerebro ? "Cerebro de Mycelium" : caso ? CASE_INFO[caso].eyebrow : "Pregúntale"}</div>
-              <h1 className="serif mt-2 text-[36px] leading-tight">{cerebro ? "Pregúntale a toda la organización" : caso ? CASE_INFO[caso].title : "¿En qué te ayudo hoy?"}</h1>
+            <div className="ui-truffle-welcome">
+              {!cerebro && <div className="ui-truffle-portrait"><Image src="/brand/avatars/truffle.webp" width={96} height={96} alt="Truffle, tu compañero de ventas" unoptimized loading="eager" /></div>}
+              <div className="eyebrow">{cerebro ? "Cerebro de Mycelium" : caso ? CASE_INFO[caso].eyebrow : "Soy Truffle"}</div>
+              <h1 className="serif mt-2 text-[36px] leading-tight">{cerebro ? "Pregúntale a toda la organización" : caso ? CASE_INFO[caso].title : `¿Qué hacemos avanzar hoy, ${nombre}?`}</h1>
               <p className="mt-2 text-ink-2">
                 {cerebro
                   ? "Clientes, equipo, políticas, procesos, operaciones o finanzas: busco en todo lo que la organización sabe y te respondo con la fuente de cada dato. Si no está en ninguna parte, te lo digo y te sugiero a quién preguntar."
@@ -225,33 +274,39 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
                   <Link
                     key={m.id}
                     href={`/preguntar?caso=${m.id}`}
+                    aria-label={m.name}
                     aria-current={caso === m.id ? "page" : undefined}
                     className={`inline-flex items-center gap-2 rounded-[10px] border px-3 py-1.5 text-[13px] transition ${caso === m.id ? "border-cta/60 bg-cta/10 text-ink" : "border-line text-ink-2 hover:text-ink"}`}
                   >
                     <span className="h-2 w-2 rounded-full" style={{ background: m.color }} aria-hidden />
-                    {m.name}
+                    <span className="ui-case-name-long">{m.name}</span><span className="ui-case-name-short" aria-hidden="true">{({preparar:"Briefing",retomar:"Seguimiento",rescatar:"Reactivación"} as Record<string,string>)[m.id]}</span>
                   </Link>
                 ))}
               </nav>
               )}
-              <div className="mt-8 grid gap-3" data-tour="ask-sugerencias">
+              <div className="ui-chat-suggestions" data-tour="ask-sugerencias">
                 {suggestions.map((s) => (
-                  <button key={s} onClick={() => send(s, caso)} className="card-2 p-4 text-left text-[14px] transition hover:border-cta/50">
-                    {s}
+                  <button key={s} onClick={() => send(s, caso)} className="ui-chat-suggestion" title={s}>
+                    <IconSpark /><span>{s}</span>
                   </button>
                 ))}
                 {!map && !cerebro && <div className="h-14 animate-pulse rounded-[10px] bg-white/5" />}
               </div>
             </div>
           ) : (
-            <div className="space-y-8">
+            <div className="ui-message-list space-y-8" role="log" aria-label={cerebro ? "Conversación con Mycelium" : "Conversación con Truffle"} aria-live="polite" aria-relevant="additions text">
               {messages.map((m, i) =>
                 m.role === "user" ? (
-                  <div key={i} className="flex justify-end">
-                    <div className="max-w-[85%] rounded-[16px] rounded-br-[6px] bg-surface-2 px-4 py-2.5 text-[14px]">{m.text}</div>
+                  <div key={i} className="ui-user-message flex justify-end">
+                    <div className="ui-user-bubble max-w-[85%] rounded-[16px] rounded-br-[6px] bg-surface-2 px-4 py-2.5 text-[14px]"><span className="sr-only">Tú: </span>{m.text}</div>
                   </div>
                 ) : (
-                  <Answer key={i} m={m} onOpen={onOpen} onFeedback={(ok, note) => sendFeedback(i, ok, note)} onBad={() => updateAt(i, (x) => ({ ...x, feedback: "bad" }))} />
+                  <div key={i} className="ui-truffle-message">
+                    <Image src={cerebro ? "/brand/mycelium-mark.svg" : "/brand/avatars/truffle.webp"} width={40} height={40} alt={cerebro ? "Mycelium" : "Truffle"} className="ui-truffle-avatar" unoptimized />
+                    <div className="ui-truffle-answer"><div className="ui-message-author">{cerebro ? "Mycelium" : "Truffle"}</div>
+                      <Answer m={m} onOpen={onOpen} onFeedback={(ok, note) => sendFeedback(i, ok, note)} onBad={() => updateAt(i, (x) => ({ ...x, feedback: "bad" }))} />
+                    </div>
+                  </div>
                 ),
               )}
               <div ref={bottomRef} />
@@ -260,36 +315,47 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
         </div>
       </div>
 
-      <div className="border-t border-line bg-base/80 backdrop-blur">
+      <div className="ui-chat-input-area">
+        {!cerebro&&caso&&<div className="ui-chat-case-label" role="status">{MODULES.find(m=>m.id===caso)?.name??"Traspaso"}<span>Conversación independiente</span></div>}
         <form
+          data-tour="ask-input"
+          data-ask-composer
+          data-engaged={engaged || input.length > 0 || messages.length > 0}
+          onFocusCapture={event => { if (event.target instanceof HTMLTextAreaElement) setEngaged(true); }}
+          onPointerDown={event => { if (event.target === event.currentTarget) inputRef.current?.focus(); }}
           onSubmit={(e) => {
             e.preventDefault();
-            void send(input, caso);
+            if(!voiceActive)void send(input, caso);
           }}
-          data-tour="ask-input"
-          className="mx-auto flex max-w-3xl items-end gap-3 px-6 py-4"
+          className="ask-composer"
         >
+          <TruffleVoice busy={busy} draftText={input} onListeningChange={active=>{if(active)voiceDraft.current=input;setVoiceActive(active)}} answer={messages.at(-1)?.role==="assistant"&&!messages.at(-1)?.pending&&!messages.at(-1)?.error&&messages.at(-1)?.text?{id:messages.at(-1)!.id??String(messages.length),text:messages.at(-1)!.text,voice:!!messages.at(-1)!.respondWithVoice}:undefined} onInterim={text=>{setInput(text);setEngaged(true)}} onFinal={text=>{setVoiceActive(false);void send(text,caso,"voice")}}/>
           <textarea
+            readOnly={voiceActive}
+            maxLength={PITCH_DEMO?1800:20000}
+            ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                void send(input, caso);
+                if(!voiceActive)void send(input, caso);
               }
             }}
             rows={1}
-            placeholder={cerebro ? "Pregunta lo que quieras sobre la organización…" : "Pregúntale a Truffle por una reunión, un acuerdo o una cotización…"}
+            placeholder={engaged ? "Pregunta por un cliente…" : "Escribe tu pregunta…"}
             aria-label="Tu pregunta"
-            className="field max-h-40 flex-1 resize-none px-4 py-3 text-[14px]"
+            className="ask-composer-input"
           />
           {messages.length > 0 && (
-            <button type="button" onClick={reset} className="btn-ghost text-[13px]">
+            <button type="button" onClick={reset} className="ask-reset btn-ghost text-[13px]">
               Nueva
             </button>
           )}
-          <button type="submit" disabled={busy || !input.trim()} className="btn-cta text-[13px]">
-            {busy ? "Pensando…" : "Enviar"}
+          <button type={input.trim() ? "submit" : "button"} disabled={busy||voiceActive}
+            onClick={() => { if (!input.trim()) inputRef.current?.focus(); }}
+            className="ask-dock" data-ask-dock aria-label={busy ? "Pensando…" : input.trim() ? "Enviar pregunta" : "Escribir una pregunta"}>
+            <IconSpark />
           </button>
         </form>
       </div>
@@ -426,7 +492,7 @@ function Answer({ m, onOpen, onFeedback, onBad }: { m: Message; onOpen: (f: stri
             </div>
           )}
           {m.feedback === "ok" && <p className="text-xs text-ok">Gracias, lo tendré en cuenta.</p>}
-          {m.feedback === "sent" && <p className="text-xs text-ok">Corrección guardada en la memoria. La aplicaré en las próximas respuestas.</p>}
+          {m.feedback === "sent" && <p className="text-xs text-ok">{PITCH_DEMO ? "Comentario de demo recibido en esta conversación; no se guardó en el backend del equipo." : "Corrección guardada en la memoria. La aplicaré en las próximas respuestas."}</p>}
         </div>
       )}
     </div>

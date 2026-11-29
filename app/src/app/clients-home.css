@@ -1,0 +1,14 @@
+/* Team's unified client portfolio, using the existing Forest Floor surfaces. */
+.ui-clients-home{max-width:1180px;padding-top:48px;padding-bottom:50px}
+.ui-clients-home>h1{font-family:var(--font-inter);font-weight:500;letter-spacing:-1.6px;font-size:42px}
+.ui-clients-home>a.panel-decide{border-radius:24px;border:1px solid var(--border);background:linear-gradient(120deg,#a8b59a3d,#c8d0bd4d 60%,#f6f2eb80);box-shadow:inset 1px 1px #ffffff94,0 12px 30px #55674608;padding:24px;backdrop-filter:blur(16px)}
+.ui-clients-home [role=tablist]{gap:8px;padding-bottom:6px}
+.ui-clients-home [role=tab]{border-radius:99px;padding:9px 16px;border-color:var(--border);background:var(--glass);font-size:12px;color:var(--text-secondary)}
+.ui-clients-home [role=tab][aria-selected=true]{background:var(--active);color:var(--text-primary);box-shadow:var(--control-shadow)}
+.ui-clients-home section>div.overflow-hidden{border-radius:24px;background:var(--glass);border-color:var(--border);box-shadow:var(--glass-shadow);backdrop-filter:blur(16px)}
+.ui-clients-home section>div.overflow-hidden>a{padding:22px 24px;gap:18px;border-color:var(--border)}
+.ui-clients-home section>div.overflow-hidden>a:hover{background:#a8b59a14}
+.ui-clients-home section>div.overflow-hidden>a .serif{font-family:var(--font-inter);font-size:19px;letter-spacing:-.35px}
+.ui-clients-home>details{background:var(--glass);border:1px solid var(--border);border-radius:20px;padding:15px 20px}
+[data-theme=dark] .ui-clients-home>a.panel-decide{background:linear-gradient(120deg,#55674652,#a8b59a14 60%,#d9d1c20a);box-shadow:inset 1px 1px #ffffff12,0 12px 30px #0001}
+@media(max-width:600px){.ui-clients-home{padding:26px 20px 36px}.ui-clients-home>h1{font-size:32px;letter-spacing:-1px}.ui-clients-home>a.panel-decide{padding:20px;gap:16px}.ui-clients-home [role=tablist]{gap:6px}.ui-clients-home [role=tab]{font-size:10px;padding:8px 10px}.ui-clients-home section>div.overflow-hidden>a{padding:18px;gap:10px}}

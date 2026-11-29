@@ -63,7 +63,7 @@ export const TOUR_STEPS: TourStep[] = [
     module: "truffle",
     title: "Caso 2 · Seguimiento de compromisos · Qué preguntar",
     body: "Para saber qué le prometió otra persona a un cliente, qué se cumplió y qué falta, sin tener que preguntarle.",
-    how: ["Toca la pregunta de un cliente, por ejemplo «¿Qué le prometió Laura a Café Altura y qué falta?»", "Úsalo apenas recibes una cuenta o antes de escribirle a un cliente"],
+    how: ["Toca la pregunta de un cliente, por ejemplo «¿Qué le prometió tu antecesora a Café Altura y qué falta?»", "Úsalo apenas recibes una cuenta o antes de escribirle a un cliente"],
   },
   {
     id: "retomar-2",
@@ -100,7 +100,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: "home-cartera",
     title: "Los casos también empiezan en Mis clientes",
     body: "Cada mañana ves tu próxima reunión y tus clientes, con los que requieren atención primero. Toca uno para ver su detalle.",
-    how: ["«Depende de Laura» o un acuerdo vencido: un buen candidato para Seguimiento de compromisos"],
+    how: ["«Depende de tu antecesora» o un acuerdo vencido: un buen candidato para Seguimiento de compromisos"],
   },
   {
     id: "incluido",

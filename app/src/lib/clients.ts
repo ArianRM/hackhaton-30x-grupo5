@@ -1,3 +1,4 @@
+import { PREDECESSOR } from "./pitch-config";
 // One dossier per client, built straight from the brain files (no AI): stage, last progress,
 // next step, agreements and whether it still depends on Laura, so whoever takes over the
 // account can pick it up without asking anyone. Shared state (memoria/estado.json) is applied
@@ -130,14 +131,14 @@ export async function buildClients(access: Access, today = todayIso()): Promise<
     const next = evs.find((e) => e.date >= today);
 
     // Does picking up this account still need Laura?
-    const openLaura = acuerdos.filter((a) => a.estado !== "hecho" && a.quien === "Laura");
+    const openLaura = acuerdos.filter((a) => a.estado !== "hecho" && a.quien === PREDECESSOR);
     const audios = mine.filter((d) => d.tipo === "audio");
     const teamActed = enviados.length > 0;
-    const allFromLaura = mine.filter((d) => str(d.fm.persona)).every((d) => str(d.fm.persona) === "Laura") && mine.some((d) => str(d.fm.persona) === "Laura");
+    const allFromLaura = mine.filter((d) => str(d.fm.persona)).every((d) => str(d.fm.persona) === PREDECESSOR) && mine.some((d) => str(d.fm.persona) === PREDECESSOR);
     let dependeMotivo: string | undefined;
-    if (openLaura.length) dependeMotivo = `Pendiente a nombre de Laura: ${openLaura[0].texto}`;
-    else if (audios.length && !teamActed) dependeMotivo = `Hay un dato que solo está en un audio de Laura (${audios[0].chip}).`;
-    else if (allFromLaura && !teamActed) dependeMotivo = "Todo lo que se sabe viene de conversaciones de Laura.";
+    if (openLaura.length) dependeMotivo = `Pendiente a nombre de ${PREDECESSOR}: ${openLaura[0].texto}`;
+    else if (audios.length && !teamActed) dependeMotivo = `Hay un dato que solo está en un audio de ${PREDECESSOR} (${audios[0].chip}).`;
+    else if (allFromLaura && !teamActed) dependeMotivo = `Todo lo que se sabe viene de conversaciones de ${PREDECESSOR}.`;
 
     const contactos = [...card.body.matchAll(/^- \*\*(.+?)\*\* — (.+)$/gm)].map((m) => ({ nombre: m[1], rol: m[2].trim() }));
     const descripcion = card.body.replace(/^# .+$/m, "").trim().split(/\n\s*\n/)[0]?.trim() ?? "";

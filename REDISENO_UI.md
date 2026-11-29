@@ -121,7 +121,7 @@ Para compartir, publicar una rama de trabajo y abrir un pull request contra `mai
 
 ## Tablero de contexto y avatares
 
-El resumen del onboarding usa una consola de superficies suaves, sombras neumórficas y vidrio verde. Un indicador circular muestra la proporción real de respuestas compartidas; los contadores muestran fuentes autorizadas y módulos elegidos. El panel de conexiones conserva las recomendaciones y restricciones del equipo. En móvil, los controles «Tu contexto» y «Para empezar» distribuyen la información sin alargar la página.
+El resumen del onboarding reúne perfil, módulos, fuentes, permisos y recomendaciones dentro de un solo tablero, sin pestañas. El encabezado destaca el agente del área, su nombre y el nombre y puesto del empleado. Los degradados utilizan musgo #556746, salvia #A8B59A, niebla #C8D0BD, crema #F6F2EB y arena #D9D1C2. El indicador circular representa respuestas compartidas; las fuentes se autorizan o revocan directamente en el tablero. En móvil y tableta el contenido interior se puede recorrer, manteniendo visibles el encabezado y el acceso final al espacio. Se conservan el guardado del borrador, la edición de respuestas y módulos, las restricciones y recomendaciones del equipo.
 
 Cada módulo y etapa tiene un SVG semántico propio. El comienzo del onboarding presenta «Tu perfil» sin imagen ni firma de un asesor. Los personajes aparecen al elegir área; Truffle sigue siendo el nombre del módulo comercial.
 

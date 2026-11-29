@@ -1,5 +1,7 @@
 # Mycelium Ventas — Grupo 5
 
+> Para ejecutar y continuar la versión rediseñada de esta rama, empezar por [ENTREGA_EQUIPO.md](./ENTREGA_EQUIPO.md). Ahí están los pasos de instalación, la activación de la demo actual y la configuración de voz. El resto de este README documenta la base original del equipo.
+
 La memoria compartida del equipo comercial. Lo que se sabe de cada cliente hoy vive en una persona (su WhatsApp, su correo, su memoria) y no hay CRM. Mycelium lo junta en un solo lugar, con la fuente de cada dato y con permisos. **Truffle** es el asistente que responde.
 
 > Laura se va de vacaciones. Mañana Sofía negocia con Casa Verde. Lo que Laura ofreció está en un audio. Sofía no lo sabe.

@@ -40,3 +40,11 @@ export function pitchAnswer(text:string,caso:Caso|undefined,connected:SourceId[]
   }
   return "Este es el recorrido guiado del pitch con datos de ejemplo, sin un modelo de IA en vivo. Puedes pedirme el briefing de Casa Verde, el pendiente de Café Altura o las dos oportunidades por recuperar. Cada dato disponible lleva su fuente.";
 }
+
+/** These three entry questions keep the deterministic pitch; follow-ups go to the private assistant. */
+export function isPreparedPitchQuestion(text:string):boolean{
+  return (/casa verde/i.test(text)&&/(reuni[oó]|reunirme|negoci|briefing|necesito saber|debo saber|prepar|ficha)/i.test(text))
+    || (/caf[eé] altura/i.test(text)&&/(pendiente|prometi[oó]|qu[eé] falta|qu[eé] qued[oó])/i.test(text))
+    || /(qu[eé] (?:clientes|oportunidades)|oportunidades puedo|cotizaci[oó]n.*(?:no cerr|sin respuesta)|clientes.*no cerramos)/i.test(text)
+    || (/hostal la ceiba/i.test(text)&&/mensaje|redact|reactiv/i.test(text));
+}

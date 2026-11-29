@@ -1,0 +1,42 @@
+/* The microphone unfolds beside the landed ask orb, within the same composer. */
+.ask-composer:has(.truffle-mic-dock) .ask-composer-input{padding-right:135px}
+.truffle-mic-dock{position:absolute;right:82px;top:50%;transform:translate(0,-50%) scale(1);width:38px;height:38px;display:grid;place-items:center;padding:0;border-radius:50%;color:var(--accent-eyebrow);border:1px solid var(--border);background:var(--control);box-shadow:var(--control-shadow);z-index:2;opacity:1;transition:transform .5s cubic-bezier(.22,.72,.22,1) .3s,opacity .25s .3s,box-shadow .2s;animation:truffle-mic-arrive .55s cubic-bezier(.22,.72,.22,1) .2s backwards}
+.truffle-mic-dock svg{width:18px;height:18px}
+.truffle-mic-dock:hover{box-shadow:inset 2px 2px 5px #55674612,inset -2px -2px 5px #ffffff33}
+.truffle-mic-dock:disabled{opacity:.5;cursor:wait}
+:root[data-ask-transfer=true] .truffle-mic-dock{opacity:0;transform:translate(35px,-50%) scale(.25);pointer-events:none;transition-delay:0s;animation:none}
+.truffle-mic-dock.is-recording{background:#a95b41;color:#fbf9f6;box-shadow:0 0 0 5px #a95b4115}
+@keyframes truffle-mic-arrive{from{opacity:0;transform:translate(35px,-50%) scale(.25)}to{opacity:1;transform:translate(0,-50%) scale(1)}}
+.truffle-voice-panel{position:absolute;right:8px;bottom:calc(100% + 20px);width:min(335px,calc(100% - 16px));max-height:min(350px,calc(100dvh - 350px));overflow:auto;z-index:12;padding:20px;border:1px solid var(--border);border-radius:24px;background:color-mix(in srgb,var(--bg-base) 95%,transparent);box-shadow:var(--glass-shadow);backdrop-filter:blur(18px);color:var(--text-primary);font-size:12px}
+.truffle-voice-panel header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:15px}
+.truffle-voice-panel header strong{font-size:16px;letter-spacing:-.4px;font-weight:500}
+.truffle-voice-panel header button{font-size:21px;width:25px;height:25px;color:var(--text-secondary)}
+.truffle-voice-panel p{font-size:11px;line-height:1.7;margin:10px 0;color:var(--text-secondary)}
+.truffle-voice-panel .btn-cta{width:100%;font-size:12px;margin-top:10px;padding:9px 14px;min-height:37px}
+.truffle-voice-panel small{display:block;font-size:9px;line-height:1.6;margin-top:9px;color:var(--text-secondary)}
+.truffle-voice-switch{display:flex;align-items:center;gap:9px;font-size:12px;cursor:pointer}
+.truffle-voice-switch input{accent-color:#556746;width:15px;height:15px}
+.truffle-voice-select{display:block;color:var(--text-secondary);font-size:10px;margin-top:15px}
+.truffle-voice-select select{display:block;width:100%;font-size:11px;padding:9px;border-radius:12px;border:1px solid var(--border);background:var(--bg-base);color:var(--text-primary);margin-top:6px}
+.truffle-lock{font-size:10px;color:var(--text-secondary);margin-top:15px;text-decoration:underline;text-underline-offset:3px}
+.truffle-voice-status{position:absolute;left:18px;right:130px;bottom:calc(100% + 9px);display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:10px;color:var(--text-secondary);line-height:1.5;pointer-events:none}
+.truffle-voice-status:empty{display:none}
+.truffle-voice-status button{pointer-events:auto;font-size:10px;text-decoration:underline;text-underline-offset:3px;color:var(--accent-eyebrow)}
+.voice-record-dot{width:6px;height:6px;border-radius:50%;background:#a95b41;animation:voice-pulse 1.4s ease-in-out infinite}
+.truffle-voice-error{font-size:9px;max-width:100%;color:var(--text-secondary)}
+.truffle-access-backdrop{position:fixed;inset:0;background:#15140f66;backdrop-filter:blur(4px);z-index:200;display:grid;place-items:center;padding:20px}
+.truffle-access-dialog{position:relative;width:min(440px,100%);max-height:calc(100dvh - 40px);overflow:auto;padding:32px;border-radius:28px;background:var(--bg-base);border:1px solid var(--border);box-shadow:var(--glass-shadow);color:var(--text-primary)}
+.truffle-access-close{position:absolute;right:14px;top:12px;width:27px;height:27px;font-size:23px}
+.truffle-access-dialog .eyebrow{font-size:10px}
+.truffle-access-dialog h2{font-size:29px;line-height:1.1;letter-spacing:-1px;margin:16px 0}
+.truffle-access-dialog p{font-size:12px;line-height:1.8;color:var(--text-secondary)}
+.truffle-access-dialog label{display:block;font-size:11px;margin-top:21px}
+.truffle-access-dialog input{width:100%;display:block;margin-top:7px;border-radius:13px;border:1px solid var(--border);background:var(--control);padding:12px;color:var(--text-primary);font-size:14px}
+.truffle-access-dialog .btn-cta{width:100%;font-size:12px;margin-top:17px}
+.truffle-access-dialog small{display:block;font-size:10px;line-height:1.7;color:var(--text-secondary);margin-top:14px}
+.truffle-access-dialog [role=alert]{margin-top:15px;color:#a95b41}
+:root[data-truffle-speaking=true] .ui-truffle-portrait{animation:voice-character 1.7s ease-in-out infinite;box-shadow:0 0 0 7px #a8b59a22,0 0 24px #55674622}
+@keyframes voice-pulse{50%{opacity:.35;transform:scale(.8)}}
+@keyframes voice-character{50%{transform:translateY(-2px) scale(1.02)}}
+@media(max-width:600px){.truffle-mic-dock{right:73px;width:35px;height:35px}.truffle-mic-dock svg{width:16px;height:16px}.ask-composer:has(.truffle-mic-dock) .ask-composer-input{padding-right:119px}.truffle-voice-panel{padding:16px}.truffle-voice-status{font-size:9px;left:12px;right:90px;gap:3px 8px}.truffle-voice-status button{font-size:9px}.truffle-access-dialog{padding:26px}.truffle-access-dialog h2{font-size:25px}}
+@media(prefers-reduced-motion:reduce){.truffle-mic-dock,.voice-record-dot,:root[data-truffle-speaking=true] .ui-truffle-portrait{animation:none;transition:none}}

@@ -176,3 +176,8 @@ La bienvenida del agente se adapta mediante consultas de altura del contenedor d
 `/demo` prepara explícitamente el perfil de Laura y reinicia el recorrido. La copia `brain-pitch/` alinea personajes, cantidades, fechas y política comercial sin alterar `brain/`. La activación `NEXT_PUBLIC_PITCH_DEMO=1` conserva las lecturas de Recursos en el backend del equipo y usa los datos locales para el recorrido.
 
 La solicitud a Martín usa superficies glass y tonos de la marca. Exige autorización del empleado antes de habilitar una decisión simulada de Finanzas, muestra sus fuentes y conserva el resultado en la cartera y en el navegador. Incluye rechazo, edición, recarga y reinicio. La ficha técnica de Café Altura es un documento ficticio consultable, adjunto al envío simulado; al autorizarlo se completa el pendiente local. Ver `DEMO_PITCH.md`.
+
+
+## Voz de Truffle y preguntas adicionales
+
+El compositor despliega un micrófono circular a la izquierda del botón que llega desde Pregúntale. Incluye grabación, revisión de la transcripción, catálogo de voces, escucha y detención, con superficies glass y controles neumórficos. La sesión privada conserva las claves fuera del navegador y del repositorio. Gemini responde seguimientos del caso ficticio con fuentes autorizadas, sin ejecutar acciones. Ver `TRUFFLE_VOZ.md`.

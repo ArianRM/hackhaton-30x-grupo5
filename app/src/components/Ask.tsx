@@ -18,10 +18,13 @@ import Viz from "./Viz";
 import { citedPaths, vizToMarkdown } from "@/lib/viz";
 import { CASE_INFO, ESTIMATE_MIN, guessCaso, MODULES, parseCaso, type Caso } from "@/lib/modules";
 import { IconCopy, IconDownload, IconMail, IconThumbDown, IconThumbUp, IconSpark } from "./icons";
-import { pitchAnswer } from "@/lib/pitch-content";
+import TruffleVoice from "./TruffleVoice";
+import { readPitchState } from "@/lib/pitch-store";
+import { pitchAnswer, isPreparedPitchQuestion } from "@/lib/pitch-content";
 import { DEMO_BRIEFING_QUESTION, DEMO_STEPS, demoBriefing, isDemoBriefing } from "@/lib/demo";
 
 type Message = {
+  id?:string;
   role: "user" | "assistant";
   text: string;
   steps: string[];
@@ -60,6 +63,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
   const [open, setOpen] = useState<{ file: string; cita?: string } | null>(null);
   const sessionId = useRef<string | undefined>(undefined);
   const abortRef = useRef<AbortController | null>(null);
+  const sendPendingRef=useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const conversationRef = useRef<HTMLDivElement>(null);
   const followConversation = useRef(true);
@@ -87,7 +91,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
   }, [ready, initialQ]);
 
   function updateLast(fn: (m: Message) => Message) {
-    setMessages((prev) => [...prev.slice(0, -1), fn(prev[prev.length - 1])]);
+    setMessages((prev) => prev.length ? [...prev.slice(0, -1), fn(prev[prev.length - 1])] : prev);
   }
   function updateAt(i: number, fn: (m: Message) => Message) {
     setMessages((prev) => prev.map((m, j) => (j === i ? fn(m) : m)));
@@ -95,20 +99,30 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
 
   async function send(prompt: string, forced?: Caso) {
     const text = prompt.trim();
-    if (!text || busy) return;
+    if (!text || busy || sendPendingRef.current) return;
+    sendPendingRef.current=true;
     followConversation.current = true;
     const c = cerebro ? undefined : forced ?? guessCaso(text);
     setInput("");
     setBusy(true);
-    setMessages((prev) => [...prev, { role: "user", text, steps: [] }, { role: "assistant", text: "", steps: [], pending: true, question: text, caso: c }]);
+    setMessages((prev) => [...prev, { role: "user", text, steps: [] }, { id:crypto.randomUUID(), role: "assistant", text: "", steps: [], pending: true, question: text, caso: c }]);
 
     const controller = new AbortController();
     abortRef.current = controller;
     const started = performance.now();
 
     if(PITCH_DEMO){
-      updateLast(m=>({...m,caso:c,text:pitchAnswer(text,c,connected,!!profile?.finanzas),steps:["Recorrido del pitch · Datos de ejemplo"],pending:false,durationMs:performance.now()-started}));
-      setBusy(false);abortRef.current=null;return;
+      try{
+        if(isPreparedPitchQuestion(text))updateLast(m=>({...m,caso:c,text:pitchAnswer(text,c,connected,!!profile?.finanzas),steps:["Recorrido del pitch · Datos de ejemplo"],pending:false,durationMs:performance.now()-started}));
+        else{
+          const response=await fetch("/truffle-api/question",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({prompt:text,connected,approval:readPitchState().approval.status,history:messages.filter(m=>m.role==="user").slice(-3).map(m=>({role:m.role,text:m.text.slice(0,1500)}))})});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok){if(response.status===401)window.dispatchEvent(new Event("mycelium:assistant-unlock"));throw new Error(data.error||"No pude preparar la respuesta adicional.")}
+          if(!controller.signal.aborted)updateLast(m=>({...m,caso:c,text:data.text,steps:["Truffle · respuestas de prueba con fuentes autorizadas"],durationMs:performance.now()-started}));
+        }
+      }catch(error){if(!controller.signal.aborted){setInput(text);updateLast(m=>({...m,error:error instanceof Error?error.message:"No pude responder esta pregunta."}))}}
+      finally{if(abortRef.current===controller){updateLast(m=>({...m,pending:false}));setBusy(false);sendPendingRef.current=false;abortRef.current=null}}
+      return;
     }
     // Star case: the Casa Verde briefing is preloaded so the demo always shows a complete answer.
     if (!cerebro && (c === "preparar" || c === undefined) && isDemoBriefing(text)) {
@@ -120,6 +134,7 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
       if (!controller.signal.aborted) updateLast((m) => ({ ...m, caso: "preparar", text: demoBriefing(!!profile?.finanzas), durationMs: performance.now() - started }));
       updateLast((m) => ({ ...m, pending: false }));
       setBusy(false);
+      sendPendingRef.current=false;
       abortRef.current = null;
       return;
     }
@@ -159,12 +174,14 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
     } finally {
       updateLast((m) => ({ ...m, pending: false }));
       setBusy(false);
+      sendPendingRef.current=false;
       abortRef.current = null;
     }
   }
 
   function reset() {
     abortRef.current?.abort();
+    abortRef.current=null;sendPendingRef.current=false;setBusy(false);
     sessionId.current = undefined;
     setMessages([]);
   }
@@ -298,7 +315,9 @@ export default function Ask({ modo = "truffle" }: { modo?: "truffle" | "cerebro"
           }}
           className="ask-composer"
         >
+          <TruffleVoice busy={busy} answer={messages.at(-1)?.role==="assistant"&&!messages.at(-1)?.pending&&!messages.at(-1)?.error&&messages.at(-1)?.text?{id:messages.at(-1)!.id??String(messages.length),text:messages.at(-1)!.text}:undefined} onTranscript={text=>{setInput(previous=>previous.trim()?`${previous} ${text}`:text);setEngaged(true);inputRef.current?.focus()}}/>
           <textarea
+            maxLength={PITCH_DEMO?1800:20000}
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}

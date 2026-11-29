@@ -50,3 +50,7 @@ next-env.d.ts
 /.next-map-3d/
 
 /.next-pitch/
+
+/.next-voice/
+
+/.voice-check/

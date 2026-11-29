@@ -70,7 +70,7 @@ export async function flyAskToComposer(source: HTMLElement, navigate: () => void
     }
     document.documentElement.dataset.askMotionPhase = "landed";
     delete document.documentElement.dataset.askTransfer;
-    if (!reduced) dock.animate([{ transform: "translate(-50%,-50%) scale(.8)" }, { transform: "translate(-50%,-50%) scale(1.13)" }, { transform: "translate(-50%,-50%) scale(1)" }], { duration: 310, easing: "ease-out" });
+    if (!reduced) await dock.animate([{ transform: "translate(-50%,-50%) scale(.8)" }, { transform: "translate(-50%,-50%) scale(1.13)" }, { transform: "translate(-50%,-50%) scale(1)" }], { duration: 310, easing: "ease-out" }).finished;
     // Keyboard focus follows the control, without focusing the text field or dismissing its idle glow.
     dock.focus({ preventScroll: true });
   } catch {

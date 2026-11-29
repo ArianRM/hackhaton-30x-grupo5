@@ -7,3 +7,5 @@ app/.resource-parser/
 app/.env*
 !app/.env.example
 **/*.tsbuildinfo
+
+app/.voice-check/

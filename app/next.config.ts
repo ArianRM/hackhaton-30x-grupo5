@@ -19,6 +19,7 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(process.cwd(), ".."),
   outputFileTracingIncludes: {
     "/api/**/*": ["../brain/**/*", "../brain/.claude/**/*", "../brain-pitch/**/*"],
+    "/truffle-api/**/*": ["../brain-pitch/**/*"],
   },
   cacheComponents: true,
   partialPrefetching: true,
